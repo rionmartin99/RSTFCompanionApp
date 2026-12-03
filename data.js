@@ -1,10 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.5.0 | December 3, 2026, 11:34 AM | [New Feature] Added labels array to DEFAULT_CUSTOM_MAPS.venue and DEFAULT_CUSTOM_MAPS.city for adjustable map Label / Info Boxes.
+ * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Removed mock/placeholder seed entries (schedule, exhibits, merch, emergency contacts, chat messages, gallery, and announcement banner) and zeroed fake division counts so the live app cleanly reflects content yet to be posted.
  * v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Removed Sugni from malls, updated verified Kidapawan City GPS coordinates, centered default SVG venue pin coordinates, and added MAP_BUILDER_ASSETS and DEFAULT_CUSTOM_MAPS blueprints for the Admin Map Builder.
  * v2.0.0 | December 3, 2026, 08:13 AM | [New Feature] Added UNIT_LOGOS (official & school logos), KIDAPAWAN_SPOTS (18 categorized city spots), CHAT_HASHTAGS, CHAT_REACTIONS (Facebook-style), MERCH_ITEMS, SECRET_QUESTIONS, venueCheckinCode & GCash defaults; emptied FAQS until Admin populates.
  * v1.1.0 | December 3, 2026, 06:16 AM | [New Feature] Removed live broadcast flags, added Google Apps Script API config (RSTF_CONFIG), Master Switch defaults (DEFAULT_SETTINGS), and Drive-backed Photo Gallery defaults (GALLERY).
- * v1.0.0 | December 3, 2026, 06:00 AM | [New Feature] Initial structured dataset for 2026 RSTF SOCCSKSARGEN (events, exhibits, divisions, venue/city maps, FAQs, emergency contacts, and public chat channels/messages).
  * ============================================================================
  */
 (function (global) {
@@ -22,10 +23,10 @@
     maintenanceMessage: 'The 2026 Regional Science & Technology Fair companion portal is undergoing scheduled updates by the Kidapawan Secretariat. Please check back shortly.',
     chatEnabled: true,
     chatBotEnabled: true,
-    announcementsBanner: 'Welcome to Kidapawan City! Scan the Venue QR upon arrival at the Main Gate.',
+    announcementsBanner: '',
     venueCheckinCode: 'RSTF2026-KIDAPAWAN-CHECKIN',
     gcashName: '2026 RSTF Kidapawan Secretariat',
-    gcashNumber: '0917-555-2026',
+    gcashNumber: 'To be announced',
     gcashQrUrl: '',
     logoUrl: './LOGO%20(WITH%20SEALS).png',
     bannerUrl: './Tarpaulin.png'
@@ -64,276 +65,22 @@
     ]
   };
 
-  const SCHEDULE = [
-    {
-      id: 'sched-01',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '07:30 AM',
-      endTime: '09:00 AM',
-      title: 'Delegates Arrival, Registration & Booth Ingress',
-      category: 'ceremony',
-      color: 'blue',
-      venueId: 'main-gate',
-      venueName: 'Main Gate & Registration Desk',
-      description: 'QR pass verification, division kit distribution, and final safety inspection for exhibit booths across Halls A–D.'
-    },
-    {
-      id: 'sched-02',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '09:00 AM',
-      endTime: '10:30 AM',
-      title: 'Grand Opening Program & Keynote Address',
-      category: 'ceremony',
-      color: 'amber',
-      venueId: 'plenary-stage',
-      venueName: 'Main Plenary Stage & Gymnasium',
-      description: 'Parade of the 8 SOCCSKSARGEN Divisions, cultural welcome showcase, and regional keynote on resilient STEM innovation.'
-    },
-    {
-      id: 'sched-03',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '10:45 AM',
-      endTime: '12:00 PM',
-      title: 'Ribbon Cutting & Public Viewing of Exhibits',
-      category: 'exhibits',
-      color: 'teal',
-      venueId: 'life-sci-hall',
-      venueName: 'Halls A–D Exhibit Pavilions',
-      description: 'Official opening of Life Science, Physical Science, Robotics, and STEM Innovation Expo galleries to visitors and students.'
-    },
-    {
-      id: 'sched-04',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '01:00 PM',
-      endTime: '03:30 PM',
-      title: 'Scientific Review & Oral Defense — Round 1',
-      category: 'judging',
-      color: 'purple',
-      venueId: 'judging-room',
-      venueName: 'Judging & Secretariat Hub',
-      description: 'Panel evaluation for Life Science and Physical Science (Individual & Team) finalists with research paper defense.'
-    },
-    {
-      id: 'sched-05',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '02:00 PM',
-      endTime: '04:30 PM',
-      title: 'Robotics & Intelligent Machines Live Demo',
-      category: 'exhibits',
-      color: 'blue',
-      venueId: 'robotics-arena',
-      venueName: 'Hall C: Robotics Arena',
-      description: 'Autonomous sensor trials, AI hazard-detection demos, and real-time hardware troubleshooting showcase.'
-    },
-    {
-      id: 'sched-06',
-      day: 'day1',
-      dateLabel: 'Dec 12',
-      time: '04:30 PM',
-      endTime: '06:00 PM',
-      title: 'Young Scientists Fellowship & Cultural Night',
-      category: 'congress',
-      color: 'emerald',
-      venueId: 'food-court',
-      venueName: 'Kidapawan Culinary & Cultural Courtyard',
-      description: 'SOCCSKSARGEN cultural exchange, Kidapawan tropical fruit showcase, and mentor-delegate networking mixer.'
-    },
-    {
-      id: 'sched-07',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '08:00 AM',
-      endTime: '10:30 AM',
-      title: 'Robotics & STEM Innovation Expo Judging',
-      category: 'judging',
-      color: 'purple',
-      venueId: 'robotics-arena',
-      venueName: 'Halls C & D: Robotics & STEM Pavilions',
-      description: 'Final technical rubric scoring for Robotics, Math & Computational Science, and community-ready STEM prototypes.'
-    },
-    {
-      id: 'sched-08',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '10:30 AM',
-      endTime: '12:00 PM',
-      title: 'Regional STEM Congress & AI Literacy Forum',
-      category: 'congress',
-      color: 'teal',
-      venueId: 'plenary-stage',
-      venueName: 'Main Plenary Stage & Gymnasium',
-      description: 'Interactive seminar for student researchers and coaches on ethical AI tools, patent filing, and NSTF readiness.'
-    },
-    {
-      id: 'sched-09',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '01:00 PM',
-      endTime: '02:30 PM',
-      title: 'People’s Choice Voting & Community STEM Tour',
-      category: 'exhibits',
-      color: 'blue',
-      venueId: 'stem-pavilion',
-      venueName: 'Hall D: Math & STEM Innovation Expo',
-      description: 'Open-floor interaction where visiting schools and guests vote for the 2026 SOCCSKSARGEN People’s Choice Exhibit.'
-    },
-    {
-      id: 'sched-10',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '02:30 PM',
-      endTime: '03:30 PM',
-      title: 'Judges Deliberation & NSTF Qualifier Validation',
-      category: 'judging',
-      color: 'purple',
-      venueId: 'judging-room',
-      venueName: 'Judging & Secretariat Hub',
-      description: 'Tabulation audit and verification of regional champions advancing to the 2027 National Science & Technology Fair.'
-    },
-    {
-      id: 'sched-11',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '03:30 PM',
-      endTime: '05:00 PM',
-      title: 'Grand Awarding & Closing Ceremonies',
-      category: 'awards',
-      color: 'amber',
-      venueId: 'plenary-stage',
-      venueName: 'Main Plenary Stage & Gymnasium',
-      description: 'Presentation of Best Research Posters, Best Oral Presenters, Regional Champions, and handover of the RSTF banner.'
-    },
-    {
-      id: 'sched-12',
-      day: 'day2',
-      dateLabel: 'Dec 13',
-      time: '05:00 PM',
-      endTime: '06:00 PM',
-      title: 'Booth Egress & Safe Departure Dispatch',
-      category: 'ceremony',
-      color: 'emerald',
-      venueId: 'main-gate',
-      venueName: 'Main Gate & Transport Staging',
-      description: 'Equipment clearance, certificate pickup, and shuttle coordination toward Kidapawan Overland Terminal and hotels.'
-    }
-  ];
+  const SCHEDULE = [];
 
-  const EXHIBITS = [
-    {
-      id: 'ex-01',
-      title: 'ApoBot: Autonomous Slope & Landslide Sentinel',
-      category: 'Robotics & Intelligent Machines',
-      division: 'Kidapawan City',
-      booth: 'C-01',
-      venueId: 'robotics-arena',
-      team: 'Kidapawan City NHS Robotics Guild',
-      summary: 'Solar-assisted quadruped sensor node monitoring soil moisture, vibration, and rainfall thresholds along Mt. Apo barangay roads with LoRaWAN alerts.',
-      motif: 'robotics',
-      gradient: 'linear-gradient(145deg, #43187a 0%, #6d28d9 48%, #0ea5e9 100%)'
-    },
-    {
-      id: 'ex-02',
-      title: 'DurioShield: Durian Husk Bio-Polymer Packaging',
-      category: 'Life Science',
-      division: 'Cotabato',
-      booth: 'A-04',
-      venueId: 'life-sci-hall',
-      team: 'Cotabato Provincial Science HS',
-      summary: 'Cellulose-extracted biodegradable food films derived from Kidapawan & Cotabato durian husks with natural antifungal properties.',
-      motif: 'eco',
-      gradient: 'linear-gradient(145deg, #065f46 0%, #14b8a6 55%, #f59e0b 100%)'
-    },
-    {
-      id: 'ex-03',
-      title: 'SolarHydro Micro-Turbine for Upland Streams',
-      category: 'Physical Science',
-      division: 'South Cotabato',
-      booth: 'B-02',
-      venueId: 'phys-sci-hall',
-      team: 'Koronadal-South Cotabato STEM Lab',
-      summary: 'Hybrid pico-hydro and perovskite-enhanced photovoltaic generator engineered for off-grid indigenous learning centers.',
-      motif: 'energy',
-      gradient: 'linear-gradient(145deg, #0f3d7a 0%, #2563eb 52%, #f59e0b 100%)'
-    },
-    {
-      id: 'ex-04',
-      title: 'T’nalak GraphNet: Flood Evacuation Optimizer',
-      category: 'Math & Computational Science',
-      division: 'Koronadal City',
-      booth: 'D-03',
-      venueId: 'stem-pavilion',
-      team: 'KNCHS Applied Math Circle',
-      summary: 'Dynamic shortest-path network algorithm computing resilient evacuation routes across flood-prone Koronadal and Marbel tributaries.',
-      motif: 'math',
-      gradient: 'linear-gradient(145deg, #1e1b4b 0%, #4f46e5 55%, #ec4899 100%)'
-    },
-    {
-      id: 'ex-05',
-      title: 'Sarangani ReefGuard AI Acoustic Classifier',
-      category: 'STEM Innovation Expo',
-      division: 'Sarangani',
-      booth: 'D-07',
-      venueId: 'stem-pavilion',
-      team: 'Alabel National Science HS',
-      summary: 'Edge-AI hydrophone buoy classifying blast-fishing signatures and coral reef biodiversity index in Sarangani Bay.',
-      motif: 'trophy',
-      gradient: 'linear-gradient(145deg, #0e7490 0%, #06b6d4 52%, #facc15 100%)'
-    },
-    {
-      id: 'ex-06',
-      title: 'TunaScale Bio-Ceramic Bone Graft Composite',
-      category: 'Life Science',
-      division: 'General Santos City',
-      booth: 'A-09',
-      venueId: 'life-sci-hall',
-      team: 'GenSan City Science Innovators',
-      summary: 'Hydroxyapatite synthesized from GenSan yellowfin tuna processing waste for sustainable biomedical tissue engineering.',
-      motif: 'medtech',
-      gradient: 'linear-gradient(145deg, #3b0764 0%, #9333ea 55%, #38bdf8 100%)'
-    },
-    {
-      id: 'ex-07',
-      title: 'Liguasan Marsh Phytoremediation Charcoal',
-      category: 'Physical Science',
-      division: 'Sultan Kudarat',
-      booth: 'B-08',
-      venueId: 'phys-sci-hall',
-      team: 'Isulan Research Collective',
-      summary: 'Activated water-hyacinth biochar filter capable of adsorbing heavy metals and agricultural runoff in rural water systems.',
-      motif: 'physics',
-      gradient: 'linear-gradient(145deg, #115e59 0%, #0d9488 50%, #3b82f6 100%)'
-    },
-    {
-      id: 'ex-08',
-      title: 'AgriSense Rice-Pest Vision Drone',
-      category: 'Robotics & Intelligent Machines',
-      division: 'Tacurong City',
-      booth: 'C-06',
-      venueId: 'robotics-arena',
-      team: 'Tacurong City STEM Flyers',
-      summary: 'Lightweight hexacopter running offline computer vision to detect rice tungro and stemborer hotspots across smallholder farms.',
-      motif: 'agri',
-      gradient: 'linear-gradient(145deg, #7c2d12 0%, #ea580c 52%, #10b981 100%)'
-    }
-  ];
+  const EXHIBITS = [];
 
   const UNIT_LOGOS = [
     { id: 'unit-off-1', name: 'Bagong Pilipinas', unitType: 'official', zone: 'National Emblem', projects: 0, delegates: 0, badge: 'PH', color: '#2563eb', logoUrl: '' },
     { id: 'unit-off-2', name: 'Department of Education', unitType: 'official', zone: 'DepEd National', projects: 0, delegates: 0, badge: 'DEPED', color: '#dc2626', logoUrl: '' },
     { id: 'unit-off-3', name: 'DepEd SOCCSKSARGEN', unitType: 'official', zone: 'Region XII', projects: 0, delegates: 0, badge: 'REG12', color: '#7c3aed', logoUrl: '' },
-    { id: 'unit-off-4', name: 'DepEd Kidapawan City', unitType: 'official', zone: '2026 Host Division', projects: 18, delegates: 64, badge: 'HOST', color: '#f59e0b', logoUrl: '' },
-    { id: 'unit-div-2', name: 'General Santos City', unitType: 'division', zone: 'Zone B · South Wing', projects: 16, delegates: 58, badge: 'GSC', color: '#38bdf8', logoUrl: '' },
-    { id: 'unit-div-3', name: 'Koronadal City', unitType: 'division', zone: 'Zone C · Central Hall', projects: 15, delegates: 52, badge: 'KOR', color: '#a855f7', logoUrl: '' },
-    { id: 'unit-div-4', name: 'South Cotabato', unitType: 'division', zone: 'Zone B · East Wing', projects: 16, delegates: 56, badge: 'SOC', color: '#10b981', logoUrl: '' },
-    { id: 'unit-div-5', name: 'Cotabato', unitType: 'division', zone: 'Zone A · North Wing', projects: 17, delegates: 60, badge: 'COT', color: '#f97316', logoUrl: '' },
-    { id: 'unit-div-6', name: 'Sultan Kudarat', unitType: 'division', zone: 'Zone C · West Wing', projects: 14, delegates: 48, badge: 'SKD', color: '#14b8a6', logoUrl: '' },
-    { id: 'unit-div-7', name: 'Tacurong City', unitType: 'division', zone: 'Zone D · Tech Bay', projects: 13, delegates: 44, badge: 'TAC', color: '#6366f1', logoUrl: '' },
-    { id: 'unit-div-8', name: 'Sarangani', unitType: 'division', zone: 'Zone D · Eco Bay', projects: 14, delegates: 50, badge: 'SAR', color: '#ec4899', logoUrl: '' }
+    { id: 'unit-off-4', name: 'DepEd Kidapawan City', unitType: 'official', zone: '2026 Host Division', projects: 0, delegates: 0, badge: 'HOST', color: '#f59e0b', logoUrl: '' },
+    { id: 'unit-div-2', name: 'General Santos City', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'GSC', color: '#38bdf8', logoUrl: '' },
+    { id: 'unit-div-3', name: 'Koronadal City', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'KOR', color: '#a855f7', logoUrl: '' },
+    { id: 'unit-div-4', name: 'South Cotabato', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'SOC', color: '#10b981', logoUrl: '' },
+    { id: 'unit-div-5', name: 'Cotabato', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'COT', color: '#f97316', logoUrl: '' },
+    { id: 'unit-div-6', name: 'Sultan Kudarat', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'SKD', color: '#14b8a6', logoUrl: '' },
+    { id: 'unit-div-7', name: 'Tacurong City', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'TAC', color: '#6366f1', logoUrl: '' },
+    { id: 'unit-div-8', name: 'Sarangani', unitType: 'division', zone: 'Region XII Schools Division', projects: 0, delegates: 0, badge: 'SAR', color: '#ec4899', logoUrl: '' }
   ];
 
   const DIVISIONS = UNIT_LOGOS;
@@ -695,6 +442,7 @@
         { id: 'rd-v2', x1: 350, y1: 195, x2: 350, y2: 395, width: 10, color: 'rgba(148,163,255,0.22)' },
         { id: 'rd-v3', x1: 560, y1: 195, x2: 560, y2: 395, width: 10, color: 'rgba(148,163,255,0.22)' }
       ],
+      labels: [],
       nodes: JSON.parse(JSON.stringify(MAP_DATA.venue.nodes)),
       waypoints: JSON.parse(JSON.stringify(MAP_DATA.venue.waypoints)),
       edges: JSON.parse(JSON.stringify(MAP_DATA.venue.edges))
@@ -717,6 +465,7 @@
         { id: 'rd-c3', x1: 320, y1: 155, x2: 760, y2: 105, width: 10, color: 'rgba(148,163,255,0.22)' },
         { id: 'rd-c4', x1: 455, y1: 80, x2: 455, y2: 480, width: 8, color: 'rgba(148,163,255,0.18)' }
       ],
+      labels: [],
       nodes: JSON.parse(JSON.stringify(MAP_DATA.city.nodes)),
       waypoints: JSON.parse(JSON.stringify(MAP_DATA.city.waypoints)),
       edges: JSON.parse(JSON.stringify(MAP_DATA.city.edges))
@@ -743,30 +492,7 @@
     { key: 'sad', emoji: '😢', label: 'Sad' }
   ];
 
-  const MERCH_ITEMS = [
-    {
-      id: 'merch-01',
-      name: '2026 RSTF SOCCSKSARGEN Official Lanyard',
-      description: 'Woven lanyard featuring the Kidapawan City & Region XII emblem and detachable badge clip.',
-      price: 120,
-      stock: 150,
-      category: 'Accessories',
-      sizes: 'Standard',
-      imageUrl: './LOGO%20(WITH%20SEALS).png',
-      available: true
-    },
-    {
-      id: 'merch-02',
-      name: '2026 RSTF Commemorative STEM Shirt',
-      description: 'Breathable cotton-blend shirt with full-color 2026 RSTF SOCCSKSARGEN crest.',
-      price: 450,
-      stock: 80,
-      category: 'Apparel',
-      sizes: 'XS,S,M,L,XL,2XL',
-      imageUrl: './Tarpaulin.png',
-      available: true
-    }
-  ];
+  const MERCH_ITEMS = [];
 
   const SECRET_QUESTIONS = [
     'What is the name of your current or alma mater school?',
@@ -775,29 +501,7 @@
     'What is the name of your first teacher or mentor?'
   ];
 
-  const EMERGENCY_CONTACTS = [
-    {
-      title: 'Venue Medical & First Aid Desk',
-      number: 'Local Ext. 101 · +63 917 555 0126',
-      location: 'South Concourse (beside Main Gate)',
-      venueId: 'first-aid',
-      note: 'CDRRMO standby medics & ambulance on site'
-    },
-    {
-      title: 'RSTF Event Secretariat & Lost/Found',
-      number: '+63 64 555 2026',
-      location: 'Judging & Secretariat Conference Hub',
-      venueId: 'judging-room',
-      note: 'Schedule concerns, ID replacement, lost items'
-    },
-    {
-      title: 'Kidapawan City CDRRMO & Police Desk',
-      number: '911 / +63 64 577 1234',
-      location: 'City Plaza & Main Gate Security Post',
-      venueId: 'main-gate',
-      note: '24/7 emergency response & traffic assistance'
-    }
-  ];
+  const EMERGENCY_CONTACTS = [];
 
   const CHANNELS = [
     {
@@ -831,164 +535,13 @@
   ];
 
   const SEED_MESSAGES = {
-    general: [
-      {
-        id: 'msg-g1',
-        author: 'RSTF Info Bot',
-        role: 'AI Concierge',
-        division: 'Kidapawan City',
-        avatarColor: '#5b63f6',
-        isBot: true,
-        timestamp: '08:15 AM',
-        text: 'Maayong aga, Region XII! Welcome to the 2026 Regional Science & Technology Fair here in Kidapawan City. Ask anything about schedules, booths, or directions anytime!',
-        actions: [
-          { label: 'Explore Venue Map', action: 'nav', target: 'maps' },
-          { label: 'View Day 1 Schedule', action: 'nav', target: 'events' }
-        ],
-        reactions: { '👍': 14, '🎉': 9 }
-      },
-      {
-        id: 'msg-g2',
-        author: 'Engr. Marco Villanueva',
-        role: 'Coach',
-        division: 'General Santos City',
-        avatarColor: '#38bdf8',
-        isBot: false,
-        timestamp: '08:32 AM',
-        text: 'Just arrived at the Main Gate with the GenSan Life Science team! Registration was super smooth and the tarpaulin arch looks awesome.',
-        reactions: { '👍': 7, '❤️': 5 }
-      },
-      {
-        id: 'msg-g3',
-        author: 'Clarisse Dizon',
-        role: 'Student Presenter',
-        division: 'Kidapawan City',
-        avatarColor: '#f59e0b',
-        isBot: false,
-        timestamp: '08:45 AM',
-        text: 'Welcome to Kidapawan! Drop by Booth C-01 in Hall C later if you want to see our ApoBot slope sentinel demo.',
-        replyTo: { author: 'Engr. Marco Villanueva', snippet: 'Just arrived at the Main Gate with the GenSan Life Science team!' },
-        reactions: { '🎉': 6, '❤️': 4 }
-      }
-    ],
-    help: [
-      {
-        id: 'msg-h1',
-        author: 'RSTF Info Bot',
-        role: 'Wayfinder Bot',
-        division: 'Secretariat',
-        avatarColor: '#14b8a6',
-        isBot: true,
-        timestamp: '08:10 AM',
-        text: 'Need directions inside the Kidapawan City Gymnasium & Grounds? Type where you want to go (e.g., "Robotics Arena", "Food Court", "First Aid", or "Wi-Fi") and I will map it for you!',
-        actions: [
-          { label: 'Locate Hall C · Robotics', action: 'locate', target: 'robotics-arena' },
-          { label: 'Locate Food & Fruit Hub', action: 'locate', target: 'food-court' }
-        ],
-        reactions: { '👍': 11 }
-      },
-      {
-        id: 'msg-h2',
-        author: 'Ma’am Teresa Alonzo',
-        role: 'Marshal',
-        division: 'SDO Kidapawan',
-        avatarColor: '#a855f7',
-        isBot: false,
-        timestamp: '08:40 AM',
-        text: 'Reminder for coaches: Drinking water refill tanks and the 40-port phone charging bar are right beside the Comfort Rooms in the South Central Arcade.',
-        reactions: { '👍': 8 }
-      }
-    ],
-    exhibits: [
-      {
-        id: 'msg-e1',
-        author: 'Jomar Talib',
-        role: 'Student Presenter',
-        division: 'Cotabato',
-        avatarColor: '#10b981',
-        isBot: false,
-        timestamp: '08:25 AM',
-        text: 'Booth A-04 (DurioShield biodegradable durian-husk packaging) is ready for visitors! Come check out our tensile strength samples.',
-        reactions: { '🎉': 8, '👍': 6 }
-      },
-      {
-        id: 'msg-e2',
-        author: 'Hannah Reyes',
-        role: 'Visitor',
-        division: 'Koronadal City',
-        avatarColor: '#ec4899',
-        isBot: false,
-        timestamp: '08:50 AM',
-        text: 'Excited for the Robotics & Intelligent Machines Live Demo at 2:00 PM today! Which hall is hosting the drone cage?',
-        reactions: { '👍': 3 }
-      },
-      {
-        id: 'msg-e3',
-        author: 'RSTF Info Bot',
-        role: 'AI Concierge',
-        division: 'Secretariat',
-        avatarColor: '#5b63f6',
-        isBot: true,
-        timestamp: '08:51 AM',
-        text: 'The autonomous drone cage and live testing mat are inside Hall C: Robotics & Intelligent Machines (Northeast Wing), starting at 2:00 PM today!',
-        actions: [
-          { label: 'Pin Hall C on Map', action: 'locate', target: 'robotics-arena' }
-        ],
-        reactions: { '👍': 5 }
-      }
-    ],
-    announcements: [
-      {
-        id: 'msg-a1',
-        author: '2026 RSTF Secretariat',
-        role: 'Official Host',
-        division: 'DepEd Region XII',
-        avatarColor: '#f97316',
-        isBot: false,
-        timestamp: '07:45 AM',
-        text: '[PINNED] Opening Program begins promptly at 9:00 AM inside the Main Plenary Stage & Gymnasium. All division banner bearers please assemble at the South Entrance by 8:40 AM.',
-        actions: [
-          { label: 'Route to Plenary Stage', action: 'locate', target: 'plenary-stage' }
-        ],
-        reactions: { '👍': 24, '🎉': 12 }
-      },
-      {
-        id: 'msg-a2',
-        author: 'Kidapawan Host Committee',
-        role: 'Official Host',
-        division: 'SDO Kidapawan City',
-        avatarColor: '#5b63f6',
-        isBot: false,
-        timestamp: '08:20 AM',
-        text: '[TRANSIT ADVISORY] Official RSTF shuttle vans loop every 20 minutes between Kidapawan Overland Terminal, City Plaza, and the Main Gate until 6:30 PM.',
-        actions: [
-          { label: 'View City Transit Map', action: 'citymap', target: 'overland-terminal' }
-        ],
-        reactions: { '👍': 18 }
-      }
-    ]
+    general: [],
+    help: [],
+    exhibits: [],
+    announcements: []
   };
 
-  const GALLERY = [
-    {
-      id: 'gal-01',
-      title: 'Official 2026 RSTF SOCCSKSARGEN Tarpaulin Banner',
-      caption: 'Kidapawan City Host Artwork — December 12–13, 2026',
-      category: 'brand',
-      imageUrl: './Tarpaulin.png',
-      uploadedBy: 'SDO Kidapawan Secretariat',
-      uploadedAt: 'Dec 12, 2026'
-    },
-    {
-      id: 'gal-02',
-      title: '2026 RSTF Official Seal & Partner Emblems',
-      caption: 'Bagong Pilipinas, DepEd, DepEd Region XII, and SDO Kidapawan City',
-      category: 'brand',
-      imageUrl: './LOGO%20(WITH%20SEALS).png',
-      uploadedBy: 'SDO Kidapawan Secretariat',
-      uploadedAt: 'Dec 12, 2026'
-    }
-  ];
+  const GALLERY = [];
 
   global.RSTF_DATA = {
     DEFAULT_SETTINGS,

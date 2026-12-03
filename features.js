@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Enforced Coach / Student Participant role check on openExhibitSubmitModal(), #btn-generate-abstract-ai, and #submit-exhibit-form submission.
+ * v2.4.1 | December 3, 2026, 11:25 AM | [New Feature] Added password reveal/hide toggles across Sign In, Registration, and Forgot Password forms plus Confirm Password live match hint & submit validation.
+ * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Updated updateAutoScheduleTracker() to render an "Official Program Schedule Coming Soon / AWAITING POST" state when schedule is empty and refined Merch empty-state copy.
  * v2.3.2 | December 3, 2026, 10:08 AM | [New Feature / Fix] Exported openAuthModal on window.RSTFFeatures and reset display name/badge on sign-out so unregistered visitors are cleanly gated from Public Chat.
  * v2.3.1 | December 3, 2026, 10:02 AM | [Fix] Removed "to Google Drive" wording from attendee exhibit upload toast.
- * v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Added admin-key confirmation gate before unlocking "Other" roles (Regional Facilitator / Teacher Staff) in registration & profile forms, plus exact lat/lng pin centering for Kidapawan essential spots.
- * v2.1.0 | December 3, 2026, 08:53 AM | [Fix] Used resolveSafeAssetUrl in Merch rendering so product images persist across announcement/admin updates in both multi-file and standalone bundles.
- * v2.0.0 | December 3, 2026, 08:13 AM | [New Feature] Companion feature modules: Email-verified Auth & Secret Question recovery, Venue QR Attendance Scanner & Coach companion check-in, Exhibit Poster + PDF Abstract + AI Overview uploader, Google Maps Live + GPS Essential Spots, Automatic Schedule Tracker, and Merch Store with GCash/COD checkout.
  * ============================================================================
  */
 (function () {
@@ -115,7 +115,61 @@
       }
     }
 
+    function resetPasswordVisibility(scopeEl) {
+      const root = scopeEl || document.getElementById('modal-auth');
+      if (!root) return;
+      root.querySelectorAll('.pw-toggle-btn').forEach((btn) => {
+        const target = document.getElementById(btn.dataset.togglePw || '');
+        if (target) target.type = 'password';
+        btn.classList.remove('revealed');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', 'Show password');
+      });
+    }
+
+    function updateRegPasswordMatchHint() {
+      const pw = document.getElementById('reg-password')?.value || '';
+      const confirm = document.getElementById('reg-password-confirm')?.value || '';
+      const hint = document.getElementById('reg-password-match-hint');
+      if (!hint) return;
+      if (!confirm) {
+        hint.classList.add('hidden');
+        hint.textContent = '';
+        hint.classList.remove('ok', 'err');
+        return;
+      }
+      hint.classList.remove('hidden');
+      if (pw === confirm && pw.length >= 6) {
+        hint.textContent = 'Passwords match.';
+        hint.classList.add('ok');
+        hint.classList.remove('err');
+      } else if (pw === confirm) {
+        hint.textContent = 'Passwords match (minimum 6 characters required).';
+        hint.classList.remove('ok', 'err');
+      } else {
+        hint.textContent = 'Passwords do not match.';
+        hint.classList.add('err');
+        hint.classList.remove('ok');
+      }
+    }
+
+    document.getElementById('modal-auth')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-toggle-pw]');
+      if (!btn) return;
+      const input = document.getElementById(btn.dataset.togglePw || '');
+      if (!input) return;
+      const isNowVisible = input.type === 'password';
+      input.type = isNowVisible ? 'text' : 'password';
+      btn.classList.toggle('revealed', isNowVisible);
+      btn.setAttribute('aria-pressed', String(isNowVisible));
+      btn.setAttribute('aria-label', isNowVisible ? 'Hide password' : 'Show password');
+    });
+
+    document.getElementById('reg-password')?.addEventListener('input', updateRegPasswordMatchHint);
+    document.getElementById('reg-password-confirm')?.addEventListener('input', updateRegPasswordMatchHint);
+
     function switchAuthTab(tab) {
+      resetPasswordVisibility();
       document.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.toggle('active', b.dataset.authTab === tab));
       document.getElementById('auth-login-form')?.classList.toggle('hidden', tab !== 'login');
       document.getElementById('auth-register-form')?.classList.toggle('hidden', tab !== 'register');
@@ -204,6 +258,13 @@
       const name = document.getElementById('reg-name').value.trim();
       const email = document.getElementById('reg-email').value.trim().toLowerCase();
       const password = document.getElementById('reg-password').value;
+      const confirmPassword = document.getElementById('reg-password-confirm')?.value || '';
+      if (password !== confirmPassword) {
+        updateRegPasswordMatchHint();
+        app.showToast('Passwords do not match. Please double-check your password.');
+        document.getElementById('reg-password-confirm')?.focus();
+        return;
+      }
       const badge = document.getElementById('reg-badge').value;
       if (badge === 'Other' && !verifiedRegKey.key) {
         app.showToast('Please enter and confirm your admin access key before choosing an Other position.');
@@ -626,11 +687,15 @@
     // 3. FEATURED EXHIBIT POSTER + OPTIONAL PDF ABSTRACT + GEMINI AI SUMMARY
     // ==========================================================================
     function openExhibitSubmitModal() {
-      if (!state.profile.verified) {
-        app.showToast('Please sign in / verify your email account first to upload an exhibit.');
+      if (!state.profile.verified || !state.profile.email) {
+        app.showToast('Please sign in with a verified Coach or Student Participant account to submit an exhibit.');
         populateAuthSelects();
         switchAuthTab('login');
         app.openModal('modal-auth');
+        return;
+      }
+      if (!app.canSubmitExhibit()) {
+        app.showToast('Only Coaches and Student Participants have access to submit an exhibit.');
         return;
       }
       app.openModal('modal-submit-exhibit');
@@ -640,6 +705,11 @@
     document.getElementById('btn-open-submit-exhibit')?.addEventListener('click', openExhibitSubmitModal);
 
     document.getElementById('btn-generate-abstract-ai')?.addEventListener('click', async () => {
+      if (!app.canSubmitExhibit()) {
+        app.showToast('Only signed-in Coaches and Student Participants can submit an exhibit.');
+        app.closeModal('modal-submit-exhibit');
+        return;
+      }
       const pdfFile = document.getElementById('exhibit-pdf-input').files?.[0];
       const title = document.getElementById('exhibit-title-input').value.trim();
       if (!pdfFile) {
@@ -666,6 +736,11 @@
 
     document.getElementById('submit-exhibit-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!app.canSubmitExhibit()) {
+        app.showToast('Only signed-in Coaches and Student Participants can submit an exhibit.');
+        app.closeModal('modal-submit-exhibit');
+        return;
+      }
       const title = document.getElementById('exhibit-title-input').value.trim();
       const category = document.getElementById('exhibit-cat-input').value;
       const booth = document.getElementById('exhibit-booth-input').value.trim();
@@ -836,7 +911,14 @@
       const titleEl = document.getElementById('auto-sched-title');
       const subEl = document.getElementById('auto-sched-sub');
       const badgeEl = document.getElementById('auto-sched-badge');
-      if (!titleEl || !state.schedule.length) return;
+      if (!titleEl) return;
+
+      if (!state.schedule.length) {
+        titleEl.textContent = 'Official Program Schedule Coming Soon';
+        if (subEl) subEl.textContent = 'Live automatic session tracking will activate once the 2026 RSTF Secretariat posts the schedule.';
+        if (badgeEl) badgeEl.textContent = 'AWAITING POST';
+        return;
+      }
 
       const now = new Date();
       const monthDay = `${now.getMonth() + 1}-${now.getDate()}`;
@@ -901,7 +983,7 @@
 
       const items = state.merchItems.filter((m) => String(m.available).toLowerCase() !== 'false');
       if (!items.length) {
-        grid.innerHTML = `<div class="glass-card"><h3>Merch Store Opening Soon</h3><p style="color:var(--text-muted);margin-top:6px">Official 2026 RSTF shirts and souvenirs posted by Admin will appear here.</p></div>`;
+        grid.innerHTML = `<div class="glass-card" style="grid-column:1/-1"><h3>Merch Store Opening Soon</h3><p style="color:var(--text-muted);margin-top:6px">Official 2026 RSTF apparel and souvenirs will appear here once posted by the Secretariat.</p></div>`;
         return;
       }
 
@@ -967,7 +1049,7 @@
 
       document.getElementById('checkout-name').value = state.profile.name || '';
       document.getElementById('gcash-account-display').textContent = state.gcashInfo.gcashName || '2026 RSTF Secretariat';
-      document.getElementById('gcash-number-display').textContent = state.gcashInfo.gcashNumber || '0917-555-2026';
+      document.getElementById('gcash-number-display').textContent = state.gcashInfo.gcashNumber || 'To be announced';
       const qrImg = document.getElementById('gcash-qr-img');
       if (qrImg) {
         qrImg.src = state.gcashInfo.gcashQrUrl || '';

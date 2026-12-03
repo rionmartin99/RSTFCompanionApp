@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
-  v2.3.2 | December 3, 2026, 10:08 AM | [New Feature / Fix] Required signed-in registered accounts to post in Public Chat (replaced Guest Name bar with Sign In / Register gate while keeping Guest-badge display intact for signed-in users).
-  v2.3.1 | December 3, 2026, 10:02 AM | [Fix] Replaced "Official Photo Archive · Google Drive" and "DRIVE GALLERY" labels with "Official RSTF Gallery" / "RSTF GALLERY" and removed all user-facing Google Drive/Sheets references from the main app UI.
-  v2.3.0 | December 3, 2026, 09:48 AM | [New Feature] Added PWA manifest, Apple touch icon & mobile install metadata, sidebar Install App button, dismissible home install banner, and Android/iOS Add-to-Home-Screen guide modal.
-  v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Limited mobile bottom tray to Home, Events, Chats, and Info; removed floating chat overlay; added mandatory Guest display name bar inside chat; added admin-key verification gate for "Other" registration/profile positions and grayscale logo avatar hints.
-  v2.1.0 | December 3, 2026, 08:53 AM | [Fix] Removed Admin Control Center links from the main Companion App (sidebar footer and maintenance gate).
+  v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Restricted Main App Exhibit Submission buttons and modal header to signed-in Coaches and Student Participants only (buttons hidden by default).
+  v2.6.1 | December 3, 2026, 12:27 PM | [Fix] Moved Myna mascot stickers prior to each page/feature title and removed all click text bubbles.
+  v2.6.0 | December 3, 2026, 12:15 PM | [New Feature] Placed interactive Myna mascot die-cut stickers across dedicated non-overlapping slots, added Save App for Offline button + cache status indicator, and added #swipe-back-pill gesture indicator.
+  v2.4.1 | December 3, 2026, 11:25 AM | [New Feature] Added password reveal/hide icon buttons on Sign In, Registration, and Forgot Password inputs plus Confirm Password field and match hint on Registration.
+  v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Replaced initial mock UI placeholders (notification count 2, "48 attendees online", "View all 12", loading schedule text, and "Reset Demo Data") with clean ready-to-post states.
   ============================================================================
 -->
 <html lang="en">
@@ -115,6 +115,8 @@
           <p class="weave-card-sub">Dec 12–13, 2026 · DepEd Region XII</p>
           <button type="button" class="btn-mini-ghost" id="btn-footer-emergency">Emergency &amp; Help Desk</button>
           <button type="button" class="btn-mini-install" id="btn-install-app">📲 Install App on Phone</button>
+          <button type="button" class="btn-mini-cache" id="btn-cache-offline">💾 Save App for Offline</button>
+          <span id="offline-cache-status" class="cache-status-hint">Ready for offline save</span>
         </div>
       </div>
     </aside>
@@ -175,7 +177,7 @@
           <div class="notif-anchor">
             <button id="btn-notifications" class="icon-btn" type="button" aria-label="Official notifications">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-              <span id="notif-badge" class="icon-badge">2</span>
+              <span id="notif-badge" class="icon-badge hidden">0</span>
             </button>
             <div id="notifications-popover" class="notifications-popover hidden" role="dialog" aria-label="Official Announcements">
               <div class="popover-head">
@@ -215,21 +217,31 @@
               <div class="hero-scrim"></div>
             </div>
             <div class="hero-overlay-content">
-              <div class="hero-badges">
-                <span class="chip chip-amber">Dec 12–13, 2026</span>
-                <span class="chip chip-glass">Kidapawan City, Cotabato</span>
-                <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
-              </div>
-              <h1 id="home-hero-title" class="hero-title">2026 Regional Science &amp; Technology Fair</h1>
-              <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
-              <div class="hero-cta-row">
-                <button type="button" class="btn-primary" id="btn-hero-checkin">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
-                  Scan Venue QR
-                </button>
-                <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
-                <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
-                <button type="button" class="btn-ghost" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
+              <div class="hero-overlay-row">
+                <div class="myna-slot">
+                  <button type="button" class="myna-sticker" data-myna-id="home-hero" aria-label="Myna mascot sticker">
+                    <img src="./mascot/Myna_Main_Page.png" alt="Myna Mascot" class="myna-sticker-img" />
+                    <span class="myna-sparkles" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div class="hero-overlay-main">
+                  <div class="hero-badges">
+                    <span class="chip chip-amber">Dec 12–13, 2026</span>
+                    <span class="chip chip-glass">Kidapawan City, Cotabato</span>
+                    <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
+                  </div>
+                  <h1 id="home-hero-title" class="hero-title">2026 Regional Science &amp; Technology Fair</h1>
+                  <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
+                  <div class="hero-cta-row">
+                    <button type="button" class="btn-primary" id="btn-hero-checkin">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
+                      Scan Venue QR
+                    </button>
+                    <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
+                    <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
+                    <button type="button" class="btn-ghost hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -248,10 +260,16 @@
 
           <!-- Automatic Schedule Tracker Banner -->
           <div id="auto-schedule-card" class="glass-card auto-schedule-card" aria-live="polite">
-            <div class="auto-sched-left">
-              <span class="eyebrow-tag" style="margin:0">Automatic Schedule Tracker</span>
-              <h3 id="auto-sched-title">Loading 2026 RSTF schedule…</h3>
-              <p id="auto-sched-sub" class="section-sub"></p>
+            <div class="title-with-myna compact-gap">
+              <button type="button" class="myna-sticker compact" data-myna-id="home-sched" aria-label="Myna mascot waving sticker">
+                <img src="./mascot/Myna_Waving_Hand.png" alt="Myna Waving Mascot" class="myna-sticker-img" />
+                <span class="myna-sparkles" aria-hidden="true"></span>
+              </button>
+              <div class="auto-sched-left">
+                <span class="eyebrow-tag" style="margin:0">Automatic Schedule Tracker</span>
+                <h3 id="auto-sched-title">Official Program Schedule Coming Soon</h3>
+                <p id="auto-sched-sub" class="section-sub"></p>
+              </div>
             </div>
             <div class="auto-sched-right">
               <span id="auto-sched-badge" class="chip chip-emerald">Auto-Tracked</span>
@@ -323,7 +341,7 @@
               <div class="day-switch-pills">
                 <button type="button" class="day-pill active" data-home-day="day1">Day 1 · Dec 12</button>
                 <button type="button" class="day-pill" data-home-day="day2">Day 2 · Dec 13</button>
-                <button type="button" class="text-link ml-auto" data-nav="events">View all 12 →</button>
+                <button type="button" class="text-link ml-auto" data-nav="events">View full program →</button>
               </div>
 
               <div id="home-schedule-list" class="timeline-list"></div>
@@ -363,10 +381,16 @@
         <!-- ======================== VIEW: EVENTS ======================== -->
         <section id="view-events" class="app-view" aria-labelledby="events-view-title">
           <div class="view-header-card glass-card">
-            <div>
-              <span class="eyebrow-tag">Official Program · Region XII</span>
-              <h1 id="events-view-title" class="view-title">Event Schedule &amp; My Saved Agenda</h1>
-              <p class="view-sub">Star (★) sessions to build your personal fair itinerary and tap any venue to navigate directly.</p>
+            <div class="title-with-myna">
+              <button type="button" class="myna-sticker medium" data-myna-id="events-header" aria-label="Myna happy sticker">
+                <img src="./mascot/Myna_Happy.png" alt="Myna Happy Mascot" class="myna-sticker-img" />
+                <span class="myna-sparkles" aria-hidden="true"></span>
+              </button>
+              <div>
+                <span class="eyebrow-tag">Official Program · Region XII</span>
+                <h1 id="events-view-title" class="view-title">Event Schedule &amp; My Saved Agenda</h1>
+                <p class="view-sub">Star (★) sessions to build your personal fair itinerary and tap any venue to navigate directly.</p>
+              </div>
             </div>
             <div class="view-header-actions">
               <button type="button" class="btn-amber" data-nav="maps">Navigate Venues</button>
@@ -398,9 +422,17 @@
           <div class="info-hero glass-card">
             <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Official Seals" class="info-hero-logo" />
             <div class="info-hero-copy">
-              <span class="eyebrow-tag">Official Fair Information Hub</span>
-              <h1 id="info-view-title" class="view-title">2026 RSTF SOCCSKSARGEN</h1>
-              <p id="info-theme-text" class="view-sub"></p>
+              <div class="title-with-myna">
+                <button type="button" class="myna-sticker medium" data-myna-id="info-hero" aria-label="Myna and friend sticker">
+                  <img src="./mascot/Myna_and_Friend_Building.png" alt="Myna Building Mascot" class="myna-sticker-img" />
+                  <span class="myna-sparkles" aria-hidden="true"></span>
+                </button>
+                <div>
+                  <span class="eyebrow-tag">Official Fair Information Hub</span>
+                  <h1 id="info-view-title" class="view-title">2026 RSTF SOCCSKSARGEN</h1>
+                  <p id="info-theme-text" class="view-sub"></p>
+                </div>
+              </div>
               <div id="info-seals-grid" class="seals-mini-grid"></div>
             </div>
           </div>
@@ -416,7 +448,7 @@
           <div id="info-panel-exhibits" class="info-panel active">
             <div class="filter-bar glass-card" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center">
               <div id="exhibit-category-filters" class="filter-group"></div>
-              <button type="button" id="btn-open-submit-exhibit" class="btn-amber-sm">+ Submit My Exhibit</button>
+              <button type="button" id="btn-open-submit-exhibit" class="btn-amber-sm hidden">+ Submit My Exhibit</button>
             </div>
             <div id="exhibits-grid" class="exhibits-grid"></div>
           </div>
@@ -442,9 +474,15 @@
         <section id="view-maps" class="app-view" aria-labelledby="maps-view-title">
           <div class="maps-toolbar glass-card">
             <div class="maps-title-row">
-              <div>
-                <span class="eyebrow-tag">Interactive Wayfinder</span>
-                <h1 id="maps-view-title" class="view-title">Maps &amp; Navigation</h1>
+              <div class="title-with-myna">
+                <button type="button" class="myna-sticker medium" data-myna-id="maps-header" aria-label="Myna helper sticker">
+                  <img src="./mascot/Myna_Help.png" alt="Myna Helper Mascot" class="myna-sticker-img" />
+                  <span class="myna-sparkles" aria-hidden="true"></span>
+                </button>
+                <div>
+                  <span class="eyebrow-tag">Interactive Wayfinder</span>
+                  <h1 id="maps-view-title" class="view-title">Maps &amp; Navigation</h1>
+                </div>
               </div>
               <div class="map-mode-switch" role="tablist" aria-label="Map Scope">
                 <button type="button" class="mode-btn active" data-map-mode="venue">Venue Grounds</button>
@@ -545,14 +583,22 @@
         <!-- ======================== VIEW: OFFICIAL MERCH ======================== -->
         <section id="view-merch" class="app-view" aria-labelledby="merch-view-title">
           <div class="view-header-card glass-card">
-            <div>
-              <span class="eyebrow-tag">2026 RSTF Souvenirs &amp; Apparel</span>
-              <h1 id="merch-view-title" class="view-title">Official Fair Merch Store</h1>
-              <p class="view-sub">Add items to your cart and pay via GCash or Cash on Delivery directly to your billeting quarter.</p>
+            <div class="title-with-myna">
+              <button type="button" class="myna-sticker medium" data-myna-id="merch-header" aria-label="Myna shopping sticker">
+                <img src="./mascot/Myna_Shopping.png" alt="Myna Shopping Mascot" class="myna-sticker-img" />
+                <span class="myna-sparkles" aria-hidden="true"></span>
+              </button>
+              <div>
+                <span class="eyebrow-tag">2026 RSTF Souvenirs &amp; Apparel</span>
+                <h1 id="merch-view-title" class="view-title">Official Fair Merch Store</h1>
+                <p class="view-sub">Add items to your cart and pay via GCash or Cash on Delivery directly to your billeting quarter.</p>
+              </div>
             </div>
-            <button type="button" id="btn-open-cart" class="btn-amber">
-              🛒 View Cart (<span id="merch-cart-count">0</span>)
-            </button>
+            <div class="view-header-actions">
+              <button type="button" id="btn-open-cart" class="btn-amber">
+                🛒 View Cart (<span id="merch-cart-count">0</span>)
+              </button>
+            </div>
           </div>
           <div id="merch-grid" class="merch-grid"></div>
           <div id="my-merch-orders" class="glass-card hidden"></div>
@@ -565,12 +611,18 @@
          ================================================================ -->
     <aside id="chat-panel" class="chat-panel" aria-label="RSTF Public Chat">
       <div class="chat-header">
-        <div class="chat-title-wrap">
-          <div class="chat-title-row">
-            <span class="online-dot"></span>
-            <h2>RSTF Public Chat</h2>
+        <div class="title-with-myna compact-gap">
+          <button type="button" class="myna-sticker compact" data-myna-id="chat-header" aria-label="Myna chat sticker">
+            <img src="./mascot/Myna_Chat.png" alt="Myna Chat Mascot" class="myna-sticker-img" />
+            <span class="myna-sparkles" aria-hidden="true"></span>
+          </button>
+          <div class="chat-title-wrap">
+            <div class="chat-title-row">
+              <span class="online-dot"></span>
+              <h2>RSTF Public Chat</h2>
+            </div>
+            <p id="chat-online-status" class="chat-online-sub">Region XII Public Chat · Official Channels</p>
           </div>
-          <p id="chat-online-status" class="chat-online-sub">48 attendees online · Region XII</p>
         </div>
         <button id="btn-close-chat" class="icon-btn" type="button" aria-label="Close or collapse chat panel">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -665,7 +717,13 @@
     <div class="inactive-card glass-card">
       <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Official Seal" class="inactive-logo" />
       <span class="eyebrow-tag">Master Switch · Maintenance Mode</span>
-      <h1 id="inactive-title">2026 RSTF App Temporarily Paused</h1>
+      <div class="title-with-myna" style="justify-content:center">
+        <button type="button" class="myna-sticker medium" data-myna-id="maintenance-sad" aria-label="Myna maintenance sticker">
+          <img src="./mascot/Myna_Sad.png" alt="Myna Sad Mascot" class="myna-sticker-img" />
+          <span class="myna-sparkles" aria-hidden="true"></span>
+        </button>
+        <h1 id="inactive-title">2026 RSTF App Temporarily Paused</h1>
+      </div>
       <p id="inactive-message">The 2026 Regional Science &amp; Technology Fair companion portal is undergoing scheduled updates by the Kidapawan Secretariat. Please check back shortly.</p>
       <div class="inactive-actions">
         <button type="button" id="btn-retry-status" class="btn-primary">Check App Status</button>
@@ -746,7 +804,7 @@
         </div>
         <div class="profile-stats-box">
           <span>Saved Schedule Items: <strong id="profile-saved-stat">0</strong></span>
-          <button type="button" id="btn-reset-demo" class="text-link danger">Reset Demo Data</button>
+          <button type="button" id="btn-reset-demo" class="text-link danger">Clear Local Cache</button>
         </div>
         <div class="modal-footer-btns">
           <button type="button" class="btn-ghost" data-close-modal="modal-profile">Cancel</button>
@@ -771,11 +829,17 @@
       <form id="auth-login-form" class="profile-form auth-panel active">
         <div class="form-field">
           <label for="login-email">Email Address</label>
-          <input id="login-email" type="email" required placeholder="you@deped.gov.ph" />
+          <input id="login-email" type="email" required placeholder="you@deped.gov.ph" autocomplete="email" />
         </div>
         <div class="form-field">
           <label for="login-password">Password</label>
-          <input id="login-password" type="password" required minlength="6" />
+          <div class="password-input-wrap">
+            <input id="login-password" type="password" required minlength="6" autocomplete="current-password" />
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Show password" aria-pressed="false">
+              <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn-primary">Sign In</button>
       </form>
@@ -795,17 +859,34 @@
         <div class="form-row-two">
           <div class="form-field">
             <label for="reg-password">Password (min 6 chars)</label>
-            <input id="reg-password" type="password" required minlength="6" />
+            <div class="password-input-wrap">
+              <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+              </button>
+            </div>
           </div>
           <div class="form-field">
-            <label for="reg-badge">Badge</label>
-            <select id="reg-badge">
-              <option value="Guest">Guest</option>
-              <option value="Student Participant">Student Participant</option>
-              <option value="Coach">Coach</option>
-              <option value="Other">Other</option>
-            </select>
+            <label for="reg-password-confirm">Confirm Password</label>
+            <div class="password-input-wrap">
+              <input id="reg-password-confirm" type="password" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password-confirm" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+              </button>
+            </div>
           </div>
+        </div>
+        <p id="reg-password-match-hint" class="field-hint hidden" aria-live="polite"></p>
+        <div class="form-field">
+          <label for="reg-badge">Badge</label>
+          <select id="reg-badge">
+            <option value="Guest">Guest</option>
+            <option value="Student Participant">Student Participant</option>
+            <option value="Coach">Coach</option>
+            <option value="Other">Other</option>
+          </select>
         </div>
         <div class="form-field hidden" id="reg-other-key-wrap">
           <label for="reg-other-key">Admin Access Key (Required before choosing Other position)</label>
@@ -876,7 +957,13 @@
           </div>
           <div class="form-field">
             <label for="forgot-new-pw">New Password</label>
-            <input id="forgot-new-pw" type="password" required minlength="6" />
+            <div class="password-input-wrap">
+              <input id="forgot-new-pw" type="password" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="forgot-new-pw" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+              </button>
+            </div>
           </div>
           <button type="submit" class="btn-primary">Reset Password</button>
         </form>
@@ -920,7 +1007,7 @@
   <div id="modal-submit-exhibit" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-exhibit-title">
     <div class="modal-card glass-card modal-wide">
       <button type="button" class="modal-close" data-close-modal="modal-submit-exhibit" aria-label="Close modal">×</button>
-      <span class="eyebrow-tag">Registered Presenters</span>
+      <span class="eyebrow-tag">Coaches &amp; Student Participants</span>
       <h2 id="modal-submit-exhibit-title" class="modal-heading">Submit Study Poster &amp; Abstract</h2>
       <p class="modal-sub">Upload your poster photo, title, and brief summary. Optionally upload your PDF abstract for secure archival backup and to generate an AI study overview.</p>
 
@@ -1011,7 +1098,7 @@
           </select>
         </div>
         <div id="checkout-gcash-box" class="gcash-box hidden">
-          <p style="font-size:0.82rem">Send GCash payment to <strong id="gcash-account-display">2026 RSTF Secretariat</strong> (<strong id="gcash-number-display">0917-555-2026</strong>)</p>
+          <p style="font-size:0.82rem">Send GCash payment to <strong id="gcash-account-display">2026 RSTF Secretariat</strong> (<strong id="gcash-number-display">To be announced</strong>)</p>
           <img id="gcash-qr-img" src="" alt="GCash QR" class="hidden" style="max-width:150px;border-radius:10px;margin:8px 0" />
           <div class="form-field">
             <label for="checkout-gcash-ref">GCash Reference Number</label>
@@ -1044,6 +1131,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Swipe-to-Go-Back Gesture Feedback Pill -->
+  <div id="swipe-back-pill" class="swipe-back-pill" aria-hidden="true">← Back</div>
 
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
