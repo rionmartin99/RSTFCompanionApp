@@ -1,0 +1,25 @@
+{
+  "name": "2026 RSTF SOCCSKSARGEN — Companion App",
+  "short_name": "2026 RSTF",
+  "description": "Official companion app for the 2026 Regional Science & Technology Fair in Kidapawan City, SOCCSKSARGEN.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080c21",
+  "theme_color": "#080c21",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

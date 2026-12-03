@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.3.2 | December 3, 2026, 10:08 AM | [New Feature / Fix] Required signed-in registered accounts to post in Public Chat (replaced Guest Name bar with Sign In / Register gate while keeping Guest-badge display intact for signed-in users).
+  v2.3.1 | December 3, 2026, 10:02 AM | [Fix] Replaced "Official Photo Archive · Google Drive" and "DRIVE GALLERY" labels with "Official RSTF Gallery" / "RSTF GALLERY" and removed all user-facing Google Drive/Sheets references from the main app UI.
+  v2.3.0 | December 3, 2026, 09:48 AM | [New Feature] Added PWA manifest, Apple touch icon & mobile install metadata, sidebar Install App button, dismissible home install banner, and Android/iOS Add-to-Home-Screen guide modal.
+  v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Limited mobile bottom tray to Home, Events, Chats, and Info; removed floating chat overlay; added mandatory Guest display name bar inside chat; added admin-key verification gate for "Other" registration/profile positions and grayscale logo avatar hints.
+  v2.1.0 | December 3, 2026, 08:53 AM | [Fix] Removed Admin Control Center links from the main Companion App (sidebar footer and maintenance gate).
+  ============================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080c21" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2026 RSTF" />
+  <title>2026 RSTF SOCCSKSARGEN — Companion App</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- ================================================================
+         LEFT SIDEBAR (Desktop/Tablet Persistent · Mobile Slide-in Drawer)
+         ================================================================ -->
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Main Navigation">
+      <div class="sidebar-top">
+        <a href="#home" class="brand-lockup" data-nav="home" aria-label="2026 RSTF Home">
+          <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Official Seal" class="brand-seal-img" />
+          <div class="brand-wordmark">
+            <div class="brand-year-row">
+              <span class="year-line"></span>
+              <span class="brand-year">2026</span>
+              <span class="year-line"></span>
+            </div>
+            <div class="brand-letters" aria-hidden="true">
+              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-atom">
+                <svg viewBox="0 0 24 24" class="atom-svg">
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="12" cy="12" r="2.8" fill="#fbbf24"/>
+                </svg>
+              </span><span class="letter-t">T</span><span class="letter-f">F</span>
+            </div>
+            <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
+          </div>
+        </a>
+        <button id="btn-close-sidebar" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <p class="nav-group-label">Explore</p>
+          <button type="button" class="nav-item active" data-nav="home">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Home</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="events">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span>Event Schedule</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="info">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>Fair Info &amp; Exhibits</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="maps">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Maps &amp; Navigation</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="merch">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span>Official Merch</span>
+            <span id="sidebar-cart-badge" class="pill-badge hidden">0</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-group-label">Check-In &amp; Community</p>
+          <button type="button" class="nav-item" id="btn-sidebar-checkin">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+            <span>Venue Check-In (QR)</span>
+            <span id="sidebar-arrival-badge" class="pill-badge subtle">0</span>
+          </button>
+          <button type="button" class="nav-item" id="btn-sidebar-chat" data-action="open-chat">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Public Chat</span>
+            <span id="sidebar-chat-badge" class="pill-badge">0</span>
+          </button>
+          <button type="button" class="nav-item" id="btn-sidebar-gallery">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <span>Photo Gallery</span>
+          </button>
+          <button type="button" class="nav-item" id="btn-sidebar-saved">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>My Saved</span>
+            <span id="sidebar-saved-count" class="pill-badge subtle">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="weave-card">
+          <p class="weave-card-title">Kidapawan City Host</p>
+          <p class="weave-card-sub">Dec 12–13, 2026 · DepEd Region XII</p>
+          <button type="button" class="btn-mini-ghost" id="btn-footer-emergency">Emergency &amp; Help Desk</button>
+          <button type="button" class="btn-mini-install" id="btn-install-app">📲 Install App on Phone</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         CENTER COLUMN (Header + Switchable Views)
+         ================================================================ -->
+    <div id="main-column" class="main-column">
+      <header id="app-header" class="app-header">
+        <button id="btn-menu" class="icon-btn header-menu-btn" type="button" aria-label="Open navigation menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <a href="#home" class="mobile-header-brand" data-nav="home" aria-label="2026 RSTF Home">
+          <div class="brand-wordmark compact">
+            <div class="brand-year-row">
+              <span class="year-line"></span>
+              <span class="brand-year">2026</span>
+              <span class="year-line"></span>
+            </div>
+            <div class="brand-letters">
+              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-atom">
+                <svg viewBox="0 0 24 24" class="atom-svg">
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="12" cy="12" r="2.8" fill="#fbbf24"/>
+                </svg>
+              </span><span class="letter-t">T</span><span class="letter-f">F</span>
+            </div>
+          </div>
+        </a>
+
+        <div class="search-wrapper">
+          <div class="search-pill">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="global-search" type="search" placeholder="Search exhibits, schedule, halls, or chat... (Press /)" autocomplete="off" aria-label="Search exhibits, schedule, maps, or chat" />
+            <button id="btn-clear-search" class="clear-search-btn hidden" type="button" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <span class="search-divider" aria-hidden="true"></span>
+            <button id="btn-search-chat" class="search-chat-btn" type="button" title="Jump to Public Chat" aria-label="Open Public Chat">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </button>
+          </div>
+          <div id="search-results" class="search-results-dropdown hidden" role="listbox" aria-label="Search results"></div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-header-checkin" class="icon-btn" type="button" title="Venue QR Attendance Check-In" aria-label="Venue QR Attendance Check-In">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
+          </button>
+          <span id="cloud-sync-pill" class="cloud-sync-pill desktop-tablet-only" title="Live Cloud Sync Status">
+            <span class="sync-dot"></span>
+            <span id="cloud-sync-label">Local Sync</span>
+          </span>
+
+          <div class="notif-anchor">
+            <button id="btn-notifications" class="icon-btn" type="button" aria-label="Official notifications">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span id="notif-badge" class="icon-badge">2</span>
+            </button>
+            <div id="notifications-popover" class="notifications-popover hidden" role="dialog" aria-label="Official Announcements">
+              <div class="popover-head">
+                <strong>Official Advisories</strong>
+                <button type="button" id="btn-mark-notif-read" class="text-link">Mark read</button>
+              </div>
+              <div id="notifications-list" class="popover-list"></div>
+            </div>
+          </div>
+
+          <button id="btn-toggle-chat" class="chat-toggle-btn tablet-desktop-only" type="button" aria-label="Toggle Public Chat Panel">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="chat-toggle-label">Public Chat</span>
+            <span id="header-chat-badge" class="pill-badge hidden">0</span>
+          </button>
+
+          <button id="btn-profile" class="avatar-btn" type="button" aria-label="Attendee Profile &amp; Pass">
+            <span id="header-avatar-initials" class="avatar-circle">KA</span>
+            <span id="header-profile-name" class="profile-name-desktop">Guest</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="announcement-bar" class="announcement-bar hidden" role="status">
+        <span class="announcement-tag">NOTICE</span>
+        <p id="announcement-bar-text"></p>
+        <button id="btn-dismiss-announcement" type="button" class="announcement-close" aria-label="Dismiss announcement">×</button>
+      </div>
+
+      <main id="main-content" class="main-content">
+        <!-- ======================== VIEW: HOME ======================== -->
+        <section id="view-home" class="app-view active" aria-labelledby="home-hero-title">
+          <!-- Hero Tarpaulin Banner -->
+          <div class="hero-card">
+            <div class="hero-media">
+              <img src="./Tarpaulin.png" alt="2026 Regional Science &amp; Technology Fair SOCCSKSARGEN Official Banner" class="hero-img" />
+              <div class="hero-scrim"></div>
+            </div>
+            <div class="hero-overlay-content">
+              <div class="hero-badges">
+                <span class="chip chip-amber">Dec 12–13, 2026</span>
+                <span class="chip chip-glass">Kidapawan City, Cotabato</span>
+                <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
+              </div>
+              <h1 id="home-hero-title" class="hero-title">2026 Regional Science &amp; Technology Fair</h1>
+              <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn-primary" id="btn-hero-checkin">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
+                  Scan Venue QR
+                </button>
+                <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
+                <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
+                <button type="button" class="btn-ghost" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PWA Mobile Install Prompt Banner -->
+          <div id="install-app-banner" class="install-banner glass-card hidden" role="region" aria-label="Install Companion App">
+            <div class="install-banner-copy">
+              <strong>📲 Install 2026 RSTF on Your Phone</strong>
+              <span>Get instant home-screen launch &amp; offline access at the Kidapawan City venue.</span>
+            </div>
+            <div class="install-banner-actions">
+              <button type="button" id="btn-install-banner-go" class="btn-amber">Install</button>
+              <button type="button" id="btn-install-banner-close" class="icon-btn-xs" aria-label="Dismiss install banner">×</button>
+            </div>
+          </div>
+
+          <!-- Automatic Schedule Tracker Banner -->
+          <div id="auto-schedule-card" class="glass-card auto-schedule-card" aria-live="polite">
+            <div class="auto-sched-left">
+              <span class="eyebrow-tag" style="margin:0">Automatic Schedule Tracker</span>
+              <h3 id="auto-sched-title">Loading 2026 RSTF schedule…</h3>
+              <p id="auto-sched-sub" class="section-sub"></p>
+            </div>
+            <div class="auto-sched-right">
+              <span id="auto-sched-badge" class="chip chip-emerald">Auto-Tracked</span>
+              <button type="button" class="btn-ghost-sm" data-nav="events">Program →</button>
+            </div>
+          </div>
+
+          <!-- Featured Exhibits Carousel -->
+          <section class="section-block" aria-label="Featured Exhibits">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Featured Exhibits</h2>
+                <p class="section-sub">Highlighted Region XII student innovations across Halls A–D</p>
+              </div>
+              <div class="carousel-controls">
+                <button id="btn-carousel-prev" class="carousel-arrow" type="button" aria-label="Previous exhibits">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button id="btn-carousel-next" class="carousel-arrow" type="button" aria-label="Next exhibits">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="featured-carousel" class="featured-carousel" tabindex="0"></div>
+            <div id="carousel-dots" class="carousel-dots" aria-hidden="true"></div>
+          </section>
+
+          <!-- Two Highlight Status Cards (Official RSTF Gallery + Official Guide Hub) -->
+          <div class="highlight-grid">
+            <article class="glass-card highlight-card">
+              <div class="highlight-thumb">
+                <img src="./Tarpaulin.png" alt="2026 RSTF Photo Gallery Preview" class="gallery-preview-img" />
+                <span class="chip-host">RSTF GALLERY</span>
+              </div>
+              <div class="highlight-body">
+                <span class="eyebrow-tag">Official RSTF Gallery</span>
+                <h3>Event Photos &amp; Exhibit Snapshots</h3>
+                <p>Browse official fair moments, hall highlights, and student project photos from the 2026 RSTF.</p>
+                <button type="button" class="btn-link-accent" id="btn-card-gallery">Browse Event Photos →</button>
+              </div>
+            </article>
+
+            <article class="glass-card highlight-card">
+              <div class="highlight-thumb seal-thumb">
+                <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Seals" />
+                <span class="chip-host">HOST HUB</span>
+              </div>
+              <div class="highlight-body">
+                <span class="eyebrow-tag">December 12–13, 2026 · Kidapawan City</span>
+                <h3>Official Guide, Maps &amp; Emergency Desk</h3>
+                <p>Find exhibit booths, Halal food &amp; durian pavilions, shuttle stops, Wi-Fi zones, and first-aid desks in one tap.</p>
+                <button type="button" class="btn-link-accent" data-nav="info">Explore Fair Directory →</button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Two-Column Core Widget Grid: Event Schedule + Interactive Mini Map -->
+          <div class="dashboard-two-col">
+            <!-- Event Schedule Card -->
+            <section class="glass-card schedule-widget" aria-label="Event Schedule Summary">
+              <div class="widget-head">
+                <div>
+                  <h2 class="widget-title">December 12–13, 2026</h2>
+                  <p class="widget-sub">Kidapawan City · Official Program</p>
+                </div>
+                <button type="button" class="btn-amber-sm" data-nav="events">Full Program</button>
+              </div>
+
+              <div class="day-switch-pills">
+                <button type="button" class="day-pill active" data-home-day="day1">Day 1 · Dec 12</button>
+                <button type="button" class="day-pill" data-home-day="day2">Day 2 · Dec 13</button>
+                <button type="button" class="text-link ml-auto" data-nav="events">View all 12 →</button>
+              </div>
+
+              <div id="home-schedule-list" class="timeline-list"></div>
+            </section>
+
+            <!-- Interactive Map Preview Card -->
+            <section class="glass-card map-widget" aria-label="Venue Map Preview">
+              <div class="widget-head">
+                <div>
+                  <h2 class="widget-title">Kidapawan City &amp; Venue Map</h2>
+                  <p class="widget-sub">Tap any pin to preview or get walking directions</p>
+                </div>
+                <button type="button" class="btn-ghost-sm" data-nav="maps">Full Wayfinder</button>
+              </div>
+              <div class="mini-map-frame">
+                <svg id="home-mini-map" viewBox="0 0 900 560" class="mini-map-svg" role="img" aria-label="Interactive preview map of RSTF Venue"></svg>
+              </div>
+              <div id="home-map-caption" class="mini-map-caption">
+                <span>Tap a glowing pin above to jump straight to turn-by-turn directions.</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Participating Units & Partners Strip -->
+          <section class="glass-card divisions-widget" aria-label="Participating Units and Partners">
+            <div class="widget-head">
+              <div>
+                <h2 class="widget-title">Participating Units &amp; Partners</h2>
+                <p class="section-sub">Official RSTF seals, SOCCSKSARGEN Divisions, and participating schools</p>
+              </div>
+              <button type="button" class="text-link" id="btn-view-divisions">See all logos →</button>
+            </div>
+            <div id="home-divisions-list" class="divisions-strip"></div>
+          </section>
+        </section>
+
+        <!-- ======================== VIEW: EVENTS ======================== -->
+        <section id="view-events" class="app-view" aria-labelledby="events-view-title">
+          <div class="view-header-card glass-card">
+            <div>
+              <span class="eyebrow-tag">Official Program · Region XII</span>
+              <h1 id="events-view-title" class="view-title">Event Schedule &amp; My Saved Agenda</h1>
+              <p class="view-sub">Star (★) sessions to build your personal fair itinerary and tap any venue to navigate directly.</p>
+            </div>
+            <div class="view-header-actions">
+              <button type="button" class="btn-amber" data-nav="maps">Navigate Venues</button>
+            </div>
+          </div>
+
+          <div class="filter-bar glass-card">
+            <div class="filter-group" role="tablist" aria-label="Filter by day">
+              <button type="button" class="filter-chip active" data-sched-day="all">All Days</button>
+              <button type="button" class="filter-chip" data-sched-day="day1">Day 1 · Dec 12</button>
+              <button type="button" class="filter-chip" data-sched-day="day2">Day 2 · Dec 13</button>
+              <button type="button" class="filter-chip" data-sched-day="saved">★ My Saved (<span id="events-saved-badge">0</span>)</button>
+            </div>
+            <div class="filter-group" aria-label="Filter by category">
+              <button type="button" class="filter-chip subtle active" data-sched-cat="all">All Categories</button>
+              <button type="button" class="filter-chip subtle" data-sched-cat="ceremony">Ceremony</button>
+              <button type="button" class="filter-chip subtle" data-sched-cat="exhibits">Exhibits</button>
+              <button type="button" class="filter-chip subtle" data-sched-cat="judging">Judging</button>
+              <button type="button" class="filter-chip subtle" data-sched-cat="congress">Congress</button>
+              <button type="button" class="filter-chip subtle" data-sched-cat="awards">Awards</button>
+            </div>
+          </div>
+
+          <div id="events-timeline-grid" class="events-grid"></div>
+        </section>
+
+        <!-- ======================== VIEW: INFO & EXHIBITS ======================== -->
+        <section id="view-info" class="app-view" aria-labelledby="info-view-title">
+          <div class="info-hero glass-card">
+            <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Official Seals" class="info-hero-logo" />
+            <div class="info-hero-copy">
+              <span class="eyebrow-tag">Official Fair Information Hub</span>
+              <h1 id="info-view-title" class="view-title">2026 RSTF SOCCSKSARGEN</h1>
+              <p id="info-theme-text" class="view-sub"></p>
+              <div id="info-seals-grid" class="seals-mini-grid"></div>
+            </div>
+          </div>
+
+          <div class="info-subnav" role="tablist" aria-label="Information Sections">
+            <button type="button" class="subnav-tab active" data-info-tab="exhibits">Exhibits &amp; Categories</button>
+            <button type="button" class="subnav-tab" data-info-tab="gallery">Photo Gallery</button>
+            <button type="button" class="subnav-tab" data-info-tab="divisions">Participating Units &amp; Logos</button>
+            <button type="button" class="subnav-tab hidden" id="btn-info-tab-faqs" data-info-tab="faqs">FAQs &amp; Visitor Guide</button>
+            <button type="button" class="subnav-tab" data-info-tab="emergency">Emergency &amp; Help</button>
+          </div>
+
+          <div id="info-panel-exhibits" class="info-panel active">
+            <div class="filter-bar glass-card" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center">
+              <div id="exhibit-category-filters" class="filter-group"></div>
+              <button type="button" id="btn-open-submit-exhibit" class="btn-amber-sm">+ Submit My Exhibit</button>
+            </div>
+            <div id="exhibits-grid" class="exhibits-grid"></div>
+          </div>
+
+          <div id="info-panel-gallery" class="info-panel">
+            <div id="gallery-grid" class="gallery-grid"></div>
+          </div>
+
+          <div id="info-panel-divisions" class="info-panel">
+            <div id="divisions-full-grid" class="divisions-full-grid"></div>
+          </div>
+
+          <div id="info-panel-faqs" class="info-panel">
+            <div id="faqs-accordion" class="faqs-list"></div>
+          </div>
+
+          <div id="info-panel-emergency" class="info-panel">
+            <div id="emergency-grid" class="emergency-grid"></div>
+          </div>
+        </section>
+
+        <!-- ======================== VIEW: MAPS & NAVIGATION ======================== -->
+        <section id="view-maps" class="app-view" aria-labelledby="maps-view-title">
+          <div class="maps-toolbar glass-card">
+            <div class="maps-title-row">
+              <div>
+                <span class="eyebrow-tag">Interactive Wayfinder</span>
+                <h1 id="maps-view-title" class="view-title">Maps &amp; Navigation</h1>
+              </div>
+              <div class="map-mode-switch" role="tablist" aria-label="Map Scope">
+                <button type="button" class="mode-btn active" data-map-mode="venue">Venue Grounds</button>
+                <button type="button" class="mode-btn" data-map-mode="city">Kidapawan Hub</button>
+                <button type="button" class="mode-btn" data-map-mode="gmaps">Google Maps (Live)</button>
+              </div>
+            </div>
+
+            <div id="svg-map-controls">
+              <div class="route-planner-row">
+                <div class="route-select-group">
+                  <label for="route-from">From</label>
+                  <select id="route-from"></select>
+                </div>
+                <button type="button" id="btn-swap-route" class="icon-btn swap-btn" title="Swap start and destination" aria-label="Swap start and destination">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                </button>
+                <div class="route-select-group">
+                  <label for="route-to">To</label>
+                  <select id="route-to"></select>
+                </div>
+                <button type="button" id="btn-clear-route" class="btn-ghost-sm">Clear Route</button>
+              </div>
+
+              <div id="map-category-pills" class="filter-group" style="margin-top:10px">
+                <button type="button" class="filter-chip subtle active" data-map-cat="all">All Pins</button>
+                <button type="button" class="filter-chip subtle" data-map-cat="stage">Stages</button>
+                <button type="button" class="filter-chip subtle" data-map-cat="exhibit">Exhibits / Hubs</button>
+                <button type="button" class="filter-chip subtle" data-map-cat="service">Services &amp; CR</button>
+                <button type="button" class="filter-chip subtle" data-map-cat="food">Food &amp; Dining</button>
+                <button type="button" class="filter-chip subtle" data-map-cat="entrance">Entrances &amp; Transit</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="svg-maps-workspace" class="maps-workspace">
+            <div class="map-canvas-card glass-card">
+              <div id="map-stage" class="map-stage">
+                <svg id="map-svg" viewBox="0 0 900 560" class="map-svg" role="img" aria-label="Interactive RSTF Navigation Map"></svg>
+                <div class="map-zoom-controls">
+                  <button type="button" id="btn-zoom-in" class="zoom-btn" aria-label="Zoom in">+</button>
+                  <button type="button" id="btn-zoom-out" class="zoom-btn" aria-label="Zoom out">−</button>
+                  <button type="button" id="btn-zoom-reset" class="zoom-btn" aria-label="Reset map view">⟲</button>
+                </div>
+                <div class="map-legend">
+                  <span><i class="dot-you"></i> Start</span>
+                  <span><i class="dot-dest"></i> Destination</span>
+                  <span><i class="line-route"></i> Shortest Walk</span>
+                </div>
+              </div>
+            </div>
+
+            <aside id="map-details-panel" class="map-details-card glass-card" aria-live="polite">
+              <div id="map-selected-details"></div>
+              <div class="directory-block">
+                <h3 class="directory-heading">Quick Directory</h3>
+                <div id="map-directory-list" class="map-directory-list"></div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Live Google Maps + GPS Essential Spots Workspace -->
+          <div id="gmaps-workspace" class="gmaps-workspace hidden">
+            <div class="glass-card gmaps-controls-card">
+              <div class="gmaps-gps-row">
+                <button type="button" id="btn-gps-locate" class="btn-primary">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                  Locate Me Live (GPS)
+                </button>
+                <span id="gps-status-pill" class="chip chip-glass">GPS Off · Centered on Kidapawan City</span>
+              </div>
+              <div id="gmaps-cat-pills" class="filter-group">
+                <button type="button" class="filter-chip subtle active" data-spot-cat="all">All Spots</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="deped">DepEd / KCNHS / Gym</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="hotel">Hotels</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="restaurant">Restaurants</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="fastfood">Fastfood</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="hospital">Hospitals</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="bank">Banks &amp; ATMs</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="mall">Malls</button>
+                <button type="button" class="filter-chip subtle" data-spot-cat="tourist">Tourist Spots</button>
+              </div>
+            </div>
+
+            <div class="maps-workspace">
+              <div class="glass-card map-canvas-card">
+                <iframe id="gmaps-iframe" class="gmaps-iframe" title="Kidapawan City Google Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Kidapawan+City+Gymnasium+Cotabato&output=embed"></iframe>
+              </div>
+              <aside class="glass-card map-details-card">
+                <h3 class="directory-heading" style="margin-bottom:4px">Kidapawan Essential Spots</h3>
+                <p class="section-sub" style="margin-bottom:8px">Tap any spot to center the map or launch turn-by-turn Google Maps GPS.</p>
+                <div id="gmaps-spots-list" class="gmaps-spots-list"></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== VIEW: OFFICIAL MERCH ======================== -->
+        <section id="view-merch" class="app-view" aria-labelledby="merch-view-title">
+          <div class="view-header-card glass-card">
+            <div>
+              <span class="eyebrow-tag">2026 RSTF Souvenirs &amp; Apparel</span>
+              <h1 id="merch-view-title" class="view-title">Official Fair Merch Store</h1>
+              <p class="view-sub">Add items to your cart and pay via GCash or Cash on Delivery directly to your billeting quarter.</p>
+            </div>
+            <button type="button" id="btn-open-cart" class="btn-amber">
+              🛒 View Cart (<span id="merch-cart-count">0</span>)
+            </button>
+          </div>
+          <div id="merch-grid" class="merch-grid"></div>
+          <div id="my-merch-orders" class="glass-card hidden"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ================================================================
+         UNIFIED PUBLIC CHAT PANEL (Single DOM element adapted across screens)
+         ================================================================ -->
+    <aside id="chat-panel" class="chat-panel" aria-label="RSTF Public Chat">
+      <div class="chat-header">
+        <div class="chat-title-wrap">
+          <div class="chat-title-row">
+            <span class="online-dot"></span>
+            <h2>RSTF Public Chat</h2>
+          </div>
+          <p id="chat-online-status" class="chat-online-sub">48 attendees online · Region XII</p>
+        </div>
+        <button id="btn-close-chat" class="icon-btn" type="button" aria-label="Close or collapse chat panel">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="chat-channels" class="chat-channels" role="tablist" aria-label="Public Chat Channels"></div>
+
+      <div class="chat-identity-bar">
+        <div class="chat-me-info">
+          <button type="button" id="toggle-user-ai" class="bot-chip toggleable" title="Enable/Disable AI Assistant in Chat">AI Helper: OFF</button>
+          <span id="chat-identity-label">Sign in required to chat</span>
+        </div>
+        <button type="button" id="btn-chat-edit-profile" class="text-link">Account</button>
+      </div>
+
+      <div id="chat-hashtag-bar" class="chat-quick-prompts" aria-label="Sort by Hashtags"></div>
+
+      <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+
+      <div id="chat-typing" class="chat-typing hidden">
+        <span class="typing-dots"><i></i><i></i><i></i></span>
+        <span>RSTF AI Buddy is cooking up a reply… ✨</span>
+      </div>
+
+      <div id="chat-reply-bar" class="chat-reply-bar hidden">
+        <span id="chat-reply-text">Replying to…</span>
+        <button type="button" id="btn-cancel-reply" class="icon-btn-xs" aria-label="Cancel reply">×</button>
+      </div>
+
+      <div id="chat-photo-preview" class="chat-photo-preview hidden">
+        <img id="chat-photo-preview-img" src="" alt="Compressed photo preview" />
+        <span>Compressed image ready</span>
+        <button type="button" id="btn-clear-chat-photo" class="icon-btn-xs" aria-label="Remove attached photo">×</button>
+      </div>
+
+      <div id="chat-auth-gate" class="chat-auth-gate hidden">
+        <span>Register or sign in to join RSTF Public Chat.</span>
+        <button type="button" id="btn-chat-signin-gate" class="btn-amber-sm">Sign In / Register</button>
+      </div>
+
+      <form id="chat-form" class="chat-composer">
+        <input id="chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+        <button type="button" id="btn-chat-photo" class="icon-btn-composer" title="Attach compressed photo (JPG/PNG/WebP)" aria-label="Attach photo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        </button>
+        <select id="chat-hashtag-select" class="hashtag-select" aria-label="Add hashtag">
+          <option value="">#Tag</option>
+        </select>
+        <input id="chat-input" type="text" maxlength="320" placeholder="Message public chat (20-msg rolling history)…" autocomplete="off" aria-label="Type a public chat message" />
+        <button id="btn-chat-send" type="submit" class="send-btn" aria-label="Send message">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+      <div id="chat-readonly-notice" class="chat-readonly-notice hidden">
+        <span>Official Notices is broadcast-only.</span>
+        <button type="button" id="btn-switch-general" class="text-link">Reply in #General →</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================================================================
+       MOBILE BOTTOM NAVIGATION (Home · Events · Chats · Info)
+       ================================================================ -->
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile Bottom Navigation">
+    <button type="button" class="bottom-nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="events">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <span>Events</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="chat">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Chats</span>
+      <span id="bottom-chat-badge" class="bottom-badge hidden">0</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="info">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>Info</span>
+    </button>
+  </nav>
+
+  <!-- Backdrop for mobile drawer & modals -->
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <!-- ================================================================
+       MODALS (Detail, Attendee Profile) + MASTER SWITCH MAINTENANCE GATE
+       ================================================================ -->
+  <div id="app-inactive-screen" class="inactive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inactive-title">
+    <div class="inactive-card glass-card">
+      <img src="./LOGO%20(WITH%20SEALS).png" alt="2026 RSTF Official Seal" class="inactive-logo" />
+      <span class="eyebrow-tag">Master Switch · Maintenance Mode</span>
+      <h1 id="inactive-title">2026 RSTF App Temporarily Paused</h1>
+      <p id="inactive-message">The 2026 Regional Science &amp; Technology Fair companion portal is undergoing scheduled updates by the Kidapawan Secretariat. Please check back shortly.</p>
+      <div class="inactive-actions">
+        <button type="button" id="btn-retry-status" class="btn-primary">Check App Status</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-detail" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title">
+    <div class="modal-card glass-card">
+      <button type="button" class="modal-close" data-close-modal="modal-detail" aria-label="Close modal">×</button>
+      <div id="modal-detail-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-profile" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+    <div class="modal-card glass-card">
+      <button type="button" class="modal-close" data-close-modal="modal-profile" aria-label="Close modal">×</button>
+      <h2 id="modal-profile-title" class="modal-heading">My 2026 RSTF Profile &amp; Account</h2>
+      <p id="profile-account-status" class="modal-sub">Sign in or register with email verification to upload exhibits and sync your pass.</p>
+
+      <div id="profile-auth-cta" class="profile-auth-cta">
+        <button type="button" id="btn-open-auth-modal" class="btn-primary">Sign In / Register Account</button>
+        <button type="button" id="btn-signout-user" class="btn-ghost-sm hidden">Sign Out</button>
+      </div>
+
+      <div id="profile-details-card" class="profile-details-card"></div>
+
+      <form id="profile-form" class="profile-form">
+        <div class="form-field">
+          <label for="profile-name-input">Display Name</label>
+          <input id="profile-name-input" type="text" maxlength="40" required placeholder="e.g., Juan Dela Cruz" />
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="profile-role-input">Badge</label>
+            <select id="profile-role-input">
+              <option value="Guest">Guest</option>
+              <option value="Student Participant">Student Participant</option>
+              <option value="Coach">Coach</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-field hidden" id="profile-other-key-wrap">
+            <label for="profile-other-key">Admin Access Key (Required for Other)</label>
+            <div style="display:flex;gap:8px">
+              <input id="profile-other-key" type="text" maxlength="24" placeholder="Enter admin-issued key" style="flex:1;min-width:0" />
+              <button type="button" id="btn-verify-profile-role-key" class="btn-ghost-sm">Confirm Key</button>
+            </div>
+            <p id="profile-other-key-status" class="field-hint"></p>
+          </div>
+          <div class="form-field hidden" id="profile-other-role-wrap">
+            <label for="profile-other-role-input">Specify Position</label>
+            <select id="profile-other-role-input">
+              <option value="Regional Facilitator">Regional Facilitator</option>
+              <option value="Teacher Staff">Teacher Staff</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="profile-division-input">Schools Division</label>
+            <select id="profile-division-input"></select>
+          </div>
+          <div class="form-field">
+            <label for="profile-school-input">School / Office</label>
+            <input id="profile-school-input" type="text" maxlength="60" placeholder="e.g., Kidapawan City NHS" />
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="profile-avatar-upload">Profile Photo (optional — defaults to grayscale logo)</label>
+            <input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" />
+          </div>
+          <div class="form-field">
+            <label>Fallback Avatar Color</label>
+            <div id="profile-color-picker" class="color-swatches"></div>
+          </div>
+        </div>
+        <div class="profile-stats-box">
+          <span>Saved Schedule Items: <strong id="profile-saved-stat">0</strong></span>
+          <button type="button" id="btn-reset-demo" class="text-link danger">Reset Demo Data</button>
+        </div>
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-ghost" data-close-modal="modal-profile">Cancel</button>
+          <button type="submit" class="btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ACCOUNT AUTH (Sign In / Register + Email Verify / Forgot Password) -->
+  <div id="modal-auth" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
+    <div class="modal-card glass-card">
+      <button type="button" class="modal-close" data-close-modal="modal-auth" aria-label="Close modal">×</button>
+      <h2 id="modal-auth-title" class="modal-heading">2026 RSTF Account</h2>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="subnav-tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="subnav-tab" data-auth-tab="register">Register</button>
+        <button type="button" class="subnav-tab" data-auth-tab="forgot">Forgot Password</button>
+      </div>
+
+      <!-- Sign In Panel -->
+      <form id="auth-login-form" class="profile-form auth-panel active">
+        <div class="form-field">
+          <label for="login-email">Email Address</label>
+          <input id="login-email" type="email" required placeholder="you@deped.gov.ph" />
+        </div>
+        <div class="form-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required minlength="6" />
+        </div>
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+
+      <!-- Register Panel -->
+      <form id="auth-register-form" class="profile-form auth-panel hidden">
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" required placeholder="Juan Dela Cruz" />
+          </div>
+          <div class="form-field">
+            <label for="reg-email">Email (for Verification)</label>
+            <input id="reg-email" type="email" required placeholder="juan@example.com" />
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="reg-password">Password (min 6 chars)</label>
+            <input id="reg-password" type="password" required minlength="6" />
+          </div>
+          <div class="form-field">
+            <label for="reg-badge">Badge</label>
+            <select id="reg-badge">
+              <option value="Guest">Guest</option>
+              <option value="Student Participant">Student Participant</option>
+              <option value="Coach">Coach</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field hidden" id="reg-other-key-wrap">
+          <label for="reg-other-key">Admin Access Key (Required before choosing Other position)</label>
+          <div style="display:flex;gap:8px">
+            <input id="reg-other-key" type="text" maxlength="24" placeholder="Enter admin-issued key (e.g., RSTF-XXXX)" style="flex:1;min-width:0" />
+            <button type="button" id="btn-verify-role-key" class="btn-ghost-sm">Confirm Key</button>
+          </div>
+          <p id="reg-other-key-status" class="field-hint"></p>
+        </div>
+        <div class="form-field hidden" id="reg-other-wrap">
+          <label for="reg-other-role">Select Verified Position</label>
+          <select id="reg-other-role">
+            <option value="Regional Facilitator">Regional Facilitator</option>
+            <option value="Teacher Staff">Teacher Staff</option>
+          </select>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="reg-division">Schools Division</label>
+            <select id="reg-division"></select>
+          </div>
+          <div class="form-field">
+            <label for="reg-school">School / Office</label>
+            <input id="reg-school" type="text" required placeholder="e.g., KCNHS" />
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="reg-secret-q">Secret Recovery Question</label>
+            <select id="reg-secret-q"></select>
+          </div>
+          <div class="form-field">
+            <label for="reg-secret-a">Secret Answer</label>
+            <input id="reg-secret-a" type="text" required placeholder="Used for forgot password" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="reg-avatar-file">Profile Photo (optional — defaults to grayscale 2026 RSTF logo)</label>
+          <input id="reg-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" />
+        </div>
+        <button type="submit" class="btn-primary">Register &amp; Send Verification Code</button>
+      </form>
+
+      <!-- Verify Email Panel -->
+      <form id="auth-verify-form" class="profile-form auth-panel hidden">
+        <p class="modal-sub">Enter the 6-digit verification code sent to <strong id="verify-email-label"></strong>.</p>
+        <div class="form-field">
+          <label for="verify-code-input">Verification Code</label>
+          <input id="verify-code-input" type="text" maxlength="6" required placeholder="6-digit code" />
+        </div>
+        <button type="submit" class="btn-amber">Verify Email &amp; Activate</button>
+      </form>
+
+      <!-- Forgot Password Panel -->
+      <div id="auth-forgot-panel" class="profile-form auth-panel hidden">
+        <div class="form-field">
+          <label for="forgot-email">Registered Email</label>
+          <div style="display:flex;gap:8px">
+            <input id="forgot-email" type="email" placeholder="you@example.com" style="flex:1" />
+            <button type="button" id="btn-fetch-secret-q" class="btn-ghost-sm">Find</button>
+          </div>
+        </div>
+        <form id="auth-reset-form" class="profile-form hidden">
+          <p id="forgot-question-label" style="font-size:0.84rem;color:#fde68a;font-weight:700"></p>
+          <div class="form-field">
+            <label for="forgot-answer">Your Secret Answer</label>
+            <input id="forgot-answer" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="forgot-new-pw">New Password</label>
+            <input id="forgot-new-pw" type="password" required minlength="6" />
+          </div>
+          <button type="submit" class="btn-primary">Reset Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VENUE QR ATTENDANCE SCANNER & COACH COMPANION ENTRY -->
+  <div id="modal-attendance" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-attendance-title">
+    <div class="modal-card glass-card modal-wide">
+      <button type="button" class="modal-close" data-close-modal="modal-attendance" aria-label="Close modal">×</button>
+      <span class="eyebrow-tag">Kidapawan City Venue Check-In</span>
+      <h2 id="modal-attendance-title" class="modal-heading">Venue Arrival &amp; QR Attendance Scanner</h2>
+      <p class="modal-sub">Scan the QR poster at the venue entrance to log your arrival and trigger an automated welcome in Public Chat. Total Logged Arrivals: <strong id="attendance-total-count">0</strong></p>
+
+      <div class="qr-scanner-box">
+        <video id="qr-video" class="qr-video hidden" playsinline muted></video>
+        <canvas id="qr-canvas" class="hidden"></canvas>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+          <button type="button" id="btn-start-qr" class="btn-primary">Start Camera QR Scanner</button>
+          <button type="button" id="btn-stop-qr" class="btn-ghost-sm hidden">Stop Camera</button>
+        </div>
+        <p id="qr-scan-status" style="font-size:0.78rem;color:var(--text-muted);text-align:center">Camera ready or enter the Venue Check-In Code posted beside the QR sign below.</p>
+      </div>
+
+      <form id="attendance-checkin-form" class="profile-form">
+        <div class="form-field">
+          <label for="manual-checkin-code">Venue QR / Check-In Code</label>
+          <input id="manual-checkin-code" type="text" required placeholder="e.g., RSTF2026-KIDAPAWAN-CHECKIN" />
+        </div>
+        <div id="coach-companions-box" class="form-field">
+          <label for="coach-companions-input">Coaches: Participants With You (without smartphones, comma or newline separated)</label>
+          <textarea id="coach-companions-input" rows="3" placeholder="e.g., Maria Santos, Pedro Reyes"></textarea>
+        </div>
+        <button type="submit" class="btn-amber">Complete Venue Check-In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SUBMIT FEATURED EXHIBIT + PDF ABSTRACT + AI OVERVIEW -->
+  <div id="modal-submit-exhibit" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-exhibit-title">
+    <div class="modal-card glass-card modal-wide">
+      <button type="button" class="modal-close" data-close-modal="modal-submit-exhibit" aria-label="Close modal">×</button>
+      <span class="eyebrow-tag">Registered Presenters</span>
+      <h2 id="modal-submit-exhibit-title" class="modal-heading">Submit Study Poster &amp; Abstract</h2>
+      <p class="modal-sub">Upload your poster photo, title, and brief summary. Optionally upload your PDF abstract for secure archival backup and to generate an AI study overview.</p>
+
+      <form id="submit-exhibit-form" class="profile-form">
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="exhibit-title-input">Study / Project Title</label>
+            <input id="exhibit-title-input" type="text" required placeholder="e.g., Smart Solar Irrigation Node" />
+          </div>
+          <div class="form-field">
+            <label for="exhibit-cat-input">Category</label>
+            <select id="exhibit-cat-input">
+              <option value="Life Science">Life Science</option>
+              <option value="Physical Science">Physical Science</option>
+              <option value="Robotics &amp; Intelligent Machines">Robotics &amp; Intelligent Machines</option>
+              <option value="Math &amp; Computational Science">Math &amp; Computational Science</option>
+              <option value="STEM Innovation Expo">STEM Innovation Expo</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="exhibit-booth-input">Booth Number</label>
+            <input id="exhibit-booth-input" type="text" required placeholder="e.g., C-12" />
+          </div>
+          <div class="form-field">
+            <label for="exhibit-poster-input">Poster Photo (auto-compressed)</label>
+            <input id="exhibit-poster-input" type="file" accept="image/jpeg,image/png,image/webp" required />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="exhibit-pdf-input">Optional PDF Abstract (for backup &amp; AI overview)</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <input id="exhibit-pdf-input" type="file" accept="application/pdf" style="flex:1" />
+            <button type="button" id="btn-generate-abstract-ai" class="btn-ghost-sm">✨ Generate AI Overview</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="exhibit-summary-input">Brief Study Summary</label>
+          <textarea id="exhibit-summary-input" rows="4" required placeholder="Describe your innovation or click Generate AI Overview after attaching a PDF…"></textarea>
+        </div>
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-ghost" data-close-modal="modal-submit-exhibit">Cancel</button>
+          <button type="submit" class="btn-primary">Publish Exhibit Poster</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MERCH CART & DELIVERY CHECKOUT -->
+  <div id="modal-cart" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cart-title">
+    <div class="modal-card glass-card modal-wide">
+      <button type="button" class="modal-close" data-close-modal="modal-cart" aria-label="Close modal">×</button>
+      <span class="eyebrow-tag">2026 RSTF Merch Checkout</span>
+      <h2 id="modal-cart-title" class="modal-heading">Your Shopping Cart</h2>
+      <div id="cart-items-list" class="items-list" style="margin-bottom:10px"></div>
+      <div class="profile-stats-box" style="margin-bottom:12px">
+        <span>Total Payable</span>
+        <strong id="cart-total-amount" style="font-size:1.1rem;color:#fde68a">₱0</strong>
+      </div>
+
+      <form id="checkout-form" class="profile-form">
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="checkout-name">Recipient Name</label>
+            <input id="checkout-name" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="checkout-contact">Mobile Number</label>
+            <input id="checkout-contact" type="tel" required placeholder="09XX XXX XXXX" />
+          </div>
+        </div>
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="checkout-quarter">Billeting Quarter / Hotel / School Stay</label>
+            <input id="checkout-quarter" type="text" required placeholder="e.g., Kidapawan Pilot Elem. School Quarter B" />
+          </div>
+          <div class="form-field">
+            <label for="checkout-room">Room / Landmark Details</label>
+            <input id="checkout-room" type="text" placeholder="e.g., Room 204 / Main Gate Lobby" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="checkout-payment">Payment Method</label>
+          <select id="checkout-payment">
+            <option value="Cash on Delivery">Cash on Delivery (upon quarter drop-off)</option>
+            <option value="GCash">GCash Transfer</option>
+          </select>
+        </div>
+        <div id="checkout-gcash-box" class="gcash-box hidden">
+          <p style="font-size:0.82rem">Send GCash payment to <strong id="gcash-account-display">2026 RSTF Secretariat</strong> (<strong id="gcash-number-display">0917-555-2026</strong>)</p>
+          <img id="gcash-qr-img" src="" alt="GCash QR" class="hidden" style="max-width:150px;border-radius:10px;margin:8px 0" />
+          <div class="form-field">
+            <label for="checkout-gcash-ref">GCash Reference Number</label>
+            <input id="checkout-gcash-ref" type="text" placeholder="Enter GCash Ref No." />
+          </div>
+        </div>
+        <button type="submit" class="btn-amber">Place Merch Order</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTALL APP ON PHONE (PWA GUIDE) -->
+  <div id="modal-install-guide" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-install-title">
+    <div class="modal-card glass-card">
+      <button type="button" class="modal-close" data-close-modal="modal-install-guide" aria-label="Close modal">×</button>
+      <span class="eyebrow-tag">Installable Web App (PWA)</span>
+      <h2 id="modal-install-title" class="modal-heading">Install 2026 RSTF App on Your Phone</h2>
+      <p class="modal-sub">Add the companion portal to your home screen for full-screen mobile experience and cached offline access.</p>
+      <div class="profile-form">
+        <div class="profile-details-card">
+          <strong>Android (Chrome / Edge / Samsung Internet)</strong><br/>
+          <span>Tap the browser menu <strong>⋮</strong> (top-right) → choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
+        </div>
+        <div class="profile-details-card">
+          <strong>iPhone / iPad (Safari)</strong><br/>
+          <span>Tap the <strong>Share ⎋</strong> button at the bottom bar → scroll and tap <strong>Add to Home Screen</strong>.</span>
+        </div>
+        <button type="button" id="btn-modal-trigger-install" class="btn-amber hidden">Install Directly Now</button>
+        <button type="button" class="btn-ghost" data-close-modal="modal-install-guide">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+  <script src="./features.js"></script>
+</body>
+</html>

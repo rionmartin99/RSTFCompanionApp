@@ -1,0 +1,2462 @@
+/*
+ * ============================================================================
+ * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.3.2 | December 3, 2026, 10:08 AM | [New Feature / Fix] Enforced signed-in registered account verification for Public Chat (hiding #chat-form behind #chat-auth-gate for visitors while keeping Guest-badge display intact for signed-in users) and sent senderEmail in sendChat.
+ * v2.3.1 | December 3, 2026, 10:02 AM | [Fix] Removed user-facing Google Drive/Sheets strings from Live Sync pill, gallery empty state, and lightbox eyebrow in favor of Official RSTF Gallery wording.
+ * v2.3.0 | December 3, 2026, 09:48 AM | [New Feature / Fix] Rendered Official Partner Logos from Participating Units & Logos inside the Official Fair Information Hub, excluded unit logos from the Main App Photo Gallery, and added PWA Service Worker + Phone Install UX (banner, sidebar button & Android/iOS guide modal).
+ * v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Rendered Admin custom maps (structures, roads, pins) in Venue Grounds & Kidapawan Hub; defaulted profile/chat avatars without photo to grayscale event logo; removed floating chat bubble/FAB; enforced mandatory guest chat display name; and upgraded AI Helper to a friendly Gen Z tone.
+ * v2.1.0 | December 3, 2026, 08:53 AM | [Fix / New Feature] Preserved Logo/Banner/Gallery/Merch images on announcement updates via resolveSafeAssetUrl & non-empty merge protection, added client-side admin/secret AI guardrail, and exported asset helpers for features.js.
+ * ============================================================================
+ */
+(function () {
+  'use strict';
+
+  const DATA = window.RSTF_DATA;
+  if (!DATA) return;
+
+  const FALLBACK_LOGO = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.logoUrl) || './LOGO%20(WITH%20SEALS).png';
+  const FALLBACK_BANNER = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.bannerUrl) || './Tarpaulin.png';
+
+  const STORAGE_KEYS = {
+    PROFILE: 'rstf2026_profile',
+    SAVED: 'rstf2026_saved_events',
+    MESSAGES: 'rstf2026_chat_messages',
+    REACTIONS: 'rstf2026_user_reactions',
+    CHANNEL: 'rstf2026_active_channel',
+    NOTIF_READ: 'rstf2026_notif_read',
+    GAS_URL: 'rstf2026_gas_url',
+    ADMIN_OVERRIDES: 'rstf2026_admin_overrides',
+    USER_SESSION: 'rstf2026_user_session',
+    CART: 'rstf2026_merch_cart',
+    ORDERS: 'rstf2026_merch_orders',
+    LOCAL_USERS: 'rstf2026_local_users',
+    LOCAL_ROLE_KEYS: 'rstf2026_local_role_keys',
+    LOCAL_ATTENDANCE: 'rstf2026_local_attendance'
+  };
+
+  const AVATAR_SWATCHES = ['#5b63f6', '#f59e0b', '#14b8a6', '#a855f7', '#38bdf8', '#ec4899', '#10b981'];
+  const CHAT_CAP = 20;
+
+  window.RSTF_CHAT_TRANSPORT = window.RSTF_CHAT_TRANSPORT || null;
+
+  const state = {
+    view: 'home',
+    homeDay: 'day1',
+    schedDay: 'all',
+    schedCat: 'all',
+    infoTab: 'exhibits',
+    exhibitCat: 'All',
+    mapMode: 'venue',
+    mapCat: 'all',
+    fromId: DATA.MAP_DATA.venue.defaultFrom,
+    toId: 'robotics-arena',
+    selectedNodeId: 'robotics-arena',
+    mapZoom: 1,
+    mapPanX: 0,
+    mapPanY: 0,
+    activeChannel: 'general',
+    activeHashtag: 'all',
+    unreadByChannel: { general: 0, help: 0, exhibits: 0, announcements: 0 },
+    replyTo: null,
+    pendingChatPhoto: null,
+    userAiEnabled: false,
+    announcementDismissed: false,
+    lastAnnouncementText: '',
+    customMaps: null,
+    cloudConnected: false,
+    apiUrl: '',
+    attendanceCount: 0,
+    autoAdvisories: [],
+    gpsPos: null,
+    activeSpotCat: 'all',
+    settings: clone(DATA.DEFAULT_SETTINGS),
+    eventMeta: clone(DATA.EVENT_META),
+    schedule: clone(DATA.SCHEDULE),
+    exhibits: clone(DATA.EXHIBITS),
+    unitLogos: clone(DATA.UNIT_LOGOS || DATA.DIVISIONS),
+    divisions: clone(DATA.UNIT_LOGOS || DATA.DIVISIONS),
+    faqs: clone(DATA.FAQS || []),
+    emergencyContacts: clone(DATA.EMERGENCY_CONTACTS),
+    gallery: clone(DATA.GALLERY || []),
+    merchItems: clone(DATA.MERCH_ITEMS || []),
+    gcashInfo: {
+      gcashName: DATA.DEFAULT_SETTINGS.gcashName,
+      gcashNumber: DATA.DEFAULT_SETTINGS.gcashNumber,
+      gcashQrUrl: DATA.DEFAULT_SETTINGS.gcashQrUrl || ''
+    },
+    profile: {
+      id: '',
+      email: '',
+      verified: false,
+      name: 'Guest Attendee',
+      role: 'Guest',
+      badge: 'Guest',
+      otherRole: '',
+      division: 'Kidapawan City',
+      school: '',
+      avatarUrl: '',
+      color: '#f59e0b'
+    },
+    savedEvents: ['sched-02', 'sched-05'],
+    messages: clone(DATA.SEED_MESSAGES),
+    userReactions: {},
+    notifRead: false
+  };
+
+  let broadcastChannel = null;
+  let adminBroadcastChannel = null;
+  let searchTimer = null;
+  let pollTimer = null;
+  const readyCallbacks = [];
+
+  // ============================================================================
+  // UTILITIES & SAFE STORAGE
+  // ============================================================================
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getInitials(name) {
+    const parts = String(name || 'G').trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function formatNowTime() {
+    const d = new Date();
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+  }
+
+  function safeLoad(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeSave(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function showToast(message) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => toast.remove(), 260);
+    }, 2800);
+  }
+
+  function compressImageFile(file, maxWidth, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const scale = Math.min(1, (maxWidth || 1000) / img.width);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const mime = file.type === 'image/png' ? 'image/png' : (file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
+          const dataUrl = canvas.toDataURL(mime, quality || 0.78);
+          resolve({ dataUrl, mimeType: mime, fileName: file.name });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function resolveApiUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qApi = params.get('api');
+      if (qApi) {
+        safeSave(STORAGE_KEYS.GAS_URL, qApi);
+        return qApi;
+      }
+    } catch (_) {}
+    const storedUrl = safeLoad(STORAGE_KEYS.GAS_URL, '');
+    if (storedUrl) return storedUrl;
+    return (window.RSTF_CONFIG && window.RSTF_CONFIG.apiUrl) || '';
+  }
+
+  function hydrateState() {
+    state.apiUrl = resolveApiUrl();
+
+    const sessionUser = safeLoad(STORAGE_KEYS.USER_SESSION, null);
+    if (sessionUser && sessionUser.email) {
+      state.profile = Object.assign({}, state.profile, sessionUser, {
+        role: sessionUser.badge === 'Other' && sessionUser.otherRole ? sessionUser.otherRole : (sessionUser.badge || 'Guest')
+      });
+    } else {
+      const savedProfile = safeLoad(STORAGE_KEYS.PROFILE, null);
+      if (savedProfile && savedProfile.name) state.profile = Object.assign({}, state.profile, savedProfile);
+    }
+
+    const savedEvents = safeLoad(STORAGE_KEYS.SAVED, null);
+    if (Array.isArray(savedEvents)) state.savedEvents = savedEvents;
+
+    const savedMsgs = safeLoad(STORAGE_KEYS.MESSAGES, null);
+    if (savedMsgs && typeof savedMsgs === 'object') state.messages = savedMsgs;
+
+    const savedReactions = safeLoad(STORAGE_KEYS.REACTIONS, null);
+    if (savedReactions && typeof savedReactions === 'object') state.userReactions = savedReactions;
+
+    const savedChannel = safeLoad(STORAGE_KEYS.CHANNEL, null);
+    if (savedChannel && DATA.CHANNELS.some((c) => c.id === savedChannel)) {
+      state.activeChannel = savedChannel;
+    }
+
+    state.notifRead = Boolean(safeLoad(STORAGE_KEYS.NOTIF_READ, false));
+    state.lastAnnouncementText = String(state.settings.announcementsBanner || '');
+
+    const localAtt = safeLoad(STORAGE_KEYS.LOCAL_ATTENDANCE, []);
+    if (Array.isArray(localAtt)) state.attendanceCount = localAtt.length;
+
+    const overrides = safeLoad(STORAGE_KEYS.ADMIN_OVERRIDES, null);
+    if (overrides) applyRemoteOrLocalPayload(overrides, true);
+  }
+
+  // ============================================================================
+  // GOOGLE APPS SCRIPT CLOUD SYNC & MASTER SWITCH ENFORCEMENT
+  // ============================================================================
+  function updateSyncPill() {
+    const pill = document.getElementById('cloud-sync-pill');
+    const label = document.getElementById('cloud-sync-label');
+    if (!pill || !label) return;
+    pill.classList.toggle('connected', state.cloudConnected);
+    label.textContent = state.cloudConnected ? 'Live Cloud Sync' : 'Offline / Local Sync';
+  }
+
+  function applyMasterSwitchAndBranding() {
+    const s = state.settings;
+    const inactiveOverlay = document.getElementById('app-inactive-screen');
+    const inactiveTitle = document.getElementById('inactive-title');
+    const inactiveMsg = document.getElementById('inactive-message');
+
+    const isActive = s.appActive !== false && String(s.appActive).toLowerCase() !== 'false';
+    if (inactiveOverlay) inactiveOverlay.classList.toggle('hidden', isActive);
+    if (inactiveTitle && s.maintenanceTitle) inactiveTitle.textContent = s.maintenanceTitle;
+    if (inactiveMsg && s.maintenanceMessage) inactiveMsg.textContent = s.maintenanceMessage;
+
+    // Real-time Announcement Bar re-trigger when text changes
+    const bannerMsg = String(s.announcementsBanner || '').trim();
+    if (bannerMsg && bannerMsg !== state.lastAnnouncementText) {
+      state.announcementDismissed = false;
+      state.notifRead = false;
+      safeSave(STORAGE_KEYS.NOTIF_READ, false);
+      state.lastAnnouncementText = bannerMsg;
+      showToast('New Official Advisory posted!');
+    }
+
+    const bar = document.getElementById('announcement-bar');
+    const barText = document.getElementById('announcement-bar-text');
+    if (bar && barText) {
+      barText.textContent = bannerMsg;
+      bar.classList.toggle('hidden', !bannerMsg || state.announcementDismissed || !isActive);
+    }
+
+    const logoUrl = resolveSafeAssetUrl(s.logoUrl, FALLBACK_LOGO);
+    const bannerUrl = resolveSafeAssetUrl(s.bannerUrl, FALLBACK_BANNER);
+
+    function applyImgWithFallback(img, primary, fallback) {
+      if (!img) return;
+      img.onerror = function () {
+        if (img.dataset.fbApplied) return;
+        img.dataset.fbApplied = '1';
+        img.setAttribute('src', fallback);
+      };
+      if (img.getAttribute('src') !== primary) {
+        delete img.dataset.fbApplied;
+        img.setAttribute('src', primary);
+      }
+    }
+
+    document.querySelectorAll('.brand-seal-img, .info-hero-logo, .inactive-logo').forEach((img) => {
+      applyImgWithFallback(img, logoUrl, FALLBACK_LOGO);
+    });
+    const sealThumb = document.querySelector('.highlight-thumb.seal-thumb img');
+    applyImgWithFallback(sealThumb, logoUrl, FALLBACK_LOGO);
+    document.querySelectorAll('.hero-img').forEach((img) => {
+      applyImgWithFallback(img, bannerUrl, FALLBACK_BANNER);
+    });
+
+    const heroTitle = document.getElementById('home-hero-title');
+    if (heroTitle && state.eventMeta.title) heroTitle.textContent = state.eventMeta.title;
+
+    const arrBadge = document.getElementById('sidebar-arrival-badge');
+    if (arrBadge) arrBadge.textContent = String(state.attendanceCount || 0);
+
+    renderChatChannels();
+    renderNotifications();
+    updateSyncPill();
+  }
+
+  function resolveSafeAssetUrl(url, fallback) {
+    const raw = String(url || '').trim();
+    if (!raw) return fallback || '';
+    if (window.__RSTF_IS_STANDALONE__) {
+      const localLogoRel = './LOGO' + '%20(WITH%20SEALS).png';
+      const localTarpRel = './Tarpaulin' + '.png';
+      if (raw === localLogoRel || raw === 'LOGO (WITH SEALS).png') return FALLBACK_LOGO;
+      if (raw === localTarpRel || raw === 'Tarpaulin.png') return FALLBACK_BANNER;
+    }
+    return raw;
+  }
+
+  function applyRemoteOrLocalPayload(payload, fromLocalOverride) {
+    if (!payload || typeof payload !== 'object') return;
+
+    if (payload.settings) {
+      const incoming = Object.assign({}, payload.settings);
+      // Never let empty strings overwrite valid existing Drive/Base64 brand URLs
+      ['logoUrl', 'bannerUrl', 'gcashQrUrl'].forEach((k) => {
+        if (!String(incoming[k] || '').trim() && state.settings[k]) {
+          incoming[k] = state.settings[k];
+        }
+      });
+      state.settings = Object.assign({}, state.settings, incoming);
+      state.settings.logoUrl = resolveSafeAssetUrl(state.settings.logoUrl, FALLBACK_LOGO);
+      state.settings.bannerUrl = resolveSafeAssetUrl(state.settings.bannerUrl, FALLBACK_BANNER);
+      if (payload.settings.eventTitle) state.eventMeta.title = payload.settings.eventTitle;
+      if (payload.settings.eventSubtitle) state.eventMeta.subtitle = payload.settings.eventSubtitle;
+      if (payload.settings.eventDates) state.eventMeta.dates = payload.settings.eventDates;
+      if (payload.settings.eventLocation) state.eventMeta.location = payload.settings.eventLocation;
+      if (payload.settings.eventTheme) state.eventMeta.theme = payload.settings.eventTheme;
+      if (payload.settings.customMapsJson) {
+        try {
+          const parsedMaps = typeof payload.settings.customMapsJson === 'string'
+            ? JSON.parse(payload.settings.customMapsJson)
+            : payload.settings.customMapsJson;
+          if (parsedMaps && typeof parsedMaps === 'object') state.customMaps = parsedMaps;
+        } catch (_) {}
+      }
+      state.gcashInfo = {
+        gcashName: state.settings.gcashName || DATA.DEFAULT_SETTINGS.gcashName,
+        gcashNumber: state.settings.gcashNumber || DATA.DEFAULT_SETTINGS.gcashNumber,
+        gcashQrUrl: state.settings.gcashQrUrl || ''
+      };
+    }
+    if (payload.customMaps && typeof payload.customMaps === 'object') {
+      state.customMaps = payload.customMaps;
+    }
+
+    if (payload.gcashInfo) state.gcashInfo = Object.assign({}, state.gcashInfo, payload.gcashInfo);
+    if (typeof payload.attendanceCount === 'number') state.attendanceCount = payload.attendanceCount;
+    if (Array.isArray(payload.schedule) && payload.schedule.length) state.schedule = payload.schedule;
+    if (Array.isArray(payload.exhibits) && payload.exhibits.length) {
+      state.exhibits = payload.exhibits.map((ex) => Object.assign({}, ex, {
+        imageUrl: resolveSafeAssetUrl(ex.imageUrl, '')
+      }));
+    }
+    if (Array.isArray(payload.unitLogos) && payload.unitLogos.length) {
+      state.unitLogos = payload.unitLogos.map((u) => Object.assign({}, u, {
+        logoUrl: resolveSafeAssetUrl(u.logoUrl, '')
+      }));
+      state.divisions = state.unitLogos;
+    } else if (Array.isArray(payload.divisions) && payload.divisions.length) {
+      state.unitLogos = payload.divisions;
+      state.divisions = payload.divisions;
+    }
+    if (Array.isArray(payload.faqs)) state.faqs = payload.faqs;
+    if (Array.isArray(payload.emergency) && payload.emergency.length) state.emergencyContacts = payload.emergency;
+    if (Array.isArray(payload.merchItems) && payload.merchItems.length) {
+      state.merchItems = payload.merchItems.map((m) => Object.assign({}, m, {
+        imageUrl: resolveSafeAssetUrl(m.imageUrl, FALLBACK_LOGO)
+      }));
+    }
+
+    if (Array.isArray(payload.gallery) && payload.gallery.length) {
+      state.gallery = payload.gallery.filter(isGalleryPhoto).map((g) => Object.assign({}, g, {
+        imageUrl: resolveSafeAssetUrl(g.imageUrl, FALLBACK_BANNER)
+      }));
+    } else if (!fromLocalOverride && Array.isArray(payload.gallery)) {
+      state.gallery = DATA.GALLERY.filter(isGalleryPhoto);
+    }
+
+    if (Array.isArray(payload.venues) && payload.venues.length) {
+      const venueNodes = payload.venues.filter((v) => v.mapMode !== 'city');
+      const cityNodes = payload.venues.filter((v) => v.mapMode === 'city');
+      if (venueNodes.length) DATA.MAP_DATA.venue.nodes = venueNodes;
+      if (cityNodes.length) DATA.MAP_DATA.city.nodes = cityNodes;
+    }
+
+    if (payload.chat && typeof payload.chat === 'object') {
+      const prevNoticeCount = (state.messages.announcements || []).length;
+      const nextNoticeCount = (payload.chat.announcements || []).length;
+      if (nextNoticeCount > prevNoticeCount) {
+        state.notifRead = false;
+        safeSave(STORAGE_KEYS.NOTIF_READ, false);
+      }
+      state.messages = enforceAllChannelsCap(payload.chat);
+      safeSave(STORAGE_KEYS.MESSAGES, state.messages);
+    }
+
+    applyMasterSwitchAndBranding();
+    renderAllViews();
+    if (window.RSTFFeatures && window.RSTFFeatures.onPayloadApplied) {
+      window.RSTFFeatures.onPayloadApplied();
+    }
+  }
+
+  async function fetchGasBootstrap(isPoll) {
+    if (!state.apiUrl) {
+      state.cloudConnected = false;
+      applyMasterSwitchAndBranding();
+      return;
+    }
+    const action = isPoll ? 'poll' : 'bootstrap';
+    const sep = state.apiUrl.includes('?') ? '&' : '?';
+    try {
+      const res = await fetch(`${state.apiUrl}${sep}action=${action}&t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Network error');
+      const json = await res.json();
+      if (json && json.ok) {
+        state.cloudConnected = true;
+        applyRemoteOrLocalPayload(json, false);
+      }
+    } catch (_) {
+      state.cloudConnected = false;
+      updateSyncPill();
+    }
+  }
+
+  async function postToGas(payload) {
+    if (!state.apiUrl) return null;
+    try {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function startCloudPolling() {
+    if (!state.apiUrl) return;
+    fetchGasBootstrap(false);
+    const interval = (window.RSTF_CONFIG && window.RSTF_CONFIG.pollIntervalMs) || 15000;
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(() => fetchGasBootstrap(true), interval);
+  }
+
+  // ============================================================================
+  // NAVIGATION & ADAPTIVE LAYOUT SYNC
+  // ============================================================================
+  function isMobileViewport() {
+    return window.innerWidth < 768;
+  }
+
+  function isTabletOverlayViewport() {
+    return window.innerWidth >= 768 && window.innerWidth < 1024;
+  }
+
+  function navigateTo(targetView, opts) {
+    const options = opts || {};
+    if (targetView === 'chat') {
+      openChatPanel();
+      return;
+    }
+
+    const validViews = ['home', 'events', 'info', 'maps', 'merch'];
+    const view = validViews.includes(targetView) ? targetView : 'home';
+    state.view = view;
+
+    document.querySelectorAll('.app-view').forEach((el) => {
+      el.classList.toggle('active', el.id === `view-${view}`);
+    });
+
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.nav === view);
+    });
+
+    const chatPanel = document.getElementById('chat-panel');
+    if (isMobileViewport() && chatPanel) {
+      chatPanel.classList.remove('mobile-open');
+    }
+
+    closeMobileDrawer();
+    updateFloatingBubbleVisibility();
+
+    if (!options.skipHash) {
+      try {
+        history.replaceState(null, '', `#${view}`);
+      } catch (_) {}
+    }
+
+    if (view === 'maps') renderMapWorkspace();
+    if (view === 'merch' && window.RSTFFeatures?.renderMerchView) {
+      window.RSTFFeatures.renderMerchView();
+    }
+
+    const mainContent = document.getElementById('main-content');
+    if (mainContent) mainContent.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openMobileDrawer() {
+    document.getElementById('app-sidebar')?.classList.add('open');
+    document.getElementById('backdrop')?.classList.remove('hidden');
+  }
+
+  function closeMobileDrawer() {
+    document.getElementById('app-sidebar')?.classList.remove('open');
+    const chatPanel = document.getElementById('chat-panel');
+    const tabletOpen = chatPanel && chatPanel.classList.contains('tablet-open');
+    const backdrop = document.getElementById('backdrop');
+    if (backdrop && !tabletOpen) backdrop.classList.add('hidden');
+  }
+
+  function openChatPanel() {
+    const shell = document.getElementById('app-shell');
+    const chatPanel = document.getElementById('chat-panel');
+    const backdrop = document.getElementById('backdrop');
+
+    closeMobileDrawer();
+
+    if (isMobileViewport()) {
+      if (chatPanel) chatPanel.classList.add('mobile-open');
+      document.querySelectorAll('.bottom-nav-item').forEach((b) => {
+        b.classList.toggle('active', b.dataset.nav === 'chat');
+      });
+    } else if (isTabletOverlayViewport()) {
+      if (chatPanel) chatPanel.classList.add('tablet-open');
+      if (backdrop) backdrop.classList.remove('hidden');
+    } else if (shell) {
+      shell.classList.remove('chat-collapsed');
+    }
+
+    clearUnreadForChannel(state.activeChannel);
+    updateFloatingBubbleVisibility();
+    scrollChatToBottom();
+
+    const input = document.getElementById('chat-input');
+    const current = DATA.CHANNELS.find((c) => c.id === state.activeChannel);
+    if (input && state.settings.chatEnabled && !current?.readOnly) {
+      setTimeout(() => input.focus(), 140);
+    }
+  }
+
+  function closeOrToggleChatPanel(forceClose) {
+    const shell = document.getElementById('app-shell');
+    const chatPanel = document.getElementById('chat-panel');
+    const backdrop = document.getElementById('backdrop');
+
+    if (isMobileViewport()) {
+      if (chatPanel) chatPanel.classList.remove('mobile-open');
+      document.querySelectorAll('.bottom-nav-item').forEach((b) => {
+        b.classList.toggle('active', b.dataset.nav === state.view);
+      });
+    } else if (isTabletOverlayViewport()) {
+      if (chatPanel) {
+        const willOpen = forceClose ? false : !chatPanel.classList.contains('tablet-open');
+        chatPanel.classList.toggle('tablet-open', willOpen);
+        if (backdrop) backdrop.classList.toggle('hidden', !willOpen);
+        if (willOpen) clearUnreadForChannel(state.activeChannel);
+      }
+    } else if (shell) {
+      if (forceClose) {
+        shell.classList.add('chat-collapsed');
+      } else {
+        shell.classList.toggle('chat-collapsed');
+        if (!shell.classList.contains('chat-collapsed')) clearUnreadForChannel(state.activeChannel);
+      }
+    }
+    updateFloatingBubbleVisibility();
+  }
+
+  function updateFloatingBubbleVisibility() {
+    // Floating overlay removed in v2.2.0; bottom nav holds Chats directly.
+  }
+
+  // ============================================================================
+  // FEATURED EXHIBITS CAROUSEL & SVG MOTIFS
+  // ============================================================================
+  function getMotifSvg(motif) {
+    const motifs = {
+      robotics: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.14)"/><rect x="22" y="24" width="36" height="28" rx="9" fill="#f8fafc"/><rect x="27" y="30" width="26" height="14" rx="5" fill="#0f172a"/><circle cx="34" cy="37" r="3" fill="#38bdf8"/><circle cx="46" cy="37" r="3" fill="#38bdf8"/><line x1="40" y1="14" x2="40" y2="24" stroke="#fde047" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="12" r="4" fill="#fde047"/><rect x="30" y="54" width="20" height="8" rx="4" fill="#cbd5e1"/></svg>`,
+      eco: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.16)"/><path d="M40 16 C56 22, 60 44, 40 60 C20 44, 24 22, 40 16 Z" fill="#bef264"/><path d="M40 20 L40 64" stroke="#065f46" stroke-width="3" stroke-linecap="round"/><circle cx="57" cy="21" r="6" fill="#fde047"/></svg>`,
+      trophy: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.16)"/><path d="M26 20 H54 V34 C54 44 48 50 40 50 C32 50 26 44 26 34 Z" fill="#fbbf24"/><rect x="36" y="50" width="8" height="10" fill="#f59e0b"/><rect x="28" y="60" width="24" height="6" rx="3" fill="#fde68a"/></svg>`,
+      energy: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.16)"/><circle cx="40" cy="40" r="18" fill="#fbbf24" opacity="0.9"/><path d="M43 16 L27 42 H39 L36 64 L53 36 H41 Z" fill="#ffffff"/></svg>`,
+      math: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.15)"/><circle cx="24" cy="28" r="5" fill="#fde047"/><circle cx="56" cy="24" r="5" fill="#38bdf8"/><circle cx="52" cy="54" r="5" fill="#f472b6"/><circle cx="25" cy="52" r="5" fill="#4ade80"/><path d="M24 28 L56 24 L52 54 L25 52 Z M24 28 L52 54" stroke="#ffffff" stroke-width="2.5" fill="none"/></svg>`,
+      medtech: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.15)"/><path d="M28 18 C48 26, 32 54, 52 62 M52 18 C32 26, 48 54, 28 62" stroke="#e0f2fe" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+      physics: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.15)"/><ellipse cx="40" cy="40" rx="24" ry="9" transform="rotate(35 40 40)" fill="none" stroke="#ffffff" stroke-width="2.5"/><ellipse cx="40" cy="40" rx="24" ry="9" transform="rotate(-35 40 40)" fill="none" stroke="#38bdf8" stroke-width="2.5"/><circle cx="40" cy="40" r="6" fill="#fbbf24"/></svg>`,
+      agri: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.16)"/><rect x="33" y="34" width="14" height="10" rx="4" fill="#ffffff"/><circle cx="20" cy="26" r="5" fill="#bef264"/><circle cx="60" cy="26" r="5" fill="#bef264"/></svg>`
+    };
+    return motifs[motif] || motifs.physics;
+  }
+
+  function renderFeaturedCarousel() {
+    const track = document.getElementById('featured-carousel');
+    const dotsWrap = document.getElementById('carousel-dots');
+    if (!track || !dotsWrap) return;
+
+    track.innerHTML = state.exhibits.map((ex) => `
+      <button type="button" class="exhibit-poster-card" data-exhibit-id="${escapeHtml(ex.id)}" style="background:${escapeHtml(ex.gradient || 'linear-gradient(145deg, #43187a 0%, #5b63f6 100%)')}">
+        ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="poster-photo-bg" />` : ''}
+        <span class="poster-booth-tag" style="position:relative;z-index:1">${escapeHtml(ex.booth)} · ${escapeHtml(ex.division)}</span>
+        <div class="poster-illustration" style="position:relative;z-index:1">${getMotifSvg(ex.motif)}</div>
+        <div class="poster-meta" style="position:relative;z-index:1">
+          <h3>${escapeHtml(ex.title)}</h3>
+          <span>${escapeHtml(ex.category)}</span>
+        </div>
+      </button>
+    `).join('');
+
+    const dotCount = Math.min(4, Math.max(1, state.exhibits.length));
+    dotsWrap.innerHTML = Array.from({ length: dotCount }, (_, idx) =>
+      `<button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" data-dot-index="${idx}" aria-label="Slide ${idx + 1}"></button>`
+    ).join('');
+  }
+
+  // ============================================================================
+  // HOME DASHBOARD, PARTICIPATING UNITS, SCHEDULE, GALLERY & INFO HUB
+  // ============================================================================
+  function renderHomeSchedule() {
+    const list = document.getElementById('home-schedule-list');
+    if (!list) return;
+
+    const items = state.schedule.filter((s) => s.day === state.homeDay).slice(0, 4);
+    list.innerHTML = items.map((item) => `
+      <div class="timeline-row">
+        <div class="tl-time-col">
+          <strong>${escapeHtml(item.dateLabel)}</strong>
+          <span>${escapeHtml(item.time)}</span>
+        </div>
+        <div class="tl-axis"><span class="tl-dot ${escapeHtml(item.color || 'blue')}"></span></div>
+        <div class="tl-info">
+          <h4>${escapeHtml(item.title)}</h4>
+          <p>${escapeHtml(item.venueName)}</p>
+        </div>
+        <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(item.venueId)}">Map</button>
+      </div>
+    `).join('');
+  }
+
+  function renderHomeDivisions() {
+    const container = document.getElementById('home-divisions-list');
+    if (!container) return;
+    container.innerHTML = state.unitLogos.map((d) => `
+      <div class="division-pill-card">
+        ${d.logoUrl
+          ? `<img src="${escapeHtml(d.logoUrl)}" alt="${escapeHtml(d.name)}" class="unit-logo-img" />`
+          : `<span class="division-badge" style="background:${escapeHtml(d.color || '#5b63f6')}">${escapeHtml(d.badge || 'UNIT')}</span>`}
+        <div>
+          <h4>${escapeHtml(d.name)}</h4>
+          <span>${d.projects ? `${d.projects} Projects · ` : ''}${escapeHtml(d.zone || d.unitType || '')}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderEventsView() {
+    const grid = document.getElementById('events-timeline-grid');
+    const savedBadge = document.getElementById('events-saved-badge');
+    const sidebarSaved = document.getElementById('sidebar-saved-count');
+    if (savedBadge) savedBadge.textContent = String(state.savedEvents.length);
+    if (sidebarSaved) sidebarSaved.textContent = String(state.savedEvents.length);
+    if (!grid) return;
+
+    const filtered = state.schedule.filter((s) => {
+      if (state.schedDay === 'saved' && !state.savedEvents.includes(s.id)) return false;
+      if ((state.schedDay === 'day1' || state.schedDay === 'day2') && s.day !== state.schedDay) return false;
+      if (state.schedCat !== 'all' && s.category !== state.schedCat) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="glass-card"><h3>No matching schedule items</h3><p style="margin-top:6px;color:var(--text-muted)">Try clearing a filter or bookmarking sessions with the ★ Star button.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((s) => {
+      const isSaved = state.savedEvents.includes(s.id);
+      return `
+        <article class="glass-card event-card cat-${escapeHtml(s.color || 'blue')}">
+          <div class="event-card-top">
+            <span class="event-time-badge">${escapeHtml(s.dateLabel)} · ${escapeHtml(s.time)} – ${escapeHtml(s.endTime)}</span>
+            <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-toggle-save="${escapeHtml(s.id)}">
+              ${isSaved ? '★ Saved' : '☆ Save'}
+            </button>
+          </div>
+          <h3>${escapeHtml(s.title)}</h3>
+          <p>${escapeHtml(s.description)}</p>
+          <div class="event-card-footer">
+            <span>📍 ${escapeHtml(s.venueName)}</span>
+            <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(s.venueId)}">Locate on Map →</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function isGalleryPhoto(g) {
+    const cat = String((g && g.category) || '').toLowerCase();
+    return cat !== 'units' && cat !== 'unit' && cat !== 'unit_logo';
+  }
+
+  function renderGalleryGrid() {
+    const grid = document.getElementById('gallery-grid');
+    const homePreview = document.querySelector('.gallery-preview-img');
+    const galleryPhotos = state.gallery.filter(isGalleryPhoto);
+    if (homePreview && galleryPhotos.length && galleryPhotos[0].imageUrl) {
+      homePreview.setAttribute('src', galleryPhotos[0].imageUrl);
+    }
+    if (!grid) return;
+
+    if (!galleryPhotos.length) {
+      grid.innerHTML = `<div class="glass-card"><h3>No photos uploaded yet</h3><p style="margin-top:6px;color:var(--text-muted)">Official event photos shared by the RSTF Secretariat will appear here automatically.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = galleryPhotos.map((g) => `
+      <button type="button" class="glass-card gallery-card" data-gallery-id="${escapeHtml(g.id)}">
+        <div class="gallery-thumb-wrap"><img src="${escapeHtml(g.imageUrl)}" alt="${escapeHtml(g.title)}" loading="lazy" /></div>
+        <div class="gallery-card-meta">
+          <span class="eyebrow-tag" style="margin-bottom:0">${escapeHtml((g.category || 'gallery').toUpperCase())}</span>
+          <h3>${escapeHtml(g.title)}</h3>
+          <p>${escapeHtml(g.caption || '')}</p>
+        </div>
+      </button>
+    `).join('');
+  }
+
+  function renderInfoView() {
+    const themeEl = document.getElementById('info-theme-text');
+    const sealsGrid = document.getElementById('info-seals-grid');
+    if (themeEl) themeEl.textContent = `${state.eventMeta.dates} · ${state.eventMeta.location} — "${state.eventMeta.theme}"`;
+    if (sealsGrid) {
+      const officialUnits = (state.unitLogos || []).filter((u) => String(u.unitType || '').toLowerCase() === 'official');
+      const items = officialUnits.length
+        ? officialUnits
+        : (state.eventMeta.seals || []).map((s, idx) => ({
+            id: 'seal-' + idx,
+            name: s.name,
+            zone: s.role,
+            badge: s.name.split(' ')[0].slice(0, 5).toUpperCase(),
+            color: '#5b63f6',
+            logoUrl: ''
+          }));
+      sealsGrid.innerHTML = items.map((u) => {
+        const logoSrc = u.logoUrl ? resolveSafeAssetUrl(u.logoUrl, '') : '';
+        return `
+          <div class="seal-pill">
+            ${logoSrc
+              ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(u.name)} Logo" class="seal-logo-img" />`
+              : `<span class="seal-logo-fallback" style="background:${escapeHtml(u.color || '#5b63f6')}">${escapeHtml(u.badge || 'RSTF')}</span>`}
+            <div class="seal-pill-copy">
+              <strong>${escapeHtml(u.name)}</strong>
+              <span>${escapeHtml(u.zone || u.role || 'Official Partner')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const cats = ['All', ...new Set(state.exhibits.map((e) => e.category))];
+    const filterWrap = document.getElementById('exhibit-category-filters');
+    if (filterWrap) {
+      filterWrap.innerHTML = cats.map((c) => `
+        <button type="button" class="filter-chip subtle ${state.exhibitCat === c ? 'active' : ''}" data-exhibit-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>
+      `).join('');
+    }
+
+    const exhibitsGrid = document.getElementById('exhibits-grid');
+    if (exhibitsGrid) {
+      const list = state.exhibitCat === 'All'
+        ? state.exhibits
+        : state.exhibits.filter((e) => e.category === state.exhibitCat);
+      exhibitsGrid.innerHTML = list.map((ex) => `
+        <article class="glass-card exhibit-card">
+          ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" loading="lazy" />` : ''}
+          <div class="exhibit-card-head">
+            <span class="booth-pill">${escapeHtml(ex.booth)}</span>
+            <span style="font-size:0.74rem;color:var(--accent-amber);font-weight:700">${escapeHtml(ex.division)}</span>
+          </div>
+          <h3>${escapeHtml(ex.title)}</h3>
+          <p style="font-size:0.74rem;color:var(--accent-blue);font-weight:600">${escapeHtml(ex.category)}</p>
+          <p>${escapeHtml(ex.summary)}</p>
+          <div class="exhibit-card-actions">
+            <button type="button" class="btn-ghost-sm" data-exhibit-id="${escapeHtml(ex.id)}">Details</button>
+            <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(ex.venueId)}">Locate Booth</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    renderGalleryGrid();
+
+    const divisionsGrid = document.getElementById('divisions-full-grid');
+    if (divisionsGrid) {
+      divisionsGrid.innerHTML = state.unitLogos.map((d) => `
+        <article class="glass-card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            ${d.logoUrl
+              ? `<img src="${escapeHtml(d.logoUrl)}" alt="${escapeHtml(d.name)}" class="unit-logo-img" />`
+              : `<span class="division-badge" style="background:${escapeHtml(d.color || '#5b63f6')}">${escapeHtml(d.badge || 'UNIT')}</span>`}
+            <div>
+              <h3 style="font-size:1rem">${escapeHtml(d.name)}</h3>
+              <span style="font-size:0.76rem;color:var(--text-muted)">${escapeHtml(d.zone || d.unitType || '')}</span>
+            </div>
+          </div>
+          <p style="font-size:0.82rem;color:var(--text-secondary)">
+            ${d.projects ? `<strong>${d.projects}</strong> Entries · <strong>${d.delegates}</strong> Delegates` : 'Official Partner / Participating Unit'}
+          </p>
+        </article>
+      `).join('');
+    }
+
+    // Hide FAQs tab completely until Admin adds entries
+    const faqTabBtn = document.getElementById('btn-info-tab-faqs');
+    const hasFaqs = Array.isArray(state.faqs) && state.faqs.length > 0;
+    if (faqTabBtn) faqTabBtn.classList.toggle('hidden', !hasFaqs);
+    if (!hasFaqs && state.infoTab === 'faqs') activateInfoTab('exhibits');
+
+    const faqsEl = document.getElementById('faqs-accordion');
+    if (faqsEl) {
+      faqsEl.innerHTML = hasFaqs
+        ? state.faqs.map((f, i) => `
+            <div class="glass-card faq-item ${i === 0 ? 'open' : ''}">
+              <button type="button" class="faq-trigger">
+                <span>${escapeHtml(f.q || f.question)}</span>
+                <span class="faq-chevron">⌄</span>
+              </button>
+              <div class="faq-answer">${escapeHtml(f.a || f.answer)}</div>
+            </div>`).join('')
+        : '';
+    }
+
+    const emergencyEl = document.getElementById('emergency-grid');
+    if (emergencyEl) {
+      emergencyEl.innerHTML = state.emergencyContacts.map((c) => `
+        <article class="glass-card emergency-card">
+          <h3>${escapeHtml(c.title)}</h3>
+          <div class="emergency-number">${escapeHtml(c.number)}</div>
+          <p style="font-size:0.8rem;color:var(--text-secondary)">📍 ${escapeHtml(c.location)}</p>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin:6px 0 10px">${escapeHtml(c.note)}</p>
+          <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(c.venueId)}">Route to Desk →</button>
+        </article>
+      `).join('');
+    }
+  }
+
+  function renderAllViews() {
+    renderFeaturedCarousel();
+    renderHomeSchedule();
+    renderHomeDivisions();
+    renderHomeMiniMap();
+    renderEventsView();
+    renderInfoView();
+    renderMapWorkspace();
+    renderChatChannels();
+    renderHashtagBar();
+    renderChatMessages();
+    syncLatestBubble();
+    renderNotifications();
+    if (window.RSTFFeatures?.renderMerchView) window.RSTFFeatures.renderMerchView();
+  }
+
+  // ============================================================================
+  // INTERACTIVE MAPS & DIJKSTRA WAYFINDING ENGINE
+  // ============================================================================
+  function getNodeColor(category) {
+    const map = { entrance: '#10b981', stage: '#f59e0b', exhibit: '#7c5dfa', service: '#38bdf8', food: '#f97316' };
+    return map[category] || '#5b63f6';
+  }
+
+  function findShortestPath(dataset, startId, endId) {
+    if (!startId || !endId || startId === endId) return { path: startId ? [startId] : [], distance: 0 };
+    const graph = {};
+    [...dataset.nodes, ...dataset.waypoints].forEach((p) => { graph[p.id] = []; });
+    dataset.edges.forEach(([u, v, w]) => {
+      if (graph[u] && graph[v]) {
+        graph[u].push({ id: v, w });
+        graph[v].push({ id: u, w });
+      }
+    });
+    const dist = {};
+    const prev = {};
+    const unvisited = new Set(Object.keys(graph));
+    unvisited.forEach((id) => { dist[id] = Infinity; });
+    dist[startId] = 0;
+
+    while (unvisited.size > 0) {
+      let current = null;
+      let best = Infinity;
+      unvisited.forEach((id) => {
+        if (dist[id] < best) { best = dist[id]; current = id; }
+      });
+      if (current === null || current === endId || best === Infinity) break;
+      unvisited.delete(current);
+      graph[current].forEach((nb) => {
+        if (!unvisited.has(nb.id)) return;
+        const alt = dist[current] + nb.w;
+        if (alt < dist[nb.id]) { dist[nb.id] = alt; prev[nb.id] = current; }
+      });
+    }
+    if (dist[endId] === Infinity) return { path: [], distance: 0 };
+    const path = [];
+    let cur = endId;
+    while (cur) { path.unshift(cur); cur = prev[cur]; }
+    return { path, distance: dist[endId] };
+  }
+
+  function getActiveMapDataset(mode) {
+    const base = DATA.MAP_DATA[mode];
+    const custom = state.customMaps && state.customMaps[mode];
+    if (custom && Array.isArray(custom.nodes) && custom.nodes.length) {
+      return {
+        title: custom.title || (base && base.title) || '',
+        subtitle: (base && base.subtitle) || '',
+        defaultFrom: custom.nodes[0].id || (base && base.defaultFrom) || '',
+        structures: Array.isArray(custom.structures) ? custom.structures : [],
+        roads: Array.isArray(custom.roads) ? custom.roads : [],
+        nodes: custom.nodes,
+        waypoints: Array.isArray(custom.waypoints) ? custom.waypoints : [],
+        edges: Array.isArray(custom.edges) ? custom.edges : []
+      };
+    }
+    return base;
+  }
+
+  function buildSvgBackground(mode, dataset) {
+    if (dataset && (Array.isArray(dataset.structures) || Array.isArray(dataset.roads))) {
+      const titleText = escapeHtml(dataset.title || (mode === 'venue' ? 'KIDAPAWAN CITY GYMNASIUM & CONVENTION GROUNDS' : 'KIDAPAWAN CITY HOST & TRANSIT HUB'));
+      const roadsHtml = (dataset.roads || []).map((r) => `
+        <line x1="${Number(r.x1) || 0}" y1="${Number(r.y1) || 0}" x2="${Number(r.x2) || 0}" y2="${Number(r.y2) || 0}"
+          stroke="${escapeHtml(r.color || 'rgba(148,163,255,0.22)')}" stroke-width="${Number(r.width) || 10}" stroke-linecap="round"/>
+      `).join('');
+      const structuresHtml = (dataset.structures || []).map((s) => {
+        const x = Number(s.x) || 0;
+        const y = Number(s.y) || 0;
+        const w = Number(s.w) || 150;
+        const h = Number(s.h) || 95;
+        const rot = Number(s.rot) || 0;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const col = escapeHtml(s.color || '#7c5dfa');
+        const tf = rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : '';
+        return `
+          <g${tf}>
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${col}" fill-opacity="0.13" stroke="${col}" stroke-opacity="0.52" stroke-width="1.8"/>
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="16">${escapeHtml(s.icon || '')}</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">${escapeHtml(s.label || '')}</text>
+          </g>
+        `;
+      }).join('');
+      return `
+        <defs><pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,255,0.08)" stroke-width="1"/></pattern></defs>
+        <rect width="900" height="560" fill="${mode === 'venue' ? '#09102c' : '#0b1332'}"/>
+        <rect width="900" height="560" fill="url(#gridPattern)"/>
+        ${roadsHtml}
+        ${structuresHtml}
+        <text x="450" y="34" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700" letter-spacing="2">${titleText}</text>
+      `;
+    }
+    if (mode === 'venue') {
+      return `
+        <defs><pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,255,0.08)" stroke-width="1"/></pattern></defs>
+        <rect width="900" height="560" fill="#09102c"/><rect width="900" height="560" fill="url(#gridPattern)"/>
+        <rect x="330" y="65" width="240" height="125" rx="22" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.45)" stroke-width="2"/>
+        <rect x="75" y="165" width="175" height="145" rx="18" fill="rgba(124,93,250,0.12)" stroke="rgba(124,93,250,0.4)" stroke-width="1.5"/>
+        <rect x="175" y="58" width="145" height="110" rx="18" fill="rgba(124,93,250,0.12)" stroke="rgba(124,93,250,0.4)" stroke-width="1.5"/>
+        <rect x="580" y="58" width="155" height="110" rx="18" fill="rgba(124,93,250,0.12)" stroke="rgba(124,93,250,0.4)" stroke-width="1.5"/>
+        <rect x="665" y="185" width="170" height="145" rx="18" fill="rgba(124,93,250,0.12)" stroke="rgba(124,93,250,0.4)" stroke-width="1.5"/>
+        <rect x="355" y="235" width="190" height="115" rx="18" fill="rgba(56,189,248,0.10)" stroke="rgba(56,189,248,0.35)" stroke-width="1.5"/>
+        <rect x="605" y="380" width="190" height="120" rx="18" fill="rgba(249,115,22,0.12)" stroke="rgba(249,115,22,0.4)" stroke-width="1.5"/>
+        <rect x="55" y="395" width="490" height="115" rx="18" fill="rgba(16,185,129,0.08)" stroke="rgba(148,163,255,0.28)" stroke-width="1.5"/>
+        <text x="450" y="36" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700" letter-spacing="2">KIDAPAWAN CITY GYMNASIUM &amp; CONVENTION GROUNDS</text>
+      `;
+    }
+    return `
+      <rect width="900" height="560" fill="#0b1332"/>
+      <path d="M 40 420 Q 280 390 455 380 T 860 360" fill="none" stroke="rgba(245,158,11,0.28)" stroke-width="14" stroke-linecap="round"/>
+      <path d="M 210 500 L 250 280 L 320 155 L 455 255 L 605 260 L 760 105" fill="none" stroke="rgba(148,163,255,0.2)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M 455 80 L 455 480" fill="none" stroke="rgba(148,163,255,0.18)" stroke-width="8"/>
+      <text x="450" y="36" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700" letter-spacing="2">KIDAPAWAN CITY HOST &amp; TRANSIT HUB</text>
+    `;
+  }
+
+  function renderSvgMap(svgEl, dataset, options) {
+    if (!svgEl || !dataset) return;
+    const { path, filterCat, fromId, toId, selectedId, compact } = options;
+    const pointById = {};
+    [...dataset.nodes, ...dataset.waypoints].forEach((p) => { pointById[p.id] = p; });
+
+    const edgesMarkup = dataset.edges.map(([u, v]) => {
+      const a = pointById[u];
+      const b = pointById[v];
+      if (!a || !b) return '';
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(148,163,255,0.22)" stroke-width="4" stroke-linecap="round"/>`;
+    }).join('');
+
+    let routeMarkup = '';
+    if (path && path.length > 1) {
+      const pts = path.map((id) => `${pointById[id].x},${pointById[id].y}`).join(' ');
+      routeMarkup = `<polyline points="${pts}" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="map-route-path"/>`;
+    }
+
+    const waypointsMarkup = dataset.waypoints.map((w) => `<circle cx="${w.x}" cy="${w.y}" r="4" fill="rgba(148,163,255,0.4)"/>`).join('');
+
+    const nodesMarkup = dataset.nodes.map((node) => {
+      const hiddenByFilter = filterCat && filterCat !== 'all' && node.category !== filterCat;
+      const isStart = node.id === fromId;
+      const isDest = node.id === toId;
+      const isSelected = node.id === selectedId;
+      const fill = isStart ? '#10b981' : isDest ? '#f59e0b' : getNodeColor(node.category);
+      const opacity = hiddenByFilter ? 0.25 : 1;
+      const radius = isSelected || isStart || isDest ? 15 : 12;
+
+      return `
+        <g class="map-node-pin" data-map-node="${escapeHtml(node.id)}" style="opacity:${opacity}">
+          ${(isStart || isSelected) ? `<circle cx="${node.x}" cy="${node.y}" r="22" fill="none" stroke="${fill}" stroke-width="2" stroke-opacity="0.65"/>` : ''}
+          <circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="2.5"/>
+          <rect x="${node.x - 62}" y="${node.y + 18}" width="124" height="22" rx="8" fill="rgba(8,12,33,0.88)" stroke="rgba(148,163,255,0.32)" stroke-width="1"/>
+          <text x="${node.x}" y="${node.y + 33}" text-anchor="middle" fill="#f8fafc" font-size="${compact ? 11.5 : 11}" font-weight="700">${escapeHtml(node.shortName)}</text>
+        </g>
+      `;
+    }).join('');
+
+    svgEl.innerHTML = buildSvgBackground(options.mode, dataset) + edgesMarkup + waypointsMarkup + routeMarkup + nodesMarkup;
+  }
+
+  function renderHomeMiniMap() {
+    const miniSvg = document.getElementById('home-mini-map');
+    const dataset = getActiveMapDataset('venue');
+    const startId = dataset.defaultFrom || dataset.nodes[0]?.id;
+    const endId = dataset.nodes.find((n) => n.id === 'robotics-arena')?.id || dataset.nodes[1]?.id || startId;
+    const { path } = findShortestPath(dataset, startId, endId);
+    renderSvgMap(miniSvg, dataset, {
+      mode: 'venue', path, filterCat: 'all', fromId: startId, toId: endId, selectedId: endId, compact: true
+    });
+  }
+
+  function populateRouteSelects() {
+    const fromSel = document.getElementById('route-from');
+    const toSel = document.getElementById('route-to');
+    const dataset = getActiveMapDataset(state.mapMode);
+    if (!fromSel || !toSel || !dataset) return;
+
+    const optionsHtml = dataset.nodes.map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)}</option>`).join('');
+    fromSel.innerHTML = optionsHtml;
+    toSel.innerHTML = optionsHtml;
+
+    if (!dataset.nodes.some((n) => n.id === state.fromId)) state.fromId = dataset.defaultFrom;
+    if (!dataset.nodes.some((n) => n.id === state.toId)) state.toId = dataset.nodes[1]?.id || dataset.defaultFrom;
+    if (!dataset.nodes.some((n) => n.id === state.selectedNodeId)) state.selectedNodeId = state.toId;
+
+    fromSel.value = state.fromId;
+    toSel.value = state.toId;
+  }
+
+  function renderMapWorkspace() {
+    const svgCtrl = document.getElementById('svg-map-controls');
+    const svgWs = document.getElementById('svg-maps-workspace');
+    const gmapsWs = document.getElementById('gmaps-workspace');
+    const isGmaps = state.mapMode === 'gmaps';
+
+    if (svgCtrl) svgCtrl.classList.toggle('hidden', isGmaps);
+    if (svgWs) svgWs.classList.toggle('hidden', isGmaps);
+    if (gmapsWs) gmapsWs.classList.toggle('hidden', !isGmaps);
+
+    if (isGmaps) {
+      if (window.RSTFFeatures?.renderGoogleMapsSpots) window.RSTFFeatures.renderGoogleMapsSpots();
+      return;
+    }
+
+    const dataset = getActiveMapDataset(state.mapMode);
+    const svgEl = document.getElementById('map-svg');
+    populateRouteSelects();
+
+    const route = findShortestPath(dataset, state.fromId, state.toId);
+    renderSvgMap(svgEl, dataset, {
+      mode: state.mapMode, path: route.path, filterCat: state.mapCat, fromId: state.fromId, toId: state.toId, selectedId: state.selectedNodeId, compact: false
+    });
+    applyMapTransform();
+    renderMapDetailsPanel(dataset, route);
+  }
+
+  function renderMapDetailsPanel(dataset, route) {
+    const detailsEl = document.getElementById('map-selected-details');
+    const dirList = document.getElementById('map-directory-list');
+    if (!detailsEl || !dirList) return;
+
+    const selected = dataset.nodes.find((n) => n.id === state.selectedNodeId) || dataset.nodes[0];
+    const pointById = {};
+    [...dataset.nodes, ...dataset.waypoints].forEach((p) => { pointById[p.id] = p; });
+
+    let routeBlock = '';
+    if (state.fromId && state.toId && state.fromId !== state.toId && route.path.length > 1) {
+      const mins = Math.max(1, Math.round(route.distance / (state.mapMode === 'venue' ? 70 : 320)));
+      const unit = state.mapMode === 'venue' ? 'm walk' : 'm transit/walk';
+      const steps = route.path.map((id, idx) => {
+        const pt = pointById[id];
+        const label = pt.name || pt.label;
+        if (idx === 0) return `Start at <strong>${escapeHtml(label)}</strong>`;
+        if (idx === route.path.length - 1) return `Arrive at <strong>${escapeHtml(label)}</strong>`;
+        return `Pass via ${escapeHtml(label)}`;
+      });
+
+      routeBlock = `
+        <div class="route-summary-box">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="color:#e0f2fe;font-size:0.86rem">Shortest Route Ready</strong>
+            <span style="font-size:0.78rem;font-weight:800;color:#fde68a">${route.distance} ${unit} (~${mins} min)</span>
+          </div>
+          <ol class="route-steps-list">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+        </div>`;
+    }
+
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selected.googleMapsQuery || selected.name)}`;
+
+    detailsEl.innerHTML = `
+      <div>
+        <span class="eyebrow-tag">${escapeHtml(selected.zone)} · ${escapeHtml(selected.hours)}</span>
+        <h2 style="font-size:1.12rem;margin-bottom:4px">${escapeHtml(selected.name)}</h2>
+        <p style="font-size:0.82rem;color:var(--text-secondary)">${escapeHtml(selected.description)}</p>
+        <p style="font-size:0.76rem;color:#6ee7b7;margin-top:6px">♿ ${escapeHtml(selected.accessibility)}</p>
+      </div>
+      ${routeBlock}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <button type="button" class="btn-primary" style="padding:8px 12px;font-size:0.78rem" data-set-dest="${escapeHtml(selected.id)}">Route Here</button>
+        <button type="button" class="btn-ghost-sm" data-set-start="${escapeHtml(selected.id)}">Set as Start</button>
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm">Open Google Maps ↗</a>
+      </div>
+    `;
+
+    dirList.innerHTML = dataset.nodes
+      .filter((n) => state.mapCat === 'all' || n.category === state.mapCat)
+      .map((n) => `
+        <button type="button" class="directory-item ${n.id === state.selectedNodeId ? 'active' : ''}" data-select-node="${escapeHtml(n.id)}">
+          <span>${escapeHtml(n.shortName)}</span>
+          <span style="font-size:0.7rem;color:var(--text-muted)">${escapeHtml(n.zone)}</span>
+        </button>
+      `).join('');
+  }
+
+  function applyMapTransform() {
+    const svgEl = document.getElementById('map-svg');
+    if (svgEl) svgEl.style.transform = `translate(${state.mapPanX}px, ${state.mapPanY}px) scale(${state.mapZoom})`;
+  }
+
+  function locateOnMap(venueId, mode) {
+    const targetMode = mode || 'venue';
+    state.mapMode = targetMode;
+    document.querySelectorAll('[data-map-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mapMode === targetMode);
+    });
+    const dataset = getActiveMapDataset(targetMode);
+    if (dataset) {
+      state.fromId = dataset.defaultFrom;
+      state.toId = venueId;
+      state.selectedNodeId = venueId;
+    }
+    state.mapZoom = 1;
+    state.mapPanX = 0;
+    state.mapPanY = 0;
+    navigateTo('maps');
+    if (dataset) showToast(`Mapped route to ${dataset.nodes.find((n) => n.id === venueId)?.shortName || 'venue'}`);
+  }
+
+  // ============================================================================
+  // MODALS (Exhibit Detail, Photo Lightbox, Profile)
+  // ============================================================================
+  function openModal(id) {
+    document.getElementById(id)?.classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id)?.classList.add('hidden');
+  }
+
+  function openExhibitModal(exhibitId) {
+    const ex = state.exhibits.find((e) => e.id === exhibitId);
+    const body = document.getElementById('modal-detail-body');
+    if (!ex || !body) return;
+
+    body.innerHTML = `
+      ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" style="margin-bottom:12px" />` : ''}
+      <span class="eyebrow-tag">${escapeHtml(ex.category)} · Booth ${escapeHtml(ex.booth)}</span>
+      <h2 id="modal-detail-title" style="font-size:1.3rem;margin-bottom:6px">${escapeHtml(ex.title)}</h2>
+      <p style="font-size:0.82rem;color:var(--accent-amber);font-weight:700;margin-bottom:10px">
+        ${escapeHtml(ex.division)} · ${escapeHtml(ex.team)}
+      </p>
+      <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:16px">
+        ${escapeHtml(ex.summary)}
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn-primary" data-modal-locate="${escapeHtml(ex.venueId)}">Navigate to Booth ${escapeHtml(ex.booth)}</button>
+        <button type="button" class="btn-ghost" data-modal-discuss="${escapeHtml(ex.title)}">Ask in #Exhibits Chat</button>
+        ${ex.abstractUrl ? `<a href="${escapeHtml(ex.abstractUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Abstract PDF ↗</a>` : ''}
+      </div>
+    `;
+    openModal('modal-detail');
+  }
+
+  function openGalleryLightbox(galleryId) {
+    const g = state.gallery.find((item) => item.id === galleryId);
+    const body = document.getElementById('modal-detail-body');
+    if (!g || !body) return;
+
+    body.innerHTML = `
+      <span class="eyebrow-tag">${escapeHtml((g.category || 'gallery').toUpperCase())} · Official RSTF Gallery</span>
+      <h2 id="modal-detail-title" style="font-size:1.2rem;margin-bottom:10px">${escapeHtml(g.title)}</h2>
+      <img src="${escapeHtml(g.imageUrl)}" alt="${escapeHtml(g.title)}" style="width:100%;border-radius:14px;border:1px solid var(--border-glass);margin-bottom:10px" />
+      <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:8px">${escapeHtml(g.caption || '')}</p>
+      <p style="font-size:0.74rem;color:var(--text-muted)">Uploaded by ${escapeHtml(g.uploadedBy || 'RSTF Admin')} · ${escapeHtml(g.uploadedAt || '')}</p>
+    `;
+    openModal('modal-detail');
+  }
+
+  function getAvatarMarkup(avatarUrl, authorName, className, isBot, botColor) {
+    if (isBot) {
+      const spanClass = className === 'msg-avatar-img' ? 'msg-avatar' : 'avatar-circle';
+      return `<span class="${spanClass}" style="background:${escapeHtml(botColor || '#5b63f6')}">${escapeHtml(getInitials(authorName))}</span>`;
+    }
+    const cleanUrl = String(avatarUrl || '').trim();
+    if (cleanUrl) {
+      return `<img src="${escapeHtml(resolveSafeAssetUrl(cleanUrl, FALLBACK_LOGO))}" alt="${escapeHtml(authorName)}" class="${className}" />`;
+    }
+    return `<img src="${escapeHtml(FALLBACK_LOGO)}" alt="${escapeHtml(authorName)}" class="${className} avatar-grayscale" />`;
+  }
+
+  function isLoggedInUser() {
+    return Boolean(state.profile && state.profile.verified && state.profile.email);
+  }
+
+  function syncProfileUI() {
+    const p = state.profile;
+    const loggedIn = isLoggedInUser();
+    const headerInit = document.getElementById('header-avatar-initials');
+    const headerName = document.getElementById('header-profile-name');
+    const chatLabel = document.getElementById('chat-identity-label');
+
+    if (headerInit) {
+      if (p.avatarUrl) {
+        headerInit.innerHTML = `<img src="${escapeHtml(resolveSafeAssetUrl(p.avatarUrl, FALLBACK_LOGO))}" alt="" class="avatar-circle-img" />`;
+      } else {
+        headerInit.innerHTML = `<img src="${escapeHtml(FALLBACK_LOGO)}" alt="" class="avatar-circle-img avatar-grayscale" />`;
+      }
+      headerInit.style.background = 'transparent';
+    }
+
+    if (headerName) headerName.textContent = loggedIn ? p.name.split(' ')[0] : 'Sign In';
+
+    const badgeDisplay = p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || p.role || 'Guest');
+    if (chatLabel) {
+      chatLabel.textContent = loggedIn
+        ? `${p.name} · ${badgeDisplay} (${p.division})`
+        : 'Sign in or register to chat';
+    }
+
+    renderChatChannels();
+  }
+
+  function openProfileModal() {
+    const nameInput = document.getElementById('profile-name-input');
+    const roleInput = document.getElementById('profile-role-input');
+    const otherKeyWrap = document.getElementById('profile-other-key-wrap');
+    const otherWrap = document.getElementById('profile-other-role-wrap');
+    const otherInput = document.getElementById('profile-other-role-input');
+    const divInput = document.getElementById('profile-division-input');
+    const schoolInput = document.getElementById('profile-school-input');
+    const swatchWrap = document.getElementById('profile-color-picker');
+    const statEl = document.getElementById('profile-saved-stat');
+    const detailsCard = document.getElementById('profile-details-card');
+    const signOutBtn = document.getElementById('btn-signout-user');
+    const authBtn = document.getElementById('btn-open-auth-modal');
+
+    if (divInput) {
+      divInput.innerHTML = state.unitLogos
+        .filter((u) => u.unitType !== 'official' || u.name === 'DepEd Kidapawan City')
+        .map((d) => `<option value="${escapeHtml(d.name.replace('DepEd ', ''))}">${escapeHtml(d.name.replace('DepEd ', ''))}</option>`)
+        .join('');
+      divInput.value = state.profile.division;
+    }
+
+    if (nameInput) nameInput.value = state.profile.name;
+    if (roleInput) roleInput.value = state.profile.badge || 'Guest';
+    const isOther = (state.profile.badge || 'Guest') === 'Other';
+    if (otherKeyWrap) otherKeyWrap.classList.toggle('hidden', !isOther || Boolean(state.profile.verified && state.profile.otherRole));
+    if (otherWrap) otherWrap.classList.toggle('hidden', !isOther || !(state.profile.verified && state.profile.otherRole));
+    if (otherInput && state.profile.otherRole) otherInput.value = state.profile.otherRole;
+    if (schoolInput) schoolInput.value = state.profile.school || '';
+    if (statEl) statEl.textContent = String(state.savedEvents.length);
+
+    if (detailsCard) {
+      const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
+      detailsCard.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px">
+          ${getAvatarMarkup(state.profile.avatarUrl, state.profile.name, 'profile-avatar-preview', false, state.profile.color)}
+          <div>
+            <strong>${escapeHtml(state.profile.name)}</strong> · <span style="color:#fde68a">${escapeHtml(badgeText)}</span><br/>
+            <span>Division: ${escapeHtml(state.profile.division)} ${state.profile.school ? `· School: ${escapeHtml(state.profile.school)}` : ''}</span><br/>
+            <span>Status: ${state.profile.verified ? '✅ Email Verified (' + escapeHtml(state.profile.email) + ')' : 'Guest Pass (Default grayscale logo shown until photo upload)'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (signOutBtn && authBtn) {
+      signOutBtn.classList.toggle('hidden', !state.profile.verified);
+      authBtn.textContent = state.profile.verified ? 'Switch Account' : 'Sign In / Register Account';
+    }
+
+    if (swatchWrap) {
+      swatchWrap.innerHTML = AVATAR_SWATCHES.map((col) => `
+        <button type="button" class="color-swatch ${state.profile.color === col ? 'active' : ''}" data-swatch="${col}" style="background:${col}" aria-label="Select color ${col}"></button>
+      `).join('');
+    }
+    openModal('modal-profile');
+  }
+
+  // ============================================================================
+  // PUBLIC CHAT (20-MESSAGE CAP, HASHTAGS, PHOTO COMPRESSION, FB REACTIONS, AI)
+  // ============================================================================
+  function enforceAllChannelsCap(chatMap) {
+    // Keep up to 20 total messages across the database (matching Google Sheets 20-row limit)
+    const all = [];
+    Object.keys(chatMap).forEach((ch) => {
+      (chatMap[ch] || []).forEach((m) => all.push({ ch, m }));
+    });
+    if (all.length <= CHAT_CAP) return chatMap;
+
+    const keepCount = CHAT_CAP;
+    const trimmed = all.slice(-keepCount);
+    const out = { general: [], help: [], exhibits: [], announcements: [] };
+    trimmed.forEach((item) => {
+      if (!out[item.ch]) out[item.ch] = [];
+      out[item.ch].push(item.m);
+    });
+    return out;
+  }
+
+  function initBroadcastSync() {
+    if ('BroadcastChannel' in window) {
+      try {
+        broadcastChannel = new BroadcastChannel('rstf-2026-public-chat');
+        broadcastChannel.onmessage = (event) => {
+          if (event.data && event.data.type === 'sync_messages') {
+            state.messages = enforceAllChannelsCap(event.data.messages);
+            renderChatMessages();
+            syncLatestBubble();
+          }
+        };
+
+        adminBroadcastChannel = new BroadcastChannel('rstf-2026-admin-sync');
+        adminBroadcastChannel.onmessage = (event) => {
+          if (event.data && event.data.type === 'admin_update') {
+            applyRemoteOrLocalPayload(event.data.payload, true);
+            showToast('Synced latest official event updates');
+          }
+        };
+      } catch (_) {
+        broadcastChannel = null;
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.MESSAGES && e.newValue) {
+        try {
+          state.messages = enforceAllChannelsCap(JSON.parse(e.newValue));
+          renderChatMessages();
+          syncLatestBubble();
+        } catch (_) {}
+      } else if (e.key === STORAGE_KEYS.ADMIN_OVERRIDES && e.newValue) {
+        try { applyRemoteOrLocalPayload(JSON.parse(e.newValue), true); } catch (_) {}
+      }
+    });
+  }
+
+  function persistAndBroadcastMessages() {
+    state.messages = enforceAllChannelsCap(state.messages);
+    safeSave(STORAGE_KEYS.MESSAGES, state.messages);
+    if (broadcastChannel) {
+      try { broadcastChannel.postMessage({ type: 'sync_messages', messages: state.messages }); } catch (_) {}
+    }
+  }
+
+  function clearUnreadForChannel(chId) {
+    state.unreadByChannel[chId] = 0;
+    updateUnreadBadges();
+    renderChatChannels();
+  }
+
+  function updateUnreadBadges() {
+    const total = Object.values(state.unreadByChannel).reduce((a, b) => a + b, 0);
+    ['sidebar-chat-badge', 'header-chat-badge', 'bottom-chat-badge'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = String(total);
+      el.classList.toggle('hidden', total === 0);
+    });
+  }
+
+  function renderChatChannels() {
+    const wrap = document.getElementById('chat-channels');
+    if (!wrap) return;
+    wrap.innerHTML = DATA.CHANNELS.map((ch) => {
+      const unread = state.unreadByChannel[ch.id] > 0;
+      return `
+        <button type="button" class="channel-tab ${state.activeChannel === ch.id ? 'active' : ''}" data-channel="${ch.id}">
+          <span># ${escapeHtml(ch.short)}</span>
+          ${unread ? '<span class="channel-unread-dot"></span>' : ''}
+        </button>`;
+    }).join('');
+
+    const current = DATA.CHANNELS.find((c) => c.id === state.activeChannel);
+    const form = document.getElementById('chat-form');
+    const authGate = document.getElementById('chat-auth-gate');
+    const readonly = document.getElementById('chat-readonly-notice');
+    const chatPaused = state.settings.chatEnabled === false || String(state.settings.chatEnabled).toLowerCase() === 'false';
+    const loggedIn = isLoggedInUser();
+
+    if (form && readonly && current) {
+      const isReadOnlyOrPaused = Boolean(current.readOnly) || chatPaused;
+      form.classList.toggle('hidden', !loggedIn || isReadOnlyOrPaused);
+      if (authGate) authGate.classList.toggle('hidden', loggedIn || isReadOnlyOrPaused);
+      readonly.classList.toggle('hidden', !isReadOnlyOrPaused);
+      const span = readonly.querySelector('span');
+      const switchBtn = document.getElementById('btn-switch-general');
+      if (chatPaused && span) {
+        span.textContent = 'Public Chat is temporarily paused by Admin.';
+        if (switchBtn) switchBtn.classList.add('hidden');
+      } else if (span) {
+        span.textContent = 'Official Notices is broadcast-only.';
+        if (switchBtn) switchBtn.classList.remove('hidden');
+      }
+    }
+  }
+
+  function renderHashtagBar() {
+    const bar = document.getElementById('chat-hashtag-bar');
+    const sel = document.getElementById('chat-hashtag-select');
+    const tags = DATA.CHAT_HASHTAGS || [];
+    if (bar) {
+      bar.innerHTML = `<button type="button" class="prompt-chip ${state.activeHashtag === 'all' ? 'active' : ''}" data-filter-tag="all" style="${state.activeHashtag === 'all' ? 'background:var(--accent-indigo);color:#fff' : ''}">All Tags</button>` +
+        tags.map((t) => `<button type="button" class="prompt-chip" data-filter-tag="${escapeHtml(t)}" style="${state.activeHashtag === t ? 'background:var(--accent-indigo);color:#fff' : ''}">${escapeHtml(t)}</button>`).join('');
+    }
+    if (sel) {
+      sel.innerHTML = '<option value="">#Tag</option>' + tags.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    }
+  }
+
+  function normalizeReactionKey(k) {
+    const map = { '👍': 'like', '❤️': 'love', '😮': 'wow', '😂': 'haha', '👏': 'clap', '🎉': 'clap', '😢': 'sad' };
+    return map[k] || k;
+  }
+
+  function getReactionEmoji(key) {
+    const found = (DATA.CHAT_REACTIONS || []).find((r) => r.key === key);
+    return found ? found.emoji : '👍';
+  }
+
+  function renderChatMessages() {
+    const container = document.getElementById('chat-messages');
+    if (!container) return;
+    let msgs = state.messages[state.activeChannel] || [];
+
+    if (state.activeHashtag && state.activeHashtag !== 'all') {
+      const tagLower = state.activeHashtag.toLowerCase();
+      msgs = msgs.filter((m) => {
+        const list = Array.isArray(m.hashtags) ? m.hashtags : [];
+        return list.some((t) => t.toLowerCase() === tagLower) || String(m.text || '').toLowerCase().includes(tagLower);
+      });
+    }
+
+    if (!msgs.length) {
+      container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem">No messages${state.activeHashtag !== 'all' ? ` tagged ${escapeHtml(state.activeHashtag)}` : ''} in this channel yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = msgs.map((m) => {
+      const isSelf = !m.isBot && m.author === state.profile.name;
+
+      // Aggregate normalized reactions
+      const agg = {};
+      if (m.reactions) {
+        Object.keys(m.reactions).forEach((k) => {
+          const nk = normalizeReactionKey(k);
+          agg[nk] = (agg[nk] || 0) + (Number(m.reactions[k]) || 0);
+        });
+      }
+
+      const reactionsHtml = Object.keys(agg).filter((k) => agg[k] > 0).map((key) => {
+        const reacted = Boolean(state.userReactions[`${m.id}:${key}`]);
+        return `<button type="button" class="react-btn ${reacted ? 'active' : ''}" data-react-msg="${escapeHtml(m.id)}" data-react-key="${escapeHtml(key)}">${getReactionEmoji(key)} ${agg[key]}</button>`;
+      }).join('');
+
+      const pickerOptions = (DATA.CHAT_REACTIONS || []).map((r) =>
+        `<button type="button" class="react-option" title="${escapeHtml(r.label)}" data-react-msg="${escapeHtml(m.id)}" data-react-key="${r.key}">${r.emoji}</button>`
+      ).join('');
+
+      const actionsHtml = Array.isArray(m.actions) && m.actions.length
+        ? `<div class="msg-actions-row">${m.actions.map((a) => `<button type="button" class="bot-action-btn" data-bot-action="${escapeHtml(a.action)}" data-bot-target="${escapeHtml(a.target)}">${escapeHtml(a.label)}</button>`).join('')}</div>`
+        : '';
+
+      const replyHtml = m.replyTo
+        ? `<div class="msg-reply-quote">Replying to <strong>${escapeHtml(m.replyTo.author)}</strong>: ${escapeHtml(m.replyTo.snippet)}</div>`
+        : '';
+
+      const tagsList = Array.isArray(m.hashtags) ? m.hashtags : [];
+      const tagsHtml = tagsList.length
+        ? `<div class="msg-hashtags">${tagsList.map((t) => `<span class="msg-hashtag-pill">${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+
+      const metaDetails = [m.badge || m.role, m.division, m.school].filter(Boolean).join(' · ');
+
+      return `
+        <article class="chat-msg ${isSelf ? 'self' : ''}">
+          ${getAvatarMarkup(m.avatarUrl, m.author, 'msg-avatar-img', m.isBot, m.avatarColor)}
+          <div class="msg-body">
+            <div class="msg-meta">
+              <span class="msg-author">${escapeHtml(m.author)}</span>
+              <span class="msg-role-tag ${m.isBot ? 'bot' : ''}">${escapeHtml(metaDetails)}</span>
+              <span>${escapeHtml(m.timestamp)}</span>
+            </div>
+            <div class="msg-bubble">
+              ${replyHtml}
+              <div>${escapeHtml(m.text)}</div>
+              ${m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" alt="Shared photo" class="msg-photo-img" loading="lazy" />` : ''}
+              ${tagsHtml}
+              ${actionsHtml}
+            </div>
+            <div class="msg-toolbar">
+              ${reactionsHtml}
+              <div class="react-picker-wrap">
+                <button type="button" class="react-btn" data-toggle-picker="${escapeHtml(m.id)}">React ▾</button>
+                <div class="react-popover hidden" id="react-popover-${escapeHtml(m.id)}">${pickerOptions}</div>
+              </div>
+              <button type="button" class="msg-reply-trigger" data-reply-msg="${escapeHtml(m.id)}">Reply</button>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function scrollChatToBottom() {
+    const container = document.getElementById('chat-messages');
+    if (container) container.scrollTop = container.scrollHeight;
+  }
+
+  function syncLatestBubble() {
+    // Floating chat overlay removed in v2.2.0.
+  }
+
+  function isRestrictedAdminQuery(text) {
+    const q = String(text || '').toLowerCase();
+    return /\b(admin|password|passcode|pin|api\s*key|apikey|role\s*key|access\s*key|staff\s*key|facilitator\s*key|secret\s*(key|question|answer)|master\s*switch|code\.gs|apps\s*script|spreadsheet|database|backend|system\s*prompt|salt|hash|moderate|delete\s*user|bypass|hack|orders\s*sheet|users\s*sheet)\b/i.test(q);
+  }
+
+  function isRelevantToRstf(text) {
+    const q = String(text || '').toLowerCase();
+    if (q.length < 3 || isRestrictedAdminQuery(q)) return false;
+    return /rstf|fair|science|tech|scien|sched|event|exhibit|booth|hall|robot|abstract|poster|kidapawan|soccsksargen|deped|kcnhs|gym|hotel|food|eat|fastfood|bank|atm|hospital|mall|tourist|map|locat|where|when|how|merch|shirt|lanyard|gcash|check.?in|qr|attend|chat|help|wifi|cr|shuttle|division|school|hi|hello|hey|good\s*(morning|afternoon|evening)/i.test(q);
+  }
+
+  function generateBotReply(promptText) {
+    const q = promptText.toLowerCase();
+    if (/\b(hi|hello|hey|good morning|good afternoon|good evening)\b/i.test(q)) {
+      return {
+        text: 'Heyyy, welcome to 2026 RSTF SOCCSKSARGEN here in Kidapawan City! ✨ So stoked you’re here! Need help finding an exhibit hall, checking the schedule, locating Kidapawan spots, or grabbing merch? Just say the word!',
+        actions: [{ label: 'Explore Schedule', action: 'nav', target: 'events' }]
+      };
+    }
+    if (q.includes('robot') || q.includes('hall c') || q.includes('drone')) {
+      return {
+        text: 'Oooh, Robotics fans unite! 🤖 Head over to Hall C (Northeast Wing right near the Main Plenary Stage). The autonomous drone & sensor demos kick off Day 1 at 2:00 PM—super worth catching!',
+        actions: [{ label: 'Route to Robotics Arena', action: 'locate', target: 'robotics-arena' }]
+      };
+    }
+    if (q.includes('merch') || q.includes('shirt') || q.includes('lanyard') || q.includes('gcash')) {
+      return {
+        text: 'You’ve gotta check out the Official Merch Store! 🛍️ We’ve got the woven 2026 RSTF Lanyards & commemorative STEM Shirts ready—plus you can pay via GCash or Cash on Delivery straight to your billeting quarter!',
+        actions: [{ label: 'Open Merch Store', action: 'nav', target: 'merch' }]
+      };
+    }
+    if (q.includes('hotel') || q.includes('bank') || q.includes('atm') || q.includes('mall') || q.includes('hospital') || q.includes('fastfood') || q.includes('kcnhs') || q.includes('tourist')) {
+      return {
+        text: 'No stress getting around Kidapawan City! 📍 Hop over to Maps & Navigation → Google Maps (Live), hit Locate Me Live, and you’ll instantly see pins for KCNHS, DepEd SDO, hotels, fastfood, hospitals, ATMs, Gaisano Mall, and scenic spots!',
+        actions: [{ label: 'Open Live Google Maps', action: 'gmaps', target: '' }]
+      };
+    }
+    if (q.includes('food') || q.includes('cr') || q.includes('wifi') || q.includes('wi-fi') || q.includes('charg')) {
+      return {
+        text: 'Low battery or hungry? Totally relatable 😅 Grab Halal bites & fresh Kidapawan durian at the Southeast Courtyard Food Pavilion, or recharge (literally, 40 outlets + free Wi-Fi!) at the South Central Arcade CR Lounge.',
+        actions: [{ label: 'Pin Food Pavilion', action: 'locate', target: 'food-court' }]
+      };
+    }
+    if (q.includes('sched') || q.includes('next') || q.includes('time') || q.includes('award') || q.includes('open')) {
+      return {
+        text: 'Gotchu on the lineup! 🗓️ Day 1 (Dec 12): Opening Ceremony at 9:00 AM, Public Exhibits at 10:45 AM, Judging Round 1 at 1:00 PM. Day 2 (Dec 13): Robotics Judging at 8:00 AM & Grand Awarding at 3:30 PM!',
+        actions: [{ label: 'Open Full Schedule', action: 'nav', target: 'events' }]
+      };
+    }
+    return {
+      text: 'Hey, I’m your 2026 RSTF Buddy! ✨ Ask me anything about the Kidapawan City venue map, exhibit halls, event schedules, hotels, ATMs, QR check-in, or merch and I’ll hook you up with the deets!',
+      actions: [{ label: 'Open Maps', action: 'nav', target: 'maps' }]
+    };
+  }
+
+  function appendChatMessage(channelId, msg) {
+    if (!state.messages[channelId]) state.messages[channelId] = [];
+    state.messages[channelId].push(msg);
+    persistAndBroadcastMessages();
+
+    const chatPanel = document.getElementById('chat-panel');
+    const isVisible = isMobileViewport()
+      ? chatPanel?.classList.contains('mobile-open')
+      : isTabletOverlayViewport()
+        ? chatPanel?.classList.contains('tablet-open')
+        : !document.getElementById('app-shell')?.classList.contains('chat-collapsed');
+
+    if (channelId !== state.activeChannel || !isVisible) {
+      state.unreadByChannel[channelId] = (state.unreadByChannel[channelId] || 0) + 1;
+      updateUnreadBadges();
+    }
+
+    renderChatChannels();
+    renderChatMessages();
+    scrollChatToBottom();
+    syncLatestBubble();
+  }
+
+  async function sendUserChatMessage(rawText) {
+    if (!state.settings.chatEnabled) {
+      showToast('Public Chat is temporarily paused by Admin.');
+      return;
+    }
+
+    if (!isLoggedInUser()) {
+      showToast('Please sign in or register an account before posting in Public Chat.');
+      if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('register');
+      else openModal('modal-auth');
+      return;
+    }
+
+    const text = String(rawText || '').trim();
+    const photo = state.pendingChatPhoto;
+    if (!text && !photo) return;
+
+    const currentChannel = DATA.CHANNELS.find((c) => c.id === state.activeChannel);
+    if (currentChannel && currentChannel.readOnly) {
+      showToast('Official Notices is read-only. Switched to #General.');
+      state.activeChannel = 'general';
+      safeSave(STORAGE_KEYS.CHANNEL, 'general');
+    }
+
+    const extractedTags = (text.match(/#[A-Za-z0-9_]+/g) || []).slice(0, 4);
+    const badgeDisplay = state.profile.badge === 'Other' && state.profile.otherRole
+      ? state.profile.otherRole
+      : (state.profile.badge || state.profile.role || 'Guest');
+
+    const msg = {
+      id: `msg-${Date.now()}`,
+      author: state.profile.name,
+      role: badgeDisplay,
+      badge: badgeDisplay,
+      division: state.profile.division,
+      school: state.profile.school || '',
+      avatarColor: state.profile.color,
+      avatarUrl: state.profile.avatarUrl || '',
+      isBot: false,
+      timestamp: formatNowTime(),
+      text,
+      imageUrl: photo ? photo.dataUrl : '',
+      hashtags: extractedTags,
+      replyTo: state.replyTo ? clone(state.replyTo) : undefined,
+      reactions: {}
+    };
+
+    state.replyTo = null;
+    state.pendingChatPhoto = null;
+    document.getElementById('chat-reply-bar')?.classList.add('hidden');
+    document.getElementById('chat-photo-preview')?.classList.add('hidden');
+
+    const targetChannel = state.activeChannel;
+    appendChatMessage(targetChannel, msg);
+
+    const gasPromise = postToGas({
+      action: 'sendChat',
+      senderEmail: state.profile.email,
+      channel: targetChannel,
+      id: msg.id,
+      author: msg.author,
+      role: msg.role,
+      badge: msg.badge,
+      division: msg.division,
+      school: msg.school,
+      avatarColor: msg.avatarColor,
+      avatarUrl: msg.avatarUrl,
+      timestamp: msg.timestamp,
+      text: msg.text,
+      hashtags: extractedTags,
+      replyTo: msg.replyTo,
+      imageBase64: photo ? photo.dataUrl : '',
+      imageMime: photo ? photo.mimeType : ''
+    });
+
+    // User-enabled AI Assistant with relevance token guard
+    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    if (state.userAiEnabled && botAllowed && text) {
+      if (isRestrictedAdminQuery(text)) {
+        appendChatMessage(targetChannel, {
+          id: `bot-${Date.now()}`,
+          author: 'RSTF AI Buddy',
+          role: 'Public Scope Only',
+          badge: 'AI Buddy',
+          division: 'Secretariat',
+          avatarColor: '#14b8a6',
+          isBot: true,
+          timestamp: formatNowTime(),
+          text: 'Oops, can’t spill the behind-the-scenes tea on that one! 🔒 I only have access to public 2026 RSTF SOCCSKSARGEN info—like schedules, exhibits, Kidapawan spots, merch, and QR check-in. Ask me anything about the fair and I’ll gladly help!',
+          hashtags: ['#Help'],
+          reactions: {}
+        });
+        return;
+      }
+      if (!isRelevantToRstf(text)) {
+        appendChatMessage(targetChannel, {
+          id: `bot-${Date.now()}`,
+          author: 'RSTF AI Buddy',
+          role: 'Fair Concierge',
+          badge: 'AI Buddy',
+          division: 'Secretariat',
+          avatarColor: '#14b8a6',
+          isBot: true,
+          timestamp: formatNowTime(),
+          text: 'Ooh, love the curiosity, but I’m locked in on 2026 RSTF SOCCSKSARGEN mode right now! ✨ Ask me anything about the schedule, science exhibits, Kidapawan spots, official merch, or QR check-in and I’ve got you covered!',
+          hashtags: ['#Help'],
+          reactions: {}
+        });
+        return;
+      }
+
+      const typing = document.getElementById('chat-typing');
+      typing?.classList.remove('hidden');
+      let aiRes = null;
+      if (state.apiUrl) {
+        await gasPromise;
+        aiRes = await postToGas({ action: 'chatWithAI', query: text });
+      }
+      typing?.classList.add('hidden');
+
+      const fallback = generateBotReply(text);
+      const replyText = (aiRes && aiRes.ok && aiRes.reply) ? aiRes.reply : fallback.text;
+      appendChatMessage(targetChannel, {
+        id: `bot-${Date.now()}`,
+        author: 'RSTF AI Buddy',
+        role: 'AI Concierge',
+        badge: 'AI Buddy',
+        division: 'Secretariat',
+        avatarColor: '#14b8a6',
+        isBot: true,
+        timestamp: formatNowTime(),
+        text: replyText,
+        actions: (aiRes && aiRes.ok) ? [] : fallback.actions,
+        hashtags: ['#Help'],
+        reactions: {}
+      });
+    }
+  }
+
+  // ============================================================================
+  // GLOBAL INSTANT SEARCH & GLOWING NOTIFICATIONS
+  // ============================================================================
+  function renderNotifications() {
+    const list = document.getElementById('notifications-list');
+    const badge = document.getElementById('notif-badge');
+    const notices = state.messages.announcements || DATA.SEED_MESSAGES.announcements || [];
+    const totalCount = notices.length + state.autoAdvisories.length;
+
+    if (badge) {
+      badge.textContent = String(totalCount);
+      const shouldGlow = !state.notifRead && totalCount > 0;
+      badge.classList.toggle('hidden', state.notifRead || totalCount === 0);
+      badge.classList.toggle('glowing', shouldGlow);
+    }
+    if (!list) return;
+
+    const combined = [
+      ...state.autoAdvisories.map((a) => ({ author: 'Auto Schedule Tracker', timestamp: a.time, text: a.text })),
+      ...notices
+    ];
+    list.innerHTML = combined.slice(0, 5).map((n) => `
+      <div class="popover-item">
+        <strong>${escapeHtml(n.author)} · ${escapeHtml(n.timestamp)}</strong>
+        <span>${escapeHtml(n.text)}</span>
+      </div>
+    `).join('');
+  }
+
+  function runGlobalSearch(query) {
+    const dropdown = document.getElementById('search-results');
+    const clearBtn = document.getElementById('btn-clear-search');
+    if (!dropdown) return;
+
+    const q = query.trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+    if (!q) { dropdown.classList.add('hidden'); return; }
+
+    const hits = [];
+    state.exhibits.filter((e) => `${e.title} ${e.category} ${e.division} ${e.booth}`.toLowerCase().includes(q)).slice(0, 3)
+      .forEach((e) => hits.push({ title: e.title, sub: `${e.division} · Booth ${e.booth}`, tag: 'Exhibit', type: 'exhibit', id: e.id }));
+
+    state.schedule.filter((s) => `${s.title} ${s.venueName} ${s.category}`.toLowerCase().includes(q)).slice(0, 3)
+      .forEach((s) => hits.push({ title: s.title, sub: `${s.dateLabel} · ${s.time}`, tag: 'Event', type: 'schedule', id: s.venueId }));
+
+    (DATA.KIDAPAWAN_SPOTS || []).filter((sp) => `${sp.name} ${sp.category} ${sp.address}`.toLowerCase().includes(q)).slice(0, 3)
+      .forEach((sp) => hits.push({ title: sp.name, sub: sp.address, tag: 'Google Map', type: 'spot', id: sp.id }));
+
+    state.merchItems.filter((m) => `${m.name} ${m.description}`.toLowerCase().includes(q)).slice(0, 2)
+      .forEach((m) => hits.push({ title: m.name, sub: `₱${m.price}`, tag: 'Merch', type: 'merch', id: m.id }));
+
+    dropdown.innerHTML = !hits.length
+      ? `<div style="padding:12px;color:var(--text-muted);font-size:0.82rem">No matches for "${escapeHtml(query)}".</div>`
+      : hits.map((h) => `
+          <button type="button" class="search-hit" data-hit-type="${h.type}" data-hit-id="${escapeHtml(h.id || '')}">
+            <div><div class="search-hit-title">${escapeHtml(h.title)}</div><div class="search-hit-sub">${escapeHtml(h.sub)}</div></div>
+            <span class="search-hit-tag">${escapeHtml(h.tag)}</span>
+          </button>`).join('');
+    dropdown.classList.remove('hidden');
+  }
+
+  // ============================================================================
+  // EVENT BINDING
+  // ============================================================================
+  function bindEvents() {
+    document.addEventListener('click', (e) => {
+      const navEl = e.target.closest('[data-nav]');
+      if (navEl) { e.preventDefault(); navigateTo(navEl.dataset.nav); return; }
+
+      const locateEl = e.target.closest('[data-locate-venue]');
+      if (locateEl) { locateOnMap(locateEl.dataset.locateVenue, 'venue'); return; }
+
+      const closeModalEl = e.target.closest('[data-close-modal]');
+      if (closeModalEl) { closeModal(closeModalEl.dataset.closeModal); return; }
+
+      const exCard = e.target.closest('[data-exhibit-id]');
+      if (exCard) { openExhibitModal(exCard.dataset.exhibitId); return; }
+
+      const galCard = e.target.closest('[data-gallery-id]');
+      if (galCard) { openGalleryLightbox(galCard.dataset.galleryId); return; }
+
+      const faqBtn = e.target.closest('.faq-trigger');
+      if (faqBtn) faqBtn.closest('.faq-item')?.classList.toggle('open');
+
+      if (!e.target.closest('.react-picker-wrap')) {
+        document.querySelectorAll('.react-popover').forEach((p) => p.classList.add('hidden'));
+      }
+    });
+
+    document.getElementById('btn-menu')?.addEventListener('click', openMobileDrawer);
+    document.getElementById('btn-close-sidebar')?.addEventListener('click', closeMobileDrawer);
+    document.getElementById('backdrop')?.addEventListener('click', () => {
+      closeMobileDrawer();
+      if (isTabletOverlayViewport()) closeOrToggleChatPanel(true);
+    });
+
+    document.getElementById('btn-sidebar-chat')?.addEventListener('click', openChatPanel);
+    document.getElementById('btn-hero-chat')?.addEventListener('click', openChatPanel);
+    document.getElementById('btn-sidebar-gallery')?.addEventListener('click', () => { navigateTo('info'); activateInfoTab('gallery'); });
+    document.getElementById('btn-card-gallery')?.addEventListener('click', () => { navigateTo('info'); activateInfoTab('gallery'); });
+    document.getElementById('btn-footer-emergency')?.addEventListener('click', () => { navigateTo('info'); activateInfoTab('emergency'); });
+    document.getElementById('btn-view-divisions')?.addEventListener('click', () => { navigateTo('info'); activateInfoTab('divisions'); });
+
+    document.getElementById('btn-sidebar-saved')?.addEventListener('click', () => {
+      state.schedDay = 'saved';
+      navigateTo('events');
+      document.querySelectorAll('[data-sched-day]').forEach((b) => b.classList.toggle('active', b.dataset.schedDay === 'saved'));
+      renderEventsView();
+    });
+
+    document.getElementById('btn-dismiss-announcement')?.addEventListener('click', () => {
+      state.announcementDismissed = true;
+      document.getElementById('announcement-bar')?.classList.add('hidden');
+    });
+
+    document.getElementById('btn-retry-status')?.addEventListener('click', async () => {
+      const overrides = safeLoad(STORAGE_KEYS.ADMIN_OVERRIDES, null);
+      if (overrides) applyRemoteOrLocalPayload(overrides, true);
+      await fetchGasBootstrap(false);
+      showToast(state.settings.appActive ? 'App is active!' : 'App is still paused by Admin.');
+    });
+
+    // Carousel
+    const track = document.getElementById('featured-carousel');
+    const dotsWrap = document.getElementById('carousel-dots');
+    document.getElementById('btn-carousel-prev')?.addEventListener('click', () => track?.scrollBy({ left: -240, behavior: 'smooth' }));
+    document.getElementById('btn-carousel-next')?.addEventListener('click', () => track?.scrollBy({ left: 240, behavior: 'smooth' }));
+    track?.addEventListener('scroll', () => {
+      if (!dotsWrap) return;
+      const dots = dotsWrap.querySelectorAll('.carousel-dot');
+      const maxScroll = Math.max(1, track.scrollWidth - track.clientWidth);
+      const activeIdx = Math.min(dots.length - 1, Math.round((track.scrollLeft / maxScroll) * Math.max(0, dots.length - 1)));
+      dots.forEach((d, idx) => d.classList.toggle('active', idx === activeIdx));
+    });
+    dotsWrap?.addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-dot-index]');
+      if (!dot || !track) return;
+      const dots = dotsWrap.querySelectorAll('.carousel-dot');
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      track.scrollTo({ left: (Number(dot.dataset.dotIndex) / Math.max(1, dots.length - 1)) * maxScroll, behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('[data-home-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.homeDay = btn.dataset.homeDay;
+        document.querySelectorAll('[data-home-day]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderHomeSchedule();
+      });
+    });
+
+    document.getElementById('home-mini-map')?.addEventListener('click', (e) => {
+      const pin = e.target.closest('[data-map-node]');
+      if (pin) locateOnMap(pin.dataset.mapNode, 'venue');
+    });
+
+    document.querySelectorAll('[data-sched-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.schedDay = btn.dataset.schedDay;
+        document.querySelectorAll('[data-sched-day]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderEventsView();
+      });
+    });
+
+    document.querySelectorAll('[data-sched-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.schedCat = btn.dataset.schedCat;
+        document.querySelectorAll('[data-sched-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderEventsView();
+      });
+    });
+
+    document.getElementById('events-timeline-grid')?.addEventListener('click', (e) => {
+      const saveBtn = e.target.closest('[data-toggle-save]');
+      if (!saveBtn) return;
+      const id = saveBtn.dataset.toggleSave;
+      const idx = state.savedEvents.indexOf(id);
+      if (idx >= 0) { state.savedEvents.splice(idx, 1); showToast('Removed from My Saved agenda'); }
+      else { state.savedEvents.push(id); showToast('Added to My Saved agenda ★'); }
+      safeSave(STORAGE_KEYS.SAVED, state.savedEvents);
+      renderEventsView();
+    });
+
+    document.querySelectorAll('[data-info-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => activateInfoTab(btn.dataset.infoTab));
+    });
+
+    document.getElementById('exhibit-category-filters')?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-exhibit-cat]');
+      if (!chip) return;
+      state.exhibitCat = chip.dataset.exhibitCat;
+      renderInfoView();
+    });
+
+    // Maps controls
+    document.querySelectorAll('[data-map-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mapMode = btn.dataset.mapMode;
+        document.querySelectorAll('[data-map-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (state.mapMode !== 'gmaps') {
+          const dataset = DATA.MAP_DATA[state.mapMode];
+          state.fromId = dataset.defaultFrom;
+          state.toId = dataset.nodes[0].id === dataset.defaultFrom ? dataset.nodes[1].id : dataset.nodes[0].id;
+          state.selectedNodeId = state.toId;
+          state.mapZoom = 1; state.mapPanX = 0; state.mapPanY = 0;
+        }
+        renderMapWorkspace();
+      });
+    });
+
+    document.getElementById('map-category-pills')?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-map-cat]');
+      if (!chip) return;
+      state.mapCat = chip.dataset.mapCat;
+      document.querySelectorAll('[data-map-cat]').forEach((b) => b.classList.toggle('active', b === chip));
+      renderMapWorkspace();
+    });
+
+    document.getElementById('route-from')?.addEventListener('change', (e) => { state.fromId = e.target.value; renderMapWorkspace(); });
+    document.getElementById('route-to')?.addEventListener('change', (e) => { state.toId = e.target.value; state.selectedNodeId = e.target.value; renderMapWorkspace(); });
+    document.getElementById('btn-swap-route')?.addEventListener('click', () => {
+      const tmp = state.fromId; state.fromId = state.toId; state.toId = tmp; state.selectedNodeId = state.toId; renderMapWorkspace();
+    });
+    document.getElementById('btn-clear-route')?.addEventListener('click', () => { state.toId = state.fromId; renderMapWorkspace(); showToast('Route cleared'); });
+
+    document.getElementById('map-svg')?.addEventListener('click', (e) => {
+      const pin = e.target.closest('[data-map-node]');
+      if (!pin) return;
+      state.selectedNodeId = pin.dataset.mapNode;
+      if (state.selectedNodeId !== state.fromId) state.toId = state.selectedNodeId;
+      renderMapWorkspace();
+    });
+
+    document.getElementById('map-details-panel')?.addEventListener('click', (e) => {
+      const sel = e.target.closest('[data-select-node]');
+      if (sel) { state.selectedNodeId = sel.dataset.selectNode; if (state.selectedNodeId !== state.fromId) state.toId = state.selectedNodeId; renderMapWorkspace(); return; }
+      const setDest = e.target.closest('[data-set-dest]');
+      if (setDest) { state.toId = setDest.dataset.setDest; state.selectedNodeId = state.toId; renderMapWorkspace(); return; }
+      const setStart = e.target.closest('[data-set-start]');
+      if (setStart) { state.fromId = setStart.dataset.setStart; state.selectedNodeId = state.fromId; renderMapWorkspace(); }
+    });
+
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => { state.mapZoom = Math.min(2.2, Number((state.mapZoom + 0.25).toFixed(2))); applyMapTransform(); });
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => { state.mapZoom = Math.max(0.85, Number((state.mapZoom - 0.25).toFixed(2))); applyMapTransform(); });
+    document.getElementById('btn-zoom-reset')?.addEventListener('click', () => { state.mapZoom = 1; state.mapPanX = 0; state.mapPanY = 0; applyMapTransform(); });
+
+    const mapStage = document.getElementById('map-stage');
+    if (mapStage) {
+      let dragging = false, startX = 0, startY = 0;
+      mapStage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.zoom-btn') || e.target.closest('[data-map-node]')) return;
+        dragging = true; startX = e.clientX - state.mapPanX; startY = e.clientY - state.mapPanY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        state.mapPanX = Math.max(-180, Math.min(180, e.clientX - startX));
+        state.mapPanY = Math.max(-120, Math.min(120, e.clientY - startY));
+        applyMapTransform();
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+    }
+
+    // Chat Panel, AI Toggle, Hashtags, Compressed Photo Upload & FB Reactions
+    document.getElementById('btn-toggle-chat')?.addEventListener('click', () => closeOrToggleChatPanel(false));
+    document.getElementById('btn-close-chat')?.addEventListener('click', () => closeOrToggleChatPanel(true));
+    document.getElementById('btn-search-chat')?.addEventListener('click', openChatPanel);
+    document.getElementById('btn-chat-signin-gate')?.addEventListener('click', () => {
+      if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('register');
+      else openModal('modal-auth');
+    });
+
+    document.getElementById('toggle-user-ai')?.addEventListener('click', () => {
+      state.userAiEnabled = !state.userAiEnabled;
+      const btn = document.getElementById('toggle-user-ai');
+      if (btn) {
+        btn.classList.toggle('on', state.userAiEnabled);
+        btn.textContent = state.userAiEnabled ? 'AI Helper: ON' : 'AI Helper: OFF';
+      }
+      showToast(state.userAiEnabled ? 'AI Assistant enabled for fair questions' : 'AI Assistant turned off');
+    });
+
+    document.getElementById('chat-hashtag-bar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter-tag]');
+      if (!btn) return;
+      state.activeHashtag = btn.dataset.filterTag;
+      renderHashtagBar();
+      renderChatMessages();
+    });
+
+    document.getElementById('chat-hashtag-select')?.addEventListener('change', (e) => {
+      const tag = e.target.value;
+      const input = document.getElementById('chat-input');
+      if (tag && input) {
+        input.value = (input.value.trim() ? input.value.trim() + ' ' : '') + tag + ' ';
+        input.focus();
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-chat-photo')?.addEventListener('click', () => {
+      document.getElementById('chat-photo-input')?.click();
+    });
+
+    document.getElementById('chat-photo-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast('Only JPG, PNG, or WebP photos are allowed.');
+        return;
+      }
+      try {
+        showToast('Compressing photo…');
+        const compressed = await compressImageFile(file, 900, 0.74);
+        state.pendingChatPhoto = compressed;
+        const prevImg = document.getElementById('chat-photo-preview-img');
+        if (prevImg) prevImg.src = compressed.dataUrl;
+        document.getElementById('chat-photo-preview')?.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('btn-clear-chat-photo')?.addEventListener('click', () => {
+      state.pendingChatPhoto = null;
+      document.getElementById('chat-photo-preview')?.classList.add('hidden');
+    });
+
+    document.getElementById('chat-channels')?.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-channel]');
+      if (!tab) return;
+      state.activeChannel = tab.dataset.channel;
+      safeSave(STORAGE_KEYS.CHANNEL, state.activeChannel);
+      clearUnreadForChannel(state.activeChannel);
+      renderChatMessages();
+      scrollChatToBottom();
+      syncLatestBubble();
+    });
+
+    document.getElementById('btn-switch-general')?.addEventListener('click', () => {
+      state.activeChannel = 'general';
+      safeSave(STORAGE_KEYS.CHANNEL, 'general');
+      clearUnreadForChannel('general');
+      renderChatMessages();
+      scrollChatToBottom();
+    });
+
+    document.getElementById('chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const val = input.value;
+      input.value = '';
+      sendUserChatMessage(val);
+    });
+
+    document.getElementById('btn-cancel-reply')?.addEventListener('click', () => {
+      state.replyTo = null;
+      document.getElementById('chat-reply-bar')?.classList.add('hidden');
+    });
+
+    document.getElementById('chat-messages')?.addEventListener('click', (e) => {
+      const botAction = e.target.closest('[data-bot-action]');
+      if (botAction) {
+        const act = botAction.dataset.botAction;
+        const target = botAction.dataset.botTarget;
+        if (act === 'locate') locateOnMap(target, 'venue');
+        else if (act === 'citymap') locateOnMap(target, 'city');
+        else if (act === 'gmaps') locateOnMap('', 'gmaps');
+        else if (act === 'nav') navigateTo(target);
+        return;
+      }
+
+      const togglePicker = e.target.closest('[data-toggle-picker]');
+      if (togglePicker) {
+        const id = togglePicker.dataset.togglePicker;
+        const pop = document.getElementById(`react-popover-${id}`);
+        document.querySelectorAll('.react-popover').forEach((p) => { if (p !== pop) p.classList.add('hidden'); });
+        pop?.classList.toggle('hidden');
+        return;
+      }
+
+      const reactBtn = e.target.closest('[data-react-msg]');
+      if (reactBtn) {
+        const msgId = reactBtn.dataset.reactMsg;
+        const rKey = reactBtn.dataset.reactKey;
+        const list = state.messages[state.activeChannel] || [];
+        const msg = list.find((m) => m.id === msgId);
+        if (!msg) return;
+        if (!msg.reactions) msg.reactions = {};
+        const storeKey = `${msgId}:${rKey}`;
+        const delta = state.userReactions[storeKey] ? -1 : 1;
+        if (delta < 0) {
+          delete state.userReactions[storeKey];
+          msg.reactions[rKey] = Math.max(0, (msg.reactions[rKey] || 1) - 1);
+        } else {
+          state.userReactions[storeKey] = true;
+          msg.reactions[rKey] = (msg.reactions[rKey] || 0) + 1;
+        }
+        safeSave(STORAGE_KEYS.REACTIONS, state.userReactions);
+        persistAndBroadcastMessages();
+        postToGas({ action: 'reactChat', id: msgId, emoji: rKey, delta });
+        renderChatMessages();
+        return;
+      }
+
+      const replyBtn = e.target.closest('[data-reply-msg]');
+      if (replyBtn) {
+        if (!isLoggedInUser()) {
+          showToast('Sign in or register an account to reply in chat.');
+          if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('register');
+          else openModal('modal-auth');
+          return;
+        }
+        const msgId = replyBtn.dataset.replyMsg;
+        const msg = (state.messages[state.activeChannel] || []).find((m) => m.id === msgId);
+        if (!msg) return;
+        state.replyTo = { author: msg.author, snippet: (msg.text || 'Photo').slice(0, 60) };
+        const bar = document.getElementById('chat-reply-bar');
+        const txt = document.getElementById('chat-reply-text');
+        if (txt) txt.textContent = `Replying to ${msg.author}`;
+        bar?.classList.remove('hidden');
+        document.getElementById('chat-input')?.focus();
+      }
+    });
+
+    document.getElementById('modal-detail-body')?.addEventListener('click', (e) => {
+      const locBtn = e.target.closest('[data-modal-locate]');
+      if (locBtn) { closeModal('modal-detail'); locateOnMap(locBtn.dataset.modalLocate, 'venue'); return; }
+      const discBtn = e.target.closest('[data-modal-discuss]');
+      if (discBtn) {
+        closeModal('modal-detail');
+        state.activeChannel = 'exhibits';
+        renderChatChannels();
+        renderChatMessages();
+        openChatPanel();
+        const input = document.getElementById('chat-input');
+        if (input) input.value = `Question about "${discBtn.dataset.modalDiscuss}": `;
+      }
+    });
+
+    // Profile modal triggers (role-key gate for 'Other' handled in features.js)
+    document.getElementById('btn-profile')?.addEventListener('click', openProfileModal);
+    document.getElementById('btn-chat-edit-profile')?.addEventListener('click', openProfileModal);
+
+    document.getElementById('profile-color-picker')?.addEventListener('click', (e) => {
+      const sw = e.target.closest('[data-swatch]');
+      if (!sw) return;
+      state.profile.color = sw.dataset.swatch;
+      document.querySelectorAll('.color-swatch').forEach((s) => s.classList.toggle('active', s === sw));
+    });
+
+    document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+      try { Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+      state.messages = clone(DATA.SEED_MESSAGES);
+      state.savedEvents = ['sched-02', 'sched-05'];
+      state.userReactions = {};
+      state.notifRead = false;
+      state.settings = clone(DATA.DEFAULT_SETTINGS);
+      state.schedule = clone(DATA.SCHEDULE);
+      state.exhibits = clone(DATA.EXHIBITS);
+      state.unitLogos = clone(DATA.UNIT_LOGOS);
+      state.faqs = clone(DATA.FAQS);
+      state.merchItems = clone(DATA.MERCH_ITEMS);
+      state.gallery = clone(DATA.GALLERY);
+      applyMasterSwitchAndBranding();
+      renderAllViews();
+      closeModal('modal-profile');
+      showToast('Demo data restored to defaults.');
+    });
+
+    // Search & Notifications
+    const searchInput = document.getElementById('global-search');
+    searchInput?.addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      const val = e.target.value;
+      searchTimer = setTimeout(() => runGlobalSearch(val), 120);
+    });
+    document.getElementById('btn-clear-search')?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      runGlobalSearch('');
+    });
+    document.getElementById('search-results')?.addEventListener('click', (e) => {
+      const hit = e.target.closest('[data-hit-type]');
+      if (!hit) return;
+      document.getElementById('search-results')?.classList.add('hidden');
+      const type = hit.dataset.hitType;
+      const id = hit.dataset.hitId;
+      if (type === 'exhibit') openExhibitModal(id);
+      else if (type === 'schedule') locateOnMap(id, 'venue');
+      else if (type === 'spot') {
+        locateOnMap('', 'gmaps');
+        if (window.RSTFFeatures?.focusSpotById) window.RSTFFeatures.focusSpotById(id);
+      } else if (type === 'merch') navigateTo('merch');
+    });
+
+    document.getElementById('btn-notifications')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = document.getElementById('notifications-popover');
+      pop?.classList.toggle('hidden');
+      if (pop && !pop.classList.contains('hidden')) {
+        state.notifRead = true;
+        safeSave(STORAGE_KEYS.NOTIF_READ, true);
+        renderNotifications();
+      }
+    });
+
+    document.getElementById('btn-mark-notif-read')?.addEventListener('click', () => {
+      state.notifRead = true;
+      safeSave(STORAGE_KEYS.NOTIF_READ, true);
+      renderNotifications();
+      document.getElementById('notifications-popover')?.classList.add('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrapper')) document.getElementById('search-results')?.classList.add('hidden');
+      if (!e.target.closest('.notif-anchor')) document.getElementById('notifications-popover')?.classList.add('hidden');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault(); searchInput?.focus();
+      } else if (e.key === 'Escape') {
+        document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
+        document.getElementById('search-results')?.classList.add('hidden');
+        document.getElementById('notifications-popover')?.classList.add('hidden');
+        closeMobileDrawer();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      updateFloatingBubbleVisibility();
+      if (!isMobileViewport()) document.getElementById('chat-panel')?.classList.remove('mobile-open');
+      if (!isTabletOverlayViewport()) {
+        document.getElementById('chat-panel')?.classList.remove('tablet-open');
+        document.getElementById('backdrop')?.classList.add('hidden');
+      }
+    });
+  }
+
+  function activateInfoTab(tabName) {
+    state.infoTab = tabName;
+    document.querySelectorAll('[data-info-tab]').forEach((b) => b.classList.toggle('active', b.dataset.infoTab === tabName));
+    document.querySelectorAll('.info-panel').forEach((p) => p.classList.toggle('active', p.id === `info-panel-${tabName}`));
+  }
+
+  function initPwaInstall() {
+    if ('serviceWorker' in navigator && !window.__RSTF_IS_STANDALONE__ &&
+        (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const banner = document.getElementById('install-app-banner');
+    const sidebarBtn = document.getElementById('btn-install-app');
+    const modalTriggerBtn = document.getElementById('btn-modal-trigger-install');
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const dismissed = Boolean(safeLoad('rstf2026_install_dismissed', false));
+
+    if (isStandalone) {
+      banner?.classList.add('hidden');
+      if (sidebarBtn) sidebarBtn.textContent = '✓ App Installed on Device';
+      return;
+    }
+
+    if (isMobileViewport() && !dismissed && !window.__RSTF_IS_STANDALONE__) {
+      banner?.classList.remove('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!dismissed) banner?.classList.remove('hidden');
+      modalTriggerBtn?.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      banner?.classList.add('hidden');
+      modalTriggerBtn?.classList.add('hidden');
+      if (sidebarBtn) sidebarBtn.textContent = '✓ App Installed on Device';
+      showToast('2026 RSTF Companion App installed on your home screen!');
+    });
+
+    async function handleInstallAction() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try {
+          const choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            banner?.classList.add('hidden');
+          }
+        } catch (_) {}
+        deferredPrompt = null;
+        closeModal('modal-install-guide');
+      } else {
+        openModal('modal-install-guide');
+      }
+    }
+
+    sidebarBtn?.addEventListener('click', () => { closeMobileDrawer(); handleInstallAction(); });
+    document.getElementById('btn-install-banner-go')?.addEventListener('click', handleInstallAction);
+    modalTriggerBtn?.addEventListener('click', handleInstallAction);
+    document.getElementById('btn-install-banner-close')?.addEventListener('click', () => {
+      banner?.classList.add('hidden');
+      safeSave('rstf2026_install_dismissed', true);
+    });
+  }
+
+  function init() {
+    hydrateState();
+    initBroadcastSync();
+    syncProfileUI();
+    applyMasterSwitchAndBranding();
+    renderAllViews();
+    updateUnreadBadges();
+    bindEvents();
+    updateFloatingBubbleVisibility();
+    initPwaInstall();
+    startCloudPolling();
+
+    readyCallbacks.forEach((fn) => { try { fn(); } catch (_) {} });
+
+    const hashView = window.location.hash.replace('#', '');
+    if (['home', 'events', 'info', 'maps', 'merch'].includes(hashView)) {
+      navigateTo(hashView, { skipHash: true });
+    }
+  }
+
+  window.RSTFApp = {
+    STORAGE_KEYS,
+    navigateTo,
+    locateOnMap,
+    openChatPanel,
+    openModal,
+    closeModal,
+    showToast,
+    postToGas,
+    refreshCloud: () => fetchGasBootstrap(false),
+    getState: () => state,
+    getData: () => DATA,
+    clone,
+    escapeHtml,
+    safeLoad,
+    safeSave,
+    formatNowTime,
+    compressImageFile,
+    appendChatMessage,
+    syncProfileUI,
+    renderAllViews,
+    renderNotifications,
+    applyRemoteOrLocalPayload,
+    resolveSafeAssetUrl,
+    getAvatarMarkup,
+    getActiveMapDataset,
+    getFallbackLogo: () => FALLBACK_LOGO,
+    getFallbackBanner: () => FALLBACK_BANNER,
+    onReady: (fn) => {
+      if (document.readyState === 'complete') fn();
+      else readyCallbacks.push(fn);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
