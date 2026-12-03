@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v295 and ?v=2.9.5 asset URLs for desktop Hero Banner alignment.
  * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v294 and ?v=2.9.4 asset URLs for unobstructed Hero Banner corner layout and search bar chat button removal.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Bumped Service Worker cache key to rstf2026-shell-v293 and ?v=2.9.3 asset URLs after removing chat Account link, locking profile identity fields (photo-only update), and removing redundant exhibit category input.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v292 and ?v=2.9.2 asset URLs for Instant Registration Without Email OTP.
  * v2.9.1 | December 3, 2026, 03:28 PM | [Fix] Switched .js and .css from cache-first to network-first so deployed updates never mix new HTML with stale cached JS/CSS, added ?v=2.9.1 precache URLs, included Myna_Chat.webp, and bumped CACHE_NAME to rstf2026-shell-v291.
- * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v290 for mm/dd/yyyy hh:mm am/pm chat timestamps, mascot stickers, optimistic retry delivery, @Myna AI trigger, and hashtag removal.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v294';
+const CACHE_NAME = 'rstf2026-shell-v295';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.9.4',
-  './data.js?v=2.9.4',
-  './app.js?v=2.9.4',
-  './features.js?v=2.9.4',
+  './styles.css?v=2.9.5',
+  './data.js?v=2.9.5',
+  './app.js?v=2.9.5',
+  './features.js?v=2.9.5',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Aligned desktop .hero-bottom-bar to keep all CTA buttons in a single bottom-right row beside Myna and the subtitle centered in its own bottom row underneath, matching mobile layout.
  * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero overlay to corner/bottom grid (.hero-top-row, .hero-bottom-bar, .hero-myna-slot) with light edge scrim so banner art is visible, compacted chips & CTA buttons, and removed search-bar chat button styles.
  * v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Added flex-shrink: 0 to .chat-sticker-tray, styled #chat-mention-popover (@Myna mention popup) + .chat-mention-tag pills, and added .bot-myna-avatar + .typing-myna-avatar face framing.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed hashtag styles and added message delivery status icons (sending spinner, sent tick, failed retry), mascot sticker tray, and compact chat sticker sizing.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Upgraded .route-planner-row to a clean CSS Grid (side-by-side Swap + Clear Route on mobile, inline on tablet/desktop), added .btn-loading/.btn-spinner styles, and styled #my-exhibits-section + approval status pills.
- * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Gave .gmaps-iframe explicit display/height dimensions (460px desktop, 340px mobile) so embedded Google Maps never collapses to 0px height.
  * ============================================================================
  */
 
@@ -939,8 +939,10 @@ a {
 
 .hero-bottom-bar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "myna sub ctas";
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "myna ctas"
+    "sub sub";
   align-items: end;
   gap: 8px 14px;
   margin-top: auto;
@@ -962,12 +964,12 @@ a {
   justify-self: center;
   align-self: end;
   text-align: center;
-  font-size: 0.74rem;
-  line-height: 1.35;
+  font-size: 0.76rem;
+  line-height: 1.3;
   color: #f1f5f9;
   text-shadow: 0 1px 6px rgba(4, 7, 25, 0.92);
-  max-width: 46ch;
-  margin: 0 auto 2px;
+  max-width: none;
+  margin: 0 auto;
 }
 
 .hero-cta-row {
@@ -975,11 +977,12 @@ a {
   justify-self: end;
   align-self: end;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
   margin-top: 0;
-  max-width: 390px;
+  max-width: none;
 }
 
 .hero-cta-row .btn-primary,
@@ -989,6 +992,7 @@ a {
   font-size: 0.72rem;
   border-radius: 9px;
   gap: 5px;
+  white-space: nowrap;
 }
 
 .hero-cta-row svg {
@@ -1037,6 +1041,12 @@ a {
     line-height: 1.3;
     max-width: 100%;
     margin: 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-cta-row {
+    flex-wrap: wrap;
   }
 }
 
