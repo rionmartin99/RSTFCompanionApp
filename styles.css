@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Gave .gmaps-iframe explicit display/height dimensions (460px desktop, 340px mobile) so embedded Google Maps never collapses to 0px height.
+ * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed unused .letter-atom and .atom-svg styles after removing the atom SVG from the RSTF header wordmarks.
  * v2.7.0 | December 3, 2026, 01:20 PM | [Fix] Removed unused .cloud-sync-pill status indicator styles from the Main App header.
  * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Styled #info-seals-grid as equally spaced, box-free partner logos with shape-hugging 8-direction white silhouette outline supporting transparent PNGs of any shape.
  * v2.6.2 | December 3, 2026, 12:36 PM | [Fix] Fixed .info-hero Myna sticker + title alignment on mobile (left-aligning text beside Myna inside .title-with-myna) and replaced sideways scrolling on .info-subnav with wrapped desktop layout / 2-column mobile grid so every tab is visible without scrolling.
- * v2.6.1 | December 3, 2026, 12:27 PM | [Fix] Positioned Myna stickers prior to page/feature titles via .title-with-myna and removed speech bubble CSS rules.
- * v2.6.0 | December 3, 2026, 12:15 PM | [New Feature / Fix] Fixed Fallback Avatar Color swatch overflow in Profile modal, added interactive Myna die-cut sticker overlay + sparkle + 3-click peel-away animations, added swipe-back indicator pill and offline cache button styles.
  * ============================================================================
  */
 
@@ -243,22 +243,6 @@ a {
 .letter-s { color: #38bdf8; }
 .letter-t { color: #fb923c; }
 .letter-f { color: #22c55e; }
-
-.letter-atom {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin: 0 1px;
-  color: #fde047;
-}
-
-.atom-svg {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65));
-}
 
 .brand-sub {
   font-size: 0.56rem;
@@ -2626,11 +2610,19 @@ a {
 .gmaps-controls-card { display: flex; flex-direction: column; gap: 10px; }
 .gmaps-gps-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .gmaps-iframe {
+  display: block;
   width: 100%;
+  height: 460px;
   min-height: 380px;
   border: 0;
   border-radius: 14px;
   background: #0a102b;
+}
+@media (max-width: 767px) {
+  .gmaps-iframe {
+    height: 340px;
+    min-height: 320px;
+  }
 }
 .gmaps-spots-list {
   display: flex;

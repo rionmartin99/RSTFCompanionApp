@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Fixed RSTFApp.onReady() initialization race condition (appInitialized flag) that prevented features.js from registering Google Maps/Auth/Merch hooks, added on-demand Google Maps iframe activation in renderMapWorkspace(), ensured locateOnMap() re-renders immediately, and bumped cache bucket to rstf2026-shell-v275.
+ * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both sidebar and mobile header wordmarks and bumped fallback cache bucket to rstf2026-shell-v274 matching sw.js.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v272 matching sw.js after wiring the live GAS Web App URL in data.js.
  * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Updated exhibit cards, modals, search hits, and bot samples to show official Category Codes, enforced live GAS backend requirement on sendUserChatMessage(), renamed #btn-reset-demo to #btn-clear-cache, and bumped cache key to rstf2026-shell-v271.
  * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed sync status UI, renamed Official Merch to Merch, switched default fallbacks to WebP, and added friendly non-technical AI errors with automatic cooldown hiding until rate limits reset.
- * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Restricted exhibit submission UI buttons and /submit search shortcut to signed-in Coach and Student Participant accounts via canSubmitExhibit().
- * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Rendered Official Fair Information Hub partner logos as equally spaced, box-free, label-free silhouettes with a crisp white outline supporting transparent PNGs of any shape.
  * ============================================================================
  */
 (function () {
@@ -113,6 +113,7 @@
   let lastDataFingerprint = '';
   let lastSyncTime = '';
   let lastAutoCheckTs = '';
+  let appInitialized = false;
   const readyCallbacks = [];
 
   // ============================================================================
@@ -733,7 +734,7 @@
       }
       if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
         try {
-          const cache = await caches.open('rstf2026-shell-v272');
+          const cache = await caches.open('rstf2026-shell-v275');
           await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
         } catch (_) {}
       }
@@ -1567,6 +1568,10 @@
     if (gmapsWs) gmapsWs.classList.toggle('hidden', !isGmaps);
 
     if (isGmaps) {
+      const gIframe = document.getElementById('gmaps-iframe');
+      if (gIframe && (!gIframe.getAttribute('src') || gIframe.getAttribute('src') === 'about:blank')) {
+        gIframe.src = gIframe.dataset.defaultSrc || 'https://www.google.com/maps?q=7.0083,125.0894&z=16&output=embed';
+      }
       if (window.RSTFFeatures?.renderGoogleMapsSpots) window.RSTFFeatures.renderGoogleMapsSpots();
       return;
     }
@@ -1665,6 +1670,7 @@
     state.mapPanX = 0;
     state.mapPanY = 0;
     navigateTo('maps');
+    renderMapWorkspace();
     if (dataset && venueId) showToast(`Mapped route to ${dataset.nodes.find((n) => n.id === venueId)?.shortName || 'venue'}`);
   }
 
@@ -3120,7 +3126,11 @@
     startCloudPolling();
     hydrateFromIndexedDb();
 
-    readyCallbacks.forEach((fn) => { try { fn(); } catch (_) {} });
+    appInitialized = true;
+    while (readyCallbacks.length) {
+      const fn = readyCallbacks.shift();
+      try { fn(); } catch (_) {}
+    }
 
     const hashView = window.location.hash.replace('#', '');
     if (['home', 'events', 'info', 'maps', 'merch'].includes(hashView)) {
@@ -3162,8 +3172,11 @@
     getFallbackLogo: () => FALLBACK_LOGO,
     getFallbackBanner: () => FALLBACK_BANNER,
     onReady: (fn) => {
-      if (document.readyState === 'complete') fn();
-      else readyCallbacks.push(fn);
+      if (appInitialized) {
+        try { fn(); } catch (_) {}
+      } else {
+        readyCallbacks.push(fn);
+      }
     }
   };
 

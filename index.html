@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live workspace with on-demand iframe loading (data-default-src), geolocation/fullscreen permissions, and direct #btn-open-gmaps-external fallback link.
+  v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both the sidebar and mobile header brand wordmarks.
   v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Replaced Booth Number in Exhibit Submission with official Category Codes (LS-I through SIE-T) + Full Category Name and Participation Type, and renamed #btn-reset-demo to #btn-clear-cache for production deployment mode.
   v2.7.0 | December 3, 2026, 01:20 PM | [Fix / New Feature] Renamed Official Merch to Merch, removed sync status badge, added Resend Verification Code button, switched brand/mascot assets to optimized WebP with lazy decoding, made fonts non-blocking, and lazy-loaded jsQR.
   v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Restricted Main App Exhibit Submission buttons and modal header to signed-in Coaches and Student Participants only (buttons hidden by default).
-  v2.6.1 | December 3, 2026, 12:27 PM | [Fix] Moved Myna mascot stickers prior to each page/feature title and removed all click text bubbles.
-  v2.6.0 | December 3, 2026, 12:15 PM | [New Feature] Placed interactive Myna mascot die-cut stickers across dedicated non-overlapping slots, added Save App for Offline button + cache status indicator, and added #swipe-back-pill gesture indicator.
   ============================================================================
 -->
 <html lang="en">
@@ -44,14 +44,7 @@
               <span class="year-line"></span>
             </div>
             <div class="brand-letters" aria-hidden="true">
-              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-atom">
-                <svg viewBox="0 0 24 24" class="atom-svg">
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <circle cx="12" cy="12" r="2.8" fill="#fbbf24"/>
-                </svg>
-              </span><span class="letter-t">T</span><span class="letter-f">F</span>
+              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-t">T</span><span class="letter-f">F</span>
             </div>
             <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
           </div>
@@ -140,14 +133,7 @@
               <span class="year-line"></span>
             </div>
             <div class="brand-letters">
-              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-atom">
-                <svg viewBox="0 0 24 24" class="atom-svg">
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                  <circle cx="12" cy="12" r="2.8" fill="#fbbf24"/>
-                </svg>
-              </span><span class="letter-t">T</span><span class="letter-f">F</span>
+              <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-t">T</span><span class="letter-f">F</span>
             </div>
           </div>
         </a>
@@ -550,6 +536,7 @@
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
                   Locate Me Live (GPS)
                 </button>
+                <a id="btn-open-gmaps-external" href="https://www.google.com/maps/search/?api=1&amp;query=7.0083,125.0894" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm">Open in Google Maps ↗</a>
                 <span id="gps-status-pill" class="chip chip-glass">GPS Off · Centered on Kidapawan City</span>
               </div>
               <div id="gmaps-cat-pills" class="filter-group">
@@ -567,7 +554,7 @@
 
             <div class="maps-workspace">
               <div class="glass-card map-canvas-card">
-                <iframe id="gmaps-iframe" class="gmaps-iframe" title="Kidapawan City Google Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Kidapawan+City+Gymnasium+Cotabato&output=embed"></iframe>
+                <iframe id="gmaps-iframe" class="gmaps-iframe" title="Kidapawan City Google Map" data-default-src="https://www.google.com/maps?q=7.0083,125.0894+(Kidapawan+City+Gymnasium)&amp;z=16&amp;output=embed" allow="geolocation" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
               </div>
               <aside class="glass-card map-details-card">
                 <h3 class="directory-heading" style="margin-bottom:4px">Kidapawan Essential Spots</h3>

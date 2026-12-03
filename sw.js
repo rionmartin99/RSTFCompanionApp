@@ -1,14 +1,14 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v275 for the RSTFApp.onReady initialization fix and Google Maps Live iframe & GPS updates.
+ * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v274 after removing the atom SVG from the RSTF header wordmarks.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v272 so all browsers fetch data.js with the live Google Apps Script Web App URL.
  * v2.7.1 | December 3, 2026, 01:32 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v271 for Category Code exhibit submission and strict production deployment mode.
  * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Split lightweight CORE_PRECACHE_URLS vs FULL_OFFLINE_URLS with WebP assets, bumped cache key to rstf2026-shell-v270, and added stale-while-revalidate for static assets/images.
- * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v264 for role-restricted exhibit submission (Coach & Student Participant only).
- * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Bumped Service Worker cache key to rstf2026-shell-v263 for box-free white-outlined Info Hub partner logos.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v272';
+const CACHE_NAME = 'rstf2026-shell-v275';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',

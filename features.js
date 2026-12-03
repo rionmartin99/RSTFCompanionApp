@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live spot centering, external fallback link (#btn-open-gmaps-external), GPS locate URLs, and initial renderGoogleMapsSpots() call inside initFeatures().
  * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Replaced Booth Number exhibit submission with official Category Codes (LS-I through SIE-T) + Full Category & Participation Type sync, and removed remaining demo/local-only fallbacks across Role Keys, Check-In, Exhibits, and Merch checkout.
  * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed demo verification code fallback in favor of real email verification + Resend Code, added friendly non-technical AI errors with automatic rate-limit cooldown, lazy-loaded jsQR on QR scan only, and updated Merch copy + WebP fallback.
  * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Enforced Coach / Student Participant role check on openExhibitSubmitModal(), #btn-generate-abstract-ai, and #submit-exhibit-form submission.
  * v2.4.1 | December 3, 2026, 11:25 AM | [New Feature] Added password reveal/hide toggles across Sign In, Registration, and Forgot Password forms plus Confirm Password live match hint & submit validation.
- * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Updated updateAutoScheduleTracker() to render an "Official Program Schedule Coming Soon / AWAITING POST" state when schedule is empty and refined Merch empty-state copy.
  * ============================================================================
  */
 (function () {
@@ -784,8 +784,12 @@
           </div>`;
       }).join('');
 
+      const extBtn = document.getElementById('btn-open-gmaps-external');
       if (iframe && state.gpsPos && !iframe.dataset.centeredSpot) {
         iframe.src = `https://www.google.com/maps?q=${state.gpsPos.lat},${state.gpsPos.lng}&z=16&output=embed`;
+        if (extBtn) extBtn.href = `https://www.google.com/maps/search/?api=1&query=${state.gpsPos.lat},${state.gpsPos.lng}`;
+      } else if (iframe && (!iframe.getAttribute('src') || iframe.getAttribute('src') === 'about:blank')) {
+        iframe.src = iframe.dataset.defaultSrc || 'https://www.google.com/maps?q=7.0083,125.0894+(Kidapawan+City+Gymnasium)&z=16&output=embed';
       }
     }
 
@@ -808,7 +812,13 @@
       const iframe = document.getElementById('gmaps-iframe');
       if (!s || !iframe) return;
       iframe.dataset.centeredSpot = s.id;
-      iframe.src = `https://www.google.com/maps?q=${s.lat},${s.lng}&ll=${s.lat},${s.lng}&z=17&output=embed`;
+      iframe.src = `https://www.google.com/maps?q=${s.lat},${s.lng}+(${encodeURIComponent(s.name)})&z=17&output=embed`;
+      const extBtn = document.getElementById('btn-open-gmaps-external');
+      if (extBtn) extBtn.href = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+      if (!state.gpsPos) {
+        const pill = document.getElementById('gps-status-pill');
+        if (pill) pill.textContent = `Centered on ${s.name}`;
+      }
       app.showToast(`Centered Google Map on ${s.name}`);
     }
 
@@ -828,6 +838,8 @@
             delete iframe.dataset.centeredSpot;
             iframe.src = `https://www.google.com/maps?q=${state.gpsPos.lat},${state.gpsPos.lng}&z=16&output=embed`;
           }
+          const extBtn = document.getElementById('btn-open-gmaps-external');
+          if (extBtn) extBtn.href = `https://www.google.com/maps/search/?api=1&query=${state.gpsPos.lat},${state.gpsPos.lng}`;
           renderGoogleMapsSpots();
           app.showToast('Live GPS location updated!');
         },
@@ -1099,6 +1111,7 @@
 
     updateAutoScheduleTracker();
     setInterval(updateAutoScheduleTracker, 30000);
+    renderGoogleMapsSpots();
     renderMerchView();
   }
 
