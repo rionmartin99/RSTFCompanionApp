@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed Account link from chat header, locked profile details (photo upload only + removed Fallback Avatar Color), removed redundant Full Category & Participation Type field from Exhibit submission, and bumped ?v=2.9.3 asset strings.
   v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed #auth-verify-form, updated register button & copy, and bumped ?v=2.9.2 cache-busting query strings).
   v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Removed the chat AI toggle button, added the interactive @Myna mention popout (#chat-mention-popover), set Myna's face in #chat-typing, and added ?v=2.9.1 asset cache-busting strings.
   v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed Public Chat hashtags, replaced AI toggle with Ask @Myna shortcut, and added Myna mascot sticker picker button & tray in the chat composer.
   v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Featured Exhibits & Merch placeholder subtitles, fixed Maps From/To & Swap/Clear grid alignment, added My Submitted Exhibits approval status & owner edit flow, and added loading button spinners.
-  v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live workspace with on-demand iframe loading (data-default-src), geolocation/fullscreen permissions, and direct #btn-open-gmaps-external fallback link.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.2" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.3" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -621,7 +621,6 @@
         <div class="chat-me-info">
           <span id="chat-identity-label">Sign in required to chat</span>
         </div>
-        <button type="button" id="btn-chat-edit-profile" class="text-link">Account</button>
       </div>
 
       <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
@@ -748,63 +747,18 @@
       <div id="profile-details-card" class="profile-details-card"></div>
 
       <form id="profile-form" class="profile-form">
-        <div class="form-field">
-          <label for="profile-name-input">Display Name</label>
-          <input id="profile-name-input" type="text" maxlength="40" required placeholder="e.g., Juan Dela Cruz" />
-        </div>
-        <div class="form-row-two">
-          <div class="form-field">
-            <label for="profile-role-input">Badge</label>
-            <select id="profile-role-input">
-              <option value="Guest">Guest</option>
-              <option value="Student Participant">Student Participant</option>
-              <option value="Coach">Coach</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          <div class="form-field hidden" id="profile-other-key-wrap">
-            <label for="profile-other-key">Admin Access Key (Required for Other)</label>
-            <div style="display:flex;gap:8px">
-              <input id="profile-other-key" type="text" maxlength="24" placeholder="Enter admin-issued key" style="flex:1;min-width:0" />
-              <button type="button" id="btn-verify-profile-role-key" class="btn-ghost-sm">Confirm Key</button>
-            </div>
-            <p id="profile-other-key-status" class="field-hint"></p>
-          </div>
-          <div class="form-field hidden" id="profile-other-role-wrap">
-            <label for="profile-other-role-input">Specify Position</label>
-            <select id="profile-other-role-input">
-              <option value="Regional Facilitator">Regional Facilitator</option>
-              <option value="Teacher Staff">Teacher Staff</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row-two">
-          <div class="form-field">
-            <label for="profile-division-input">Schools Division</label>
-            <select id="profile-division-input"></select>
-          </div>
-          <div class="form-field">
-            <label for="profile-school-input">School / Office</label>
-            <input id="profile-school-input" type="text" maxlength="60" placeholder="e.g., Kidapawan City NHS" />
-          </div>
-        </div>
-        <div class="form-row-two">
-          <div class="form-field">
-            <label for="profile-avatar-upload">Profile Photo (optional — defaults to grayscale logo)</label>
-            <input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" />
-          </div>
-          <div class="form-field">
-            <label>Fallback Avatar Color</label>
-            <div id="profile-color-picker" class="color-swatches"></div>
-          </div>
+        <div class="form-field" id="profile-photo-field">
+          <label for="profile-avatar-upload">Update Profile Photo (JPG, PNG, or WebP)</label>
+          <input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" />
+          <p class="field-hint">Display Name, Badge, Division, and School/Office are locked after registration.</p>
         </div>
         <div class="profile-stats-box">
           <span>Saved Schedule Items: <strong id="profile-saved-stat">0</strong></span>
           <button type="button" id="btn-clear-cache" class="text-link danger">Clear Local Cache</button>
         </div>
         <div class="modal-footer-btns">
-          <button type="button" class="btn-ghost" data-close-modal="modal-profile">Cancel</button>
-          <button type="submit" class="btn-primary">Save Profile</button>
+          <button type="button" class="btn-ghost" data-close-modal="modal-profile">Close</button>
+          <button type="submit" id="btn-save-profile-photo" class="btn-primary">Update Photo</button>
         </div>
       </form>
     </div>
@@ -1008,28 +962,22 @@
           <div class="form-field">
             <label for="exhibit-booth-input">Category Code</label>
             <select id="exhibit-booth-input" required>
-              <option value="LS-I">LS-I — Life Science – Individual</option>
-              <option value="LS-T">LS-T — Life Science – Team</option>
-              <option value="PS-I">PS-I — Physical Science – Individual</option>
-              <option value="PS-T">PS-T — Physical Science – Team</option>
-              <option value="RIM-I">RIM-I — Robotics and Intelligent Machines – Individual</option>
-              <option value="RIM-T">RIM-T — Robotics and Intelligent Machines – Team</option>
-              <option value="MCS-I">MCS-I — Mathematics and Computational Science – Individual</option>
-              <option value="MCS-T">MCS-T — Mathematics and Computational Science – Team</option>
-              <option value="SIE-I">SIE-I — Science Innovation Expo – Individual</option>
-              <option value="SIE-T">SIE-T — Science Innovation Expo – Team</option>
+              <option value="LS-I">LS-I — Life Science – Individual (1 researcher)</option>
+              <option value="LS-T">LS-T — Life Science – Team (2–3 researchers)</option>
+              <option value="PS-I">PS-I — Physical Science – Individual (1 researcher)</option>
+              <option value="PS-T">PS-T — Physical Science – Team (2–3 researchers)</option>
+              <option value="RIM-I">RIM-I — Robotics and Intelligent Machines – Individual (1 researcher)</option>
+              <option value="RIM-T">RIM-T — Robotics and Intelligent Machines – Team (2–3 researchers)</option>
+              <option value="MCS-I">MCS-I — Mathematics and Computational Science – Individual (1 researcher)</option>
+              <option value="MCS-T">MCS-T — Mathematics and Computational Science – Team (2–3 researchers)</option>
+              <option value="SIE-I">SIE-I — Science Innovation Expo – Individual (1 researcher)</option>
+              <option value="SIE-T">SIE-T — Science Innovation Expo – Team (2–3 researchers)</option>
             </select>
           </div>
         </div>
-        <div class="form-row-two">
-          <div class="form-field">
-            <label for="exhibit-cat-input">Full Category &amp; Participation Type</label>
-            <input id="exhibit-cat-input" type="text" readonly value="Life Science – Individual (1 student researcher)" />
-          </div>
-          <div class="form-field">
-            <label for="exhibit-poster-input">Poster Photo (auto-compressed)</label>
-            <input id="exhibit-poster-input" type="file" accept="image/jpeg,image/png,image/webp" required />
-          </div>
+        <div class="form-field">
+          <label for="exhibit-poster-input">Poster Photo (auto-compressed)</label>
+          <input id="exhibit-poster-input" type="file" accept="image/jpeg,image/png,image/webp" required />
         </div>
         <div class="form-field">
           <label for="exhibit-pdf-input">Optional PDF Abstract (for backup &amp; AI overview)</label>
@@ -1131,8 +1079,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.2"></script>
-  <script src="./app.js?v=2.9.2"></script>
-  <script src="./features.js?v=2.9.2"></script>
+  <script src="./data.js?v=2.9.3"></script>
+  <script src="./app.js?v=2.9.3"></script>
+  <script src="./features.js?v=2.9.3"></script>
 </body>
 </html>

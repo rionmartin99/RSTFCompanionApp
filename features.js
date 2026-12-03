@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Locked #profile-form updates to profile photo only (removed name/badge/division/school/key edits) and removed redundant syncExhibitCategoryPreview / #exhibit-cat-input logic.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed pendingVerifyEmail, #auth-verify-form, #btn-resend-verify-code, and immediately signs in new accounts via applySignedInUser).
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Merch empty placeholder sentence, added app.withButtonLoading() spinners + toast feedback on all Main App submit/action buttons, and added My Submitted Exhibits approval status + owner-only edit flow.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live spot centering, external fallback link (#btn-open-gmaps-external), GPS locate URLs, and initial renderGoogleMapsSpots() call inside initFeatures().
  * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Replaced Booth Number exhibit submission with official Category Codes (LS-I through SIE-T) + Full Category & Participation Type sync, and removed remaining demo/local-only fallbacks across Role Keys, Check-In, Exhibits, and Merch checkout.
- * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed demo verification code fallback in favor of real email verification + Resend Code, added friendly non-technical AI errors with automatic rate-limit cooldown, lazy-loaded jsQR on QR scan only, and updated Merch copy + WebP fallback.
  * ============================================================================
  */
 (function () {
@@ -23,7 +23,6 @@
     let qrStream = null;
     let qrRaf = null;
     let verifiedRegKey = { key: '', allowedRole: '' };
-    let verifiedProfileKey = { key: '', allowedRole: '' };
     let myExhibits = [];
     let cart = app.safeLoad(KEYS.CART, []);
     if (!Array.isArray(cart)) cart = [];
@@ -355,114 +354,50 @@
       });
     });
 
-    // Profile badge role key gate + Update Profile Form
-    document.getElementById('profile-role-input')?.addEventListener('change', (e) => {
-      const isOther = e.target.value === 'Other';
-      const alreadyAuthOther = state.profile.verified && state.profile.badge === 'Other' && Boolean(state.profile.otherRole);
-      verifiedProfileKey = { key: '', allowedRole: '' };
-      document.getElementById('profile-other-key-wrap')?.classList.toggle('hidden', !isOther || alreadyAuthOther);
-      document.getElementById('profile-other-role-wrap')?.classList.toggle('hidden', !isOther || !alreadyAuthOther);
-      setKeyStatus(document.getElementById('profile-other-key-status'), '', false);
-    });
-
-    document.getElementById('profile-other-key')?.addEventListener('input', () => {
-      verifiedProfileKey = { key: '', allowedRole: '' };
-      if (!(state.profile.verified && state.profile.badge === 'Other' && state.profile.otherRole)) {
-        document.getElementById('profile-other-role-wrap')?.classList.add('hidden');
-      }
-      setKeyStatus(document.getElementById('profile-other-key-status'), '', false);
-    });
-
-    document.getElementById('btn-verify-profile-role-key')?.addEventListener('click', async () => {
-      const btn = document.getElementById('btn-verify-profile-role-key');
-      const code = document.getElementById('profile-other-key')?.value.trim();
-      const statusEl = document.getElementById('profile-other-key-status');
-      const res = await app.withButtonLoading(btn, 'Checking…', () => verifyRoleKeyLocalOrCloud(code, false, ''));
-      if (!res || !res.ok) {
-        verifiedProfileKey = { key: '', allowedRole: '' };
-        document.getElementById('profile-other-role-wrap')?.classList.add('hidden');
-        setKeyStatus(statusEl, (res && res.error) || 'Invalid access key.', false);
-        app.showToast((res && res.error) || 'Invalid access key.');
-        return;
-      }
-      verifiedProfileKey = { key: String(code || '').trim().toUpperCase(), allowedRole: res.allowedRole || 'Any' };
-      applyAllowedRoleOptions(document.getElementById('profile-other-role-input'), verifiedProfileKey.allowedRole);
-      document.getElementById('profile-other-role-wrap')?.classList.remove('hidden');
-      setKeyStatus(statusEl, `Key confirmed (${verifiedProfileKey.allowedRole}). Select position below.`, true);
-      app.showToast('Access key confirmed!');
-    });
-
-    // Update Profile Form (includes profile photo upload)
+    // Update Profile Form (profile photo upload only; identity fields are locked)
     document.getElementById('profile-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const submitBtn = e.target.querySelector('button[type="submit"]');
-      const nameVal = document.getElementById('profile-name-input')?.value.trim();
-      const badgeVal = document.getElementById('profile-role-input')?.value || 'Guest';
-      const otherVal = badgeVal === 'Other' ? document.getElementById('profile-other-role-input')?.value : '';
-      const alreadyAuthOther = state.profile.verified && state.profile.badge === 'Other' && state.profile.otherRole === otherVal && Boolean(otherVal);
-      if (badgeVal === 'Other' && !alreadyAuthOther && !verifiedProfileKey.key) {
-        app.showToast('Please confirm your admin access key first to switch to Regional Facilitator or Teacher Staff.');
-        document.getElementById('profile-other-key')?.focus();
+      if (!state.profile.verified || !state.profile.email) {
+        app.showToast('Please sign in or register an account first.');
         return;
       }
-      const roleKey = (badgeVal === 'Other' && !alreadyAuthOther) ? verifiedProfileKey.key : '';
-      const divVal = document.getElementById('profile-division-input')?.value || 'Kidapawan City';
-      const schoolVal = document.getElementById('profile-school-input')?.value.trim() || '';
       const avatarFile = document.getElementById('profile-avatar-upload')?.files?.[0];
-
-      if (badgeVal === 'Other' && !alreadyAuthOther && !state.apiUrl) {
-        const localCheck = await verifyRoleKeyLocalOrCloud(roleKey, true, otherVal);
-        if (!localCheck || !localCheck.ok) {
-          app.showToast((localCheck && localCheck.error) || 'Access key invalid or already used.');
-          return;
-        }
+      if (!avatarFile) {
+        app.showToast('Please select a new profile photo first.');
+        return;
       }
+      const submitBtn = document.getElementById('btn-save-profile-photo') || e.target.querySelector('button[type="submit"]');
+      await app.withButtonLoading(submitBtn, 'Uploading…', async () => {
+        const comp = await app.compressImageFile(avatarFile, 380, 0.78);
+        const avatarBase64 = comp.dataUrl;
+        const avatarMime = comp.mimeType;
 
-      await app.withButtonLoading(submitBtn, 'Saving…', async () => {
-        let avatarBase64 = '';
-        let avatarMime = '';
-        if (avatarFile) {
-          const comp = await app.compressImageFile(avatarFile, 380, 0.78);
-          avatarBase64 = comp.dataUrl;
-          avatarMime = comp.mimeType;
-          state.profile.avatarUrl = avatarBase64;
-        }
-
-        if (nameVal) state.profile.name = nameVal;
-        state.profile.badge = badgeVal;
-        state.profile.otherRole = otherVal;
-        state.profile.role = badgeVal === 'Other' && otherVal ? otherVal : badgeVal;
-        state.profile.division = divVal;
-        state.profile.school = schoolVal;
-
-        if (state.apiUrl && state.profile.email) {
+        if (state.apiUrl) {
           const res = await app.postToGas({
             action: 'updateUserProfile',
             email: state.profile.email,
-            name: state.profile.name,
-            badge: state.profile.badge,
-            otherRole: state.profile.otherRole,
-            roleKey,
-            division: state.profile.division,
-            school: state.profile.school,
-            avatarBase64, avatarMime
+            avatarBase64,
+            avatarMime
           });
           if (!res || !res.ok) {
-            app.showToast((res && res.error) || 'Could not update profile.');
+            app.showToast((res && res.error) || 'Could not update profile photo.');
             return;
           }
           if (res.user) {
             state.profile = Object.assign({}, state.profile, res.user);
+          } else {
+            state.profile.avatarUrl = avatarBase64;
           }
+        } else {
+          state.profile.avatarUrl = avatarBase64;
         }
-        verifiedProfileKey = { key: '', allowedRole: '' };
 
         app.safeSave(KEYS.PROFILE, state.profile);
         if (state.profile.verified) app.safeSave(KEYS.USER_SESSION, state.profile);
         app.syncProfileUI();
         app.renderAllViews();
         app.closeModal('modal-profile');
-        app.showToast('Profile updated!');
+        app.showToast('Profile photo updated!');
       });
     });
 
@@ -595,19 +530,6 @@
     // ==========================================================================
     // 3. FEATURED EXHIBIT POSTER + APPROVAL WORKFLOW + OWNER-ONLY EDIT + AI SUMMARY
     // ==========================================================================
-    function syncExhibitCategoryPreview() {
-      const codeSel = document.getElementById('exhibit-booth-input');
-      const catPreview = document.getElementById('exhibit-cat-input');
-      if (!codeSel || !catPreview) return;
-      const list = DATA.EXHIBIT_CATEGORY_CODES || [];
-      const found = list.find((c) => c.code === codeSel.value) || list[0];
-      if (found) {
-        catPreview.value = `${found.fullName} (${found.participation})`;
-      }
-    }
-
-    document.getElementById('exhibit-booth-input')?.addEventListener('change', syncExhibitCategoryPreview);
-
     async function fetchMyExhibits() {
       if (!state.apiUrl || !app.canSubmitExhibit()) {
         myExhibits = [];
@@ -709,7 +631,6 @@
         if (modalHeading) modalHeading.textContent = 'Submit Study Poster & Abstract';
         if (submitBtn) submitBtn.textContent = 'Submit for Approval';
       }
-      syncExhibitCategoryPreview();
       app.openModal('modal-submit-exhibit');
     }
 
@@ -773,7 +694,7 @@
       const title = document.getElementById('exhibit-title-input').value.trim();
       const code = document.getElementById('exhibit-booth-input').value.trim();
       const catEntry = (DATA.EXHIBIT_CATEGORY_CODES || []).find((c) => c.code === code);
-      const category = catEntry ? catEntry.fullName : document.getElementById('exhibit-cat-input').value.trim();
+      const category = catEntry ? catEntry.fullName : code;
       const booth = code;
       const summary = document.getElementById('exhibit-summary-input').value.trim();
       const posterFile = document.getElementById('exhibit-poster-input').files?.[0];
@@ -812,7 +733,6 @@
         e.target.reset();
         const editInput = document.getElementById('exhibit-edit-id');
         if (editInput) editInput.value = '';
-        syncExhibitCategoryPreview();
         app.showToast(isEdit
           ? 'Exhibit updated! It will appear publicly once re-approved by the Admin.'
           : 'Exhibit submitted! It will appear in the Main App once approved by the Admin.');

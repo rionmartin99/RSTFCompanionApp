@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed chat Account trigger (#btn-chat-edit-profile), locked Profile modal to read-only details + photo upload only, removed Fallback Avatar Color (AVATAR_SWATCHES), and bumped shell cache to rstf2026-shell-v293.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped fallback cache bucket to rstf2026-shell-v292 matching sw.js for Instant Registration Without Email OTP.
  * v2.9.1 | December 3, 2026, 03:28 PM | [Fix / New Feature] Removed AI chat toggle, added interactive @Myna mention popout with strict @Myna AI trigger, set Myna mascot face as AI chat avatar, hardened sticker tray rendering, and triggered sw.js update check + rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Formatted chat timestamps as mm/dd/yyyy hh:mm am/pm, removed hashtags, added optimistic chat delivery with spinner/tick/X + 3 retries + click-to-retry, added Myna mascot stickers, changed AI trigger to @Myna with persisted public chat replies, and bumped shell cache to rstf2026-shell-v290.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Added and exported withButtonLoading() spinner helper, wrapped chat send & offline caching in loading state + toast feedback, and bumped cache key to rstf2026-shell-v280.
- * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Fixed RSTFApp.onReady() initialization race condition (appInitialized flag) that prevented features.js from registering Google Maps/Auth/Merch hooks, added on-demand Google Maps iframe activation in renderMapWorkspace(), ensured locateOnMap() re-renders immediately, and bumped cache bucket to rstf2026-shell-v275.
  * ============================================================================
  */
 (function () {
@@ -36,7 +36,6 @@
     AI_COOLDOWN: 'rstf2026_ai_cooldown_until'
   };
 
-  const AVATAR_SWATCHES = ['#5b63f6', '#f59e0b', '#14b8a6', '#a855f7', '#38bdf8', '#ec4899', '#10b981'];
   const CHAT_CAP = 20;
 
   window.RSTF_CHAT_TRANSPORT = window.RSTF_CHAT_TRANSPORT || null;
@@ -773,7 +772,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v292');
+            const cache = await caches.open('rstf2026-shell-v293');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1815,35 +1814,19 @@
   }
 
   function openProfileModal() {
-    const nameInput = document.getElementById('profile-name-input');
-    const roleInput = document.getElementById('profile-role-input');
-    const otherKeyWrap = document.getElementById('profile-other-key-wrap');
-    const otherWrap = document.getElementById('profile-other-role-wrap');
-    const otherInput = document.getElementById('profile-other-role-input');
-    const divInput = document.getElementById('profile-division-input');
-    const schoolInput = document.getElementById('profile-school-input');
-    const swatchWrap = document.getElementById('profile-color-picker');
     const statEl = document.getElementById('profile-saved-stat');
     const detailsCard = document.getElementById('profile-details-card');
     const signOutBtn = document.getElementById('btn-signout-user');
     const authBtn = document.getElementById('btn-open-auth-modal');
+    const photoField = document.getElementById('profile-photo-field');
+    const photoInput = document.getElementById('profile-avatar-upload');
+    const savePhotoBtn = document.getElementById('btn-save-profile-photo');
+    const loggedIn = isLoggedInUser();
 
-    if (divInput) {
-      divInput.innerHTML = state.unitLogos
-        .filter((u) => u.unitType !== 'official' || u.name === 'DepEd Kidapawan City')
-        .map((d) => `<option value="${escapeHtml(d.name.replace('DepEd ', ''))}">${escapeHtml(d.name.replace('DepEd ', ''))}</option>`)
-        .join('');
-      divInput.value = state.profile.division;
-    }
-
-    if (nameInput) nameInput.value = state.profile.name;
-    if (roleInput) roleInput.value = state.profile.badge || 'Guest';
-    const isOther = (state.profile.badge || 'Guest') === 'Other';
-    if (otherKeyWrap) otherKeyWrap.classList.toggle('hidden', !isOther || Boolean(state.profile.verified && state.profile.otherRole));
-    if (otherWrap) otherWrap.classList.toggle('hidden', !isOther || !(state.profile.verified && state.profile.otherRole));
-    if (otherInput && state.profile.otherRole) otherInput.value = state.profile.otherRole;
-    if (schoolInput) schoolInput.value = state.profile.school || '';
     if (statEl) statEl.textContent = String(state.savedEvents.length);
+    if (photoInput) photoInput.value = '';
+    if (photoField) photoField.classList.toggle('hidden', !loggedIn);
+    if (savePhotoBtn) savePhotoBtn.classList.toggle('hidden', !loggedIn);
 
     if (detailsCard) {
       const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
@@ -1853,22 +1836,17 @@
           <div>
             <strong>${escapeHtml(state.profile.name)}</strong> · <span style="color:#fde68a">${escapeHtml(badgeText)}</span><br/>
             <span>Division: ${escapeHtml(state.profile.division)} ${state.profile.school ? `· School: ${escapeHtml(state.profile.school)}` : ''}</span><br/>
-            <span>Status: ${state.profile.verified ? '✅ Email Verified (' + escapeHtml(state.profile.email) + ')' : 'Guest Pass (Default grayscale logo shown until photo upload)'}</span>
+            <span>Status: ${loggedIn ? '✅ Signed In (' + escapeHtml(state.profile.email) + ')' : 'Guest Pass (Sign in or register to set up your profile)'}</span>
           </div>
         </div>
       `;
     }
 
     if (signOutBtn && authBtn) {
-      signOutBtn.classList.toggle('hidden', !state.profile.verified);
-      authBtn.textContent = state.profile.verified ? 'Switch Account' : 'Sign In / Register Account';
+      signOutBtn.classList.toggle('hidden', !loggedIn);
+      authBtn.textContent = loggedIn ? 'Switch Account' : 'Sign In / Register Account';
     }
 
-    if (swatchWrap) {
-      swatchWrap.innerHTML = AVATAR_SWATCHES.map((col) => `
-        <button type="button" class="color-swatch ${state.profile.color === col ? 'active' : ''}" data-swatch="${col}" style="background:${col}" aria-label="Select color ${col}"></button>
-      `).join('');
-    }
     openModal('modal-profile');
   }
 
@@ -3029,16 +3007,8 @@
       }
     });
 
-    // Profile modal triggers (role-key gate for 'Other' handled in features.js)
+    // Profile modal trigger (opened only from main header avatar)
     document.getElementById('btn-profile')?.addEventListener('click', openProfileModal);
-    document.getElementById('btn-chat-edit-profile')?.addEventListener('click', openProfileModal);
-
-    document.getElementById('profile-color-picker')?.addEventListener('click', (e) => {
-      const sw = e.target.closest('[data-swatch]');
-      if (!sw) return;
-      state.profile.color = sw.dataset.swatch;
-      document.querySelectorAll('.color-swatch').forEach((s) => s.classList.toggle('active', s === sw));
-    });
 
     document.getElementById('btn-clear-cache')?.addEventListener('click', () => {
       try { Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
