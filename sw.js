@@ -1,14 +1,14 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v290 for mm/dd/yyyy hh:mm am/pm chat timestamps, mascot stickers, optimistic retry delivery, @Myna AI trigger, and hashtag removal.
+ * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v280 for Exhibit Approval & Owner Edit workflow, Maps route-planner grid, and loading spinners.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v275 for the RSTFApp.onReady initialization fix and Google Maps Live iframe & GPS updates.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v274 after removing the atom SVG from the RSTF header wordmarks.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v272 so all browsers fetch data.js with the live Google Apps Script Web App URL.
- * v2.7.1 | December 3, 2026, 01:32 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v271 for Category Code exhibit submission and strict production deployment mode.
- * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Split lightweight CORE_PRECACHE_URLS vs FULL_OFFLINE_URLS with WebP assets, bumped cache key to rstf2026-shell-v270, and added stale-while-revalidate for static assets/images.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v275';
+const CACHE_NAME = 'rstf2026-shell-v290';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Formatted chat timestamps as mm/dd/yyyy hh:mm am/pm, removed hashtags, added optimistic chat delivery with spinner/tick/X + 3 retries + click-to-retry, added Myna mascot stickers, changed AI trigger to @Myna with persisted public chat replies, and bumped shell cache to rstf2026-shell-v290.
+ * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Added and exported withButtonLoading() spinner helper, wrapped chat send & offline caching in loading state + toast feedback, and bumped cache key to rstf2026-shell-v280.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Fixed RSTFApp.onReady() initialization race condition (appInitialized flag) that prevented features.js from registering Google Maps/Auth/Merch hooks, added on-demand Google Maps iframe activation in renderMapWorkspace(), ensured locateOnMap() re-renders immediately, and bumped cache bucket to rstf2026-shell-v275.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both sidebar and mobile header wordmarks and bumped fallback cache bucket to rstf2026-shell-v274 matching sw.js.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v272 matching sw.js after wiring the live GAS Web App URL in data.js.
- * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Updated exhibit cards, modals, search hits, and bot samples to show official Category Codes, enforced live GAS backend requirement on sendUserChatMessage(), renamed #btn-reset-demo to #btn-clear-cache, and bumped cache key to rstf2026-shell-v271.
- * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed sync status UI, renamed Official Merch to Merch, switched default fallbacks to WebP, and added friendly non-technical AI errors with automatic cooldown hiding until rate limits reset.
  * ============================================================================
  */
 (function () {
@@ -56,11 +56,9 @@
     mapPanX: 0,
     mapPanY: 0,
     activeChannel: 'general',
-    activeHashtag: 'all',
     unreadByChannel: { general: 0, help: 0, exhibits: 0, announcements: 0 },
     replyTo: null,
     pendingChatPhoto: null,
-    userAiEnabled: false,
     announcementDismissed: false,
     lastAnnouncementText: '',
     customMaps: null,
@@ -236,13 +234,43 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  function formatNowTime() {
-    const d = new Date();
+  function formatNowTime(dateObj) {
+    const d = dateObj instanceof Date && !isNaN(dateObj.getTime()) ? dateObj : new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const yyyy = d.getFullYear();
     let h = d.getHours();
     const m = String(d.getMinutes()).padStart(2, '0');
-    const ampm = h >= 12 ? 'PM' : 'AM';
+    const ampm = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
-    return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+    return `${mm}/${dd}/${yyyy} ${String(h).padStart(2, '0')}:${m} ${ampm}`;
+  }
+
+  function formatChatTimestamp(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return formatNowTime(new Date());
+    if (/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}\s+(am|pm)$/i.test(s)) {
+      return s.toLowerCase();
+    }
+    if (/^(1899|1900)-/i.test(s)) {
+      const parsedLegacy = new Date(s);
+      if (!isNaN(parsedLegacy.getTime())) {
+        const today = new Date();
+        today.setHours(parsedLegacy.getHours(), parsedLegacy.getMinutes(), 0, 0);
+        return formatNowTime(today);
+      }
+    }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      const parsedIso = new Date(s);
+      if (!isNaN(parsedIso.getTime())) return formatNowTime(parsedIso);
+    }
+    if (/^\d{1,2}:\d{2}\s*(AM|PM)?$/i.test(s)) {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${mm}/${dd}/${now.getFullYear()} ${s.toLowerCase()}`;
+    }
+    return s;
   }
 
   function safeLoad(key, fallback) {
@@ -413,7 +441,6 @@
     const target = (Number(untilMs) > Date.now()) ? Number(untilMs) : (Date.now() + 15 * 60 * 1000);
     state.settings.aiCooldownUntil = target;
     safeSave(STORAGE_KEYS.AI_COOLDOWN, target);
-    state.userAiEnabled = false;
     syncAiAvailabilityUI();
     scheduleAiAutoRestore(target);
   }
@@ -427,16 +454,12 @@
     }
     if (limited) {
       scheduleAiAutoRestore(until);
-      state.userAiEnabled = false;
     }
     const hideAi = !adminAllowed || limited;
     const toggleBtn = document.getElementById('toggle-user-ai');
     if (toggleBtn) {
       toggleBtn.classList.toggle('hidden', hideAi);
-      if (hideAi) {
-        toggleBtn.classList.remove('on');
-        toggleBtn.textContent = 'AI Helper: OFF';
-      }
+      toggleBtn.textContent = '✨ Ask @Myna';
     }
     const abstractBtn = document.getElementById('btn-generate-abstract-ai');
     if (abstractBtn) {
@@ -600,7 +623,7 @@
         state.notifRead = false;
         safeSave(STORAGE_KEYS.NOTIF_READ, false);
       }
-      state.messages = enforceAllChannelsCap(payload.chat);
+      state.messages = enforceAllChannelsCap(mergePendingChatOverlay(payload.chat));
       safeSave(STORAGE_KEYS.MESSAGES, state.messages);
     }
 
@@ -714,38 +737,54 @@
     });
   }
 
+  async function withButtonLoading(btnOrEl, loadingLabel, asyncFn) {
+    const btn = typeof btnOrEl === 'string' ? document.getElementById(btnOrEl) : btnOrEl;
+    if (!btn) return await asyncFn();
+    const origHtml = btn.innerHTML;
+    const origDisabled = btn.disabled;
+    btn.disabled = true;
+    btn.classList.add('btn-loading');
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${escapeHtml(loadingLabel || 'Updating…')}</span>`;
+    try {
+      return await asyncFn();
+    } finally {
+      btn.innerHTML = origHtml;
+      btn.disabled = origDisabled;
+      btn.classList.remove('btn-loading');
+    }
+  }
+
   async function cacheAppForOffline() {
     const statusEl = document.getElementById('offline-cache-status');
     const btn = document.getElementById('btn-cache-offline');
-    if (btn) btn.textContent = '⏳ Caching App…';
-    try {
-      if (state.apiUrl && navigator.onLine) {
-        await fetchGasBootstrap(false);
-      }
-      const stamp = formatNowTime();
-      await saveSnapshotToIdb(stamp);
-
-      if ('serviceWorker' in navigator && !window.__RSTF_IS_STANDALONE__) {
-        const reg = await navigator.serviceWorker.ready.catch(() => null);
-        const worker = (reg && reg.active) || navigator.serviceWorker.controller;
-        if (worker) {
-          worker.postMessage({ type: 'CACHE_ALL' });
+    await withButtonLoading(btn, 'Caching App…', async () => {
+      try {
+        if (state.apiUrl && navigator.onLine) {
+          await fetchGasBootstrap(false);
         }
-      }
-      if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
-        try {
-          const cache = await caches.open('rstf2026-shell-v275');
-          await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
-        } catch (_) {}
-      }
+        const stamp = formatNowTime();
+        await saveSnapshotToIdb(stamp);
 
-      if (statusEl) statusEl.textContent = `Cached offline · ${stamp}`;
-      showToast('App & event data cached for offline use!');
-    } catch (_) {
-      showToast('Saved local snapshot in IndexedDB for offline access.');
-    } finally {
-      if (btn) btn.textContent = '💾 Save App for Offline';
-    }
+        if ('serviceWorker' in navigator && !window.__RSTF_IS_STANDALONE__) {
+          const reg = await navigator.serviceWorker.ready.catch(() => null);
+          const worker = (reg && reg.active) || navigator.serviceWorker.controller;
+          if (worker) {
+            worker.postMessage({ type: 'CACHE_ALL' });
+          }
+        }
+        if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
+          try {
+            const cache = await caches.open('rstf2026-shell-v290');
+            await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
+          } catch (_) {}
+        }
+
+        if (statusEl) statusEl.textContent = `Cached offline · ${stamp}`;
+        showToast('App & event data cached for offline use!');
+      } catch (_) {
+        showToast('Saved local snapshot in IndexedDB for offline access.');
+      }
+    });
   }
 
   // ============================================================================
@@ -1283,7 +1322,6 @@
     renderInfoView();
     renderMapWorkspace();
     renderChatChannels();
-    renderHashtagBar();
     renderChatMessages();
     syncLatestBubble();
     renderNotifications();
@@ -1837,8 +1875,46 @@
   }
 
   // ============================================================================
-  // PUBLIC CHAT (20-MESSAGE CAP, HASHTAGS, PHOTO COMPRESSION, FB REACTIONS, AI)
+  // PUBLIC CHAT (20-MESSAGE CAP, MASCOT STICKERS, OPTIMISTIC SEND + RETRY, @MYNA)
   // ============================================================================
+  const chatDeliveryOverlay = {};
+  const CHAT_STICKER_RE = /^\s*\[sticker:([A-Za-z0-9_-]+)\]\s*$/;
+
+  function parseStickerMessage(text) {
+    const m = CHAT_STICKER_RE.exec(String(text || ''));
+    if (!m) return null;
+    const stickers = DATA.MASCOT_STICKERS || [];
+    return stickers.find((s) => s.id === m[1]) || null;
+  }
+
+  function mergePendingChatOverlay(serverChat) {
+    const cloned = clone(serverChat || { general: [], help: [], exhibits: [], announcements: [] });
+    const pendingEntries = Object.keys(chatDeliveryOverlay)
+      .map((id) => chatDeliveryOverlay[id])
+      .filter((entry) => entry && (entry.state === 'sending' || entry.state === 'failed' || entry.state === 'sent'));
+
+    pendingEntries.forEach((entry) => {
+      const ch = entry.channelId || 'general';
+      if (!Array.isArray(cloned[ch])) cloned[ch] = [];
+      const exists = cloned[ch].some((m) => m.id === entry.msg.id);
+      if (!exists && (entry.state === 'sending' || entry.state === 'failed')) {
+        cloned[ch].push(clone(entry.msg));
+      }
+    });
+    return cloned;
+  }
+
+  function renderStickerTray() {
+    const tray = document.getElementById('chat-sticker-tray');
+    if (!tray) return;
+    const stickers = DATA.MASCOT_STICKERS || [];
+    tray.innerHTML = stickers.map((st) => `
+      <button type="button" class="sticker-pick-btn" data-send-sticker="${escapeHtml(st.id)}" title="Send ${escapeHtml(st.label)} sticker">
+        <img src="${escapeHtml(st.src)}" alt="${escapeHtml(st.label)}" class="sticker-pick-img" loading="lazy" />
+        <span class="sticker-pick-label">${escapeHtml(st.label)}</span>
+      </button>
+    `).join('');
+  }
   function enforceAllChannelsCap(chatMap) {
     // Keep up to 20 total messages across the database (matching Google Sheets 20-row limit)
     const all = [];
@@ -1954,19 +2030,6 @@
     }
   }
 
-  function renderHashtagBar() {
-    const bar = document.getElementById('chat-hashtag-bar');
-    const sel = document.getElementById('chat-hashtag-select');
-    const tags = DATA.CHAT_HASHTAGS || [];
-    if (bar) {
-      bar.innerHTML = `<button type="button" class="prompt-chip ${state.activeHashtag === 'all' ? 'active' : ''}" data-filter-tag="all" style="${state.activeHashtag === 'all' ? 'background:var(--accent-indigo);color:#fff' : ''}">All Tags</button>` +
-        tags.map((t) => `<button type="button" class="prompt-chip" data-filter-tag="${escapeHtml(t)}" style="${state.activeHashtag === t ? 'background:var(--accent-indigo);color:#fff' : ''}">${escapeHtml(t)}</button>`).join('');
-    }
-    if (sel) {
-      sel.innerHTML = '<option value="">#Tag</option>' + tags.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-    }
-  }
-
   function normalizeReactionKey(k) {
     const map = { '👍': 'like', '❤️': 'love', '😮': 'wow', '😂': 'haha', '👏': 'clap', '🎉': 'clap', '😢': 'sad' };
     return map[k] || k;
@@ -1980,23 +2043,17 @@
   function renderChatMessages() {
     const container = document.getElementById('chat-messages');
     if (!container) return;
-    let msgs = state.messages[state.activeChannel] || [];
-
-    if (state.activeHashtag && state.activeHashtag !== 'all') {
-      const tagLower = state.activeHashtag.toLowerCase();
-      msgs = msgs.filter((m) => {
-        const list = Array.isArray(m.hashtags) ? m.hashtags : [];
-        return list.some((t) => t.toLowerCase() === tagLower) || String(m.text || '').toLowerCase().includes(tagLower);
-      });
-    }
+    const msgs = state.messages[state.activeChannel] || [];
 
     if (!msgs.length) {
-      container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem">No messages${state.activeHashtag !== 'all' ? ` tagged ${escapeHtml(state.activeHashtag)}` : ''} in this channel yet.</div>`;
+      container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem">No messages in this channel yet.</div>`;
       return;
     }
 
     container.innerHTML = msgs.map((m) => {
       const isSelf = !m.isBot && m.author === state.profile.name;
+      const overlay = chatDeliveryOverlay[m.id];
+      const sendState = overlay ? overlay.state : '';
 
       // Aggregate normalized reactions
       const agg = {};
@@ -2024,29 +2081,45 @@
         ? `<div class="msg-reply-quote">Replying to <strong>${escapeHtml(m.replyTo.author)}</strong>: ${escapeHtml(m.replyTo.snippet)}</div>`
         : '';
 
-      const tagsList = Array.isArray(m.hashtags) ? m.hashtags : [];
-      const tagsHtml = tagsList.length
-        ? `<div class="msg-hashtags">${tagsList.map((t) => `<span class="msg-hashtag-pill">${escapeHtml(t)}</span>`).join('')}</div>`
+      const sticker = parseStickerMessage(m.text);
+      const bodyContentHtml = sticker
+        ? `<img src="${escapeHtml(sticker.src)}" alt="${escapeHtml(sticker.label)}" class="msg-sticker-img" loading="lazy" />`
+        : (m.text ? `<div>${escapeHtml(m.text)}</div>` : '');
+
+      let statusHtml = '';
+      if (sendState === 'sending') {
+        statusHtml = `<span class="msg-send-status sending" title="Sending…"><span class="msg-mini-spinner" aria-hidden="true"></span></span>`;
+      } else if (sendState === 'sent') {
+        statusHtml = `<span class="msg-send-status sent" title="Sent">✓</span>`;
+      } else if (sendState === 'failed') {
+        statusHtml = `<button type="button" class="msg-send-status failed" data-retry-msg="${escapeHtml(m.id)}" title="Not sent — tap to retry" aria-label="Retry sending message">✕</button>`;
+      }
+
+      const retryHintHtml = sendState === 'failed'
+        ? `<button type="button" class="msg-retry-hint" data-retry-msg="${escapeHtml(m.id)}">Not sent · Tap message to retry</button>`
         : '';
 
       const metaDetails = [m.badge || m.role, m.division, m.school].filter(Boolean).join(' · ');
 
       return `
-        <article class="chat-msg ${isSelf ? 'self' : ''}">
+        <article class="chat-msg ${isSelf ? 'self' : ''} ${sendState === 'failed' ? 'send-failed' : ''}">
           ${getAvatarMarkup(m.avatarUrl, m.author, 'msg-avatar-img', m.isBot, m.avatarColor)}
           <div class="msg-body">
             <div class="msg-meta">
               <span class="msg-author">${escapeHtml(m.author)}</span>
               <span class="msg-role-tag ${m.isBot ? 'bot' : ''}">${escapeHtml(metaDetails)}</span>
-              <span>${escapeHtml(m.timestamp)}</span>
+              <span>${escapeHtml(formatChatTimestamp(m.timestamp))}</span>
             </div>
-            <div class="msg-bubble">
-              ${replyHtml}
-              <div>${escapeHtml(m.text)}</div>
-              ${m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" alt="Shared photo" class="msg-photo-img" loading="lazy" />` : ''}
-              ${tagsHtml}
-              ${actionsHtml}
+            <div class="msg-bubble-row">
+              <div class="msg-bubble ${sticker ? 'sticker-bubble' : ''}" ${sendState === 'failed' ? `data-retry-msg="${escapeHtml(m.id)}" title="Tap to retry sending"` : ''}>
+                ${replyHtml}
+                ${bodyContentHtml}
+                ${m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" alt="Shared photo" class="msg-photo-img" loading="lazy" />` : ''}
+                ${actionsHtml}
+              </div>
+              ${statusHtml}
             </div>
+            ${retryHintHtml}
             <div class="msg-toolbar">
               ${reactionsHtml}
               <div class="react-picker-wrap">
@@ -2167,7 +2240,146 @@
     syncLatestBubble();
   }
 
-  async function sendUserChatMessage(rawText) {
+  async function triggerMynaAiReply(channelId, rawText, userMsg) {
+    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    if (!botAllowed) {
+      showToast('Myna AI is currently paused by Admin.');
+      syncAiAvailabilityUI();
+      return;
+    }
+    if (isAiRateLimited()) {
+      syncAiAvailabilityUI();
+      showToast(friendlyAiError('', true));
+      return;
+    }
+
+    const cleanQuery = String(rawText || '').replace(/@myna\b/gi, '').trim() || 'Hi Myna!';
+    const typing = document.getElementById('chat-typing');
+    typing?.classList.remove('hidden');
+    scrollChatToBottom();
+
+    const aiRes = await postToGas({
+      action: 'chatWithAI',
+      query: cleanQuery,
+      channel: channelId,
+      replyAuthor: userMsg ? userMsg.author : '',
+      replySnippet: String(rawText || '').slice(0, 70)
+    });
+    typing?.classList.add('hidden');
+
+    if (aiRes && (aiRes.rateLimited || isAiRateLimitText(aiRes.error))) {
+      setAiRateLimitCooldown(aiRes.aiCooldownUntil);
+      showToast(friendlyAiError(aiRes.error, true));
+      return;
+    }
+
+    if (aiRes && aiRes.ok) {
+      if (aiRes.chat) {
+        state.messages = enforceAllChannelsCap(mergePendingChatOverlay(aiRes.chat));
+        persistAndBroadcastMessages();
+        renderChatChannels();
+        renderChatMessages();
+        scrollChatToBottom();
+      } else if (aiRes.message) {
+        appendChatMessage(channelId, aiRes.message);
+      } else if (aiRes.reply) {
+        appendChatMessage(channelId, {
+          id: `bot-${Date.now()}`,
+          author: 'Myna AI',
+          role: 'RSTF AI Buddy',
+          badge: 'AI Buddy',
+          division: 'Kidapawan City',
+          avatarColor: '#14b8a6',
+          isBot: true,
+          timestamp: formatNowTime(),
+          text: aiRes.reply,
+          reactions: {}
+        });
+      }
+      return;
+    }
+
+    const fallback = generateBotReply(cleanQuery);
+    if (fallback.actions && fallback.actions.length) {
+      appendChatMessage(channelId, {
+        id: `bot-${Date.now()}`,
+        author: 'Myna AI',
+        role: 'RSTF AI Buddy',
+        badge: 'AI Buddy',
+        division: 'Kidapawan City',
+        avatarColor: '#14b8a6',
+        isBot: true,
+        timestamp: formatNowTime(),
+        text: fallback.text,
+        actions: fallback.actions,
+        reactions: {}
+      });
+    } else {
+      showToast(friendlyAiError(aiRes && aiRes.error, false));
+    }
+  }
+
+  async function deliverChatMessageWithRetries(msgId) {
+    const entry = chatDeliveryOverlay[msgId];
+    if (!entry) return;
+
+    if (entry.clearTimer) {
+      clearTimeout(entry.clearTimer);
+      entry.clearTimer = null;
+    }
+
+    entry.state = 'sending';
+    renderChatMessages();
+    scrollChatToBottom();
+
+    const maxAttempts = 3;
+    const retryDelays = [0, 700, 1400];
+    let sentRes = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (attempt > 1) {
+        await new Promise((r) => setTimeout(r, retryDelays[attempt - 1] || 1000));
+      }
+      sentRes = await postToGas(entry.payload);
+      if (sentRes && sentRes.ok) {
+        entry.state = 'sent';
+        if (sentRes.chat) {
+          state.messages = enforceAllChannelsCap(mergePendingChatOverlay(sentRes.chat));
+        } else if (sentRes.imageUrl) {
+          entry.msg.imageUrl = sentRes.imageUrl;
+        }
+        persistAndBroadcastMessages();
+        renderChatChannels();
+        renderChatMessages();
+        scrollChatToBottom();
+
+        entry.clearTimer = setTimeout(() => {
+          if (chatDeliveryOverlay[msgId] && chatDeliveryOverlay[msgId].state === 'sent') {
+            delete chatDeliveryOverlay[msgId];
+            renderChatMessages();
+          }
+        }, 2600);
+
+        if (/(^|\s)@myna\b/i.test(entry.text)) {
+          await triggerMynaAiReply(entry.channelId, entry.text, entry.msg);
+        }
+        return;
+      }
+
+      if (sentRes && sentRes.error && /paused|signed-in|verified|broadcast-only|required|allowed/i.test(sentRes.error)) {
+        entry.state = 'failed';
+        renderChatMessages();
+        showToast(sentRes.error);
+        return;
+      }
+    }
+
+    entry.state = 'failed';
+    renderChatMessages();
+    showToast('Could not send message after 3 attempts. Tap the message to retry.');
+  }
+
+  async function sendUserChatMessage(rawText, stickerId) {
     if (!state.settings.chatEnabled) {
       showToast('Public Chat is temporarily paused by Admin.');
       return;
@@ -2180,8 +2392,8 @@
       return;
     }
 
-    const text = String(rawText || '').trim();
-    const photo = state.pendingChatPhoto;
+    const text = stickerId ? `[sticker:${stickerId}]` : String(rawText || '').trim();
+    const photo = stickerId ? null : state.pendingChatPhoto;
     if (!text && !photo) return;
 
     if (!state.apiUrl) {
@@ -2196,13 +2408,13 @@
       safeSave(STORAGE_KEYS.CHANNEL, 'general');
     }
 
-    const extractedTags = (text.match(/#[A-Za-z0-9_]+/g) || []).slice(0, 4);
     const badgeDisplay = state.profile.badge === 'Other' && state.profile.otherRole
       ? state.profile.otherRole
       : (state.profile.badge || state.profile.role || 'Guest');
 
+    const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const msg = {
-      id: `msg-${Date.now()}`,
+      id: msgId,
       author: state.profile.name,
       role: badgeDisplay,
       badge: badgeDisplay,
@@ -2214,18 +2426,13 @@
       timestamp: formatNowTime(),
       text,
       imageUrl: photo ? photo.dataUrl : '',
-      hashtags: extractedTags,
+      hashtags: [],
       replyTo: state.replyTo ? clone(state.replyTo) : undefined,
       reactions: {}
     };
 
-    state.replyTo = null;
-    state.pendingChatPhoto = null;
-    document.getElementById('chat-reply-bar')?.classList.add('hidden');
-    document.getElementById('chat-photo-preview')?.classList.add('hidden');
-
     const targetChannel = state.activeChannel;
-    const sentRes = await postToGas({
+    const payload = {
       action: 'sendChat',
       senderEmail: state.profile.email,
       channel: targetChannel,
@@ -2239,116 +2446,36 @@
       avatarUrl: msg.avatarUrl,
       timestamp: msg.timestamp,
       text: msg.text,
-      hashtags: extractedTags,
+      hashtags: [],
       replyTo: msg.replyTo,
       imageBase64: photo ? photo.dataUrl : '',
       imageMime: photo ? photo.mimeType : ''
-    });
+    };
 
-    if (!sentRes || !sentRes.ok) {
-      showToast((sentRes && sentRes.error) || 'Could not send message right now. Please try again.');
-      return;
-    }
+    state.replyTo = null;
+    if (!stickerId) state.pendingChatPhoto = null;
+    document.getElementById('chat-reply-bar')?.classList.add('hidden');
+    if (!stickerId) document.getElementById('chat-photo-preview')?.classList.add('hidden');
+    document.getElementById('chat-sticker-tray')?.classList.add('hidden');
+    document.getElementById('btn-chat-stickers')?.classList.remove('active');
 
-    if (sentRes.chat) {
-      state.messages = sentRes.chat;
-      safeSave(STORAGE_KEYS.MESSAGES, state.messages);
-      renderChatChannels();
-      renderChatMessages();
-      scrollChatToBottom();
-      syncLatestBubble();
-    } else {
-      appendChatMessage(targetChannel, msg);
-    }
+    chatDeliveryOverlay[msg.id] = {
+      channelId: targetChannel,
+      msg,
+      payload,
+      text,
+      state: 'sending',
+      clearTimer: null
+    };
 
-    // User-enabled AI Assistant with relevance token guard & auto-hide on rate limit
-    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
-    if (state.userAiEnabled && botAllowed && !isAiRateLimited() && text) {
-      if (isRestrictedAdminQuery(text)) {
-        appendChatMessage(targetChannel, {
-          id: `bot-${Date.now()}`,
-          author: 'RSTF AI Buddy',
-          role: 'Public Scope Only',
-          badge: 'AI Buddy',
-          division: 'Secretariat',
-          avatarColor: '#14b8a6',
-          isBot: true,
-          timestamp: formatNowTime(),
-          text: 'Oops, can’t spill the behind-the-scenes tea on that one! 🔒 I only have access to public 2026 RSTF SOCCSKSARGEN info—like schedules, exhibits, Kidapawan spots, merch, and QR check-in. Ask me anything about the fair and I’ll gladly help!',
-          hashtags: ['#Help'],
-          reactions: {}
-        });
-        return;
-      }
-      if (!isRelevantToRstf(text)) {
-        appendChatMessage(targetChannel, {
-          id: `bot-${Date.now()}`,
-          author: 'RSTF AI Buddy',
-          role: 'Fair Concierge',
-          badge: 'AI Buddy',
-          division: 'Secretariat',
-          avatarColor: '#14b8a6',
-          isBot: true,
-          timestamp: formatNowTime(),
-          text: 'Ooh, love the curiosity, but I’m locked in on 2026 RSTF SOCCSKSARGEN mode right now! ✨ Ask me anything about the schedule, science exhibits, Kidapawan spots, merch, or QR check-in and I’ve got you covered!',
-          hashtags: ['#Help'],
-          reactions: {}
-        });
-        return;
-      }
+    if (!Array.isArray(state.messages[targetChannel])) state.messages[targetChannel] = [];
+    state.messages[targetChannel].push(msg);
+    state.messages = enforceAllChannelsCap(state.messages);
+    renderChatChannels();
+    renderChatMessages();
+    scrollChatToBottom();
 
-      const typing = document.getElementById('chat-typing');
-      typing?.classList.remove('hidden');
-      const aiRes = await postToGas({ action: 'chatWithAI', query: text });
-      typing?.classList.add('hidden');
-
-      if (aiRes && (aiRes.rateLimited || isAiRateLimitText(aiRes.error))) {
-        setAiRateLimitCooldown(aiRes.aiCooldownUntil);
-        appendChatMessage(targetChannel, {
-          id: `bot-${Date.now()}`,
-          author: 'RSTF AI Buddy',
-          role: 'Taking a Breather',
-          badge: 'AI Buddy',
-          division: 'Secretariat',
-          avatarColor: '#14b8a6',
-          isBot: true,
-          timestamp: formatNowTime(),
-          text: friendlyAiError(aiRes.error, true),
-          hashtags: ['#Help'],
-          reactions: {}
-        });
-        return;
-      }
-
-      const fallback = generateBotReply(text);
-      let replyText = '';
-      let replyActions = [];
-      if (aiRes && aiRes.ok && aiRes.reply) {
-        replyText = aiRes.reply;
-      } else if (fallback.actions && fallback.actions.length) {
-        replyText = fallback.text;
-        replyActions = fallback.actions;
-      } else if (state.apiUrl) {
-        replyText = friendlyAiError(aiRes && aiRes.error, false);
-      } else {
-        replyText = fallback.text;
-      }
-
-      appendChatMessage(targetChannel, {
-        id: `bot-${Date.now()}`,
-        author: 'RSTF AI Buddy',
-        role: 'AI Concierge',
-        badge: 'AI Buddy',
-        division: 'Secretariat',
-        avatarColor: '#14b8a6',
-        isBot: true,
-        timestamp: formatNowTime(),
-        text: replyText,
-        actions: replyActions,
-        hashtags: ['#Help'],
-        reactions: {}
-      });
-    }
+    await deliverChatMessageWithRetries(msg.id);
   }
 
   // ============================================================================
@@ -2378,7 +2505,7 @@
     }
     list.innerHTML = combined.slice(0, 5).map((n) => `
       <div class="popover-item">
-        <strong>${escapeHtml(n.author)} · ${escapeHtml(n.timestamp)}</strong>
+        <strong>${escapeHtml(n.author)} · ${escapeHtml(formatChatTimestamp(n.timestamp))}</strong>
         <span>${escapeHtml(n.text)}</span>
       </div>
     `).join('');
@@ -2395,7 +2522,7 @@
     { cmd: '/units', title: 'Participating Units & Logos', sub: 'Official partner seals & Region XII divisions', type: 'infotab', id: 'divisions' },
     { cmd: '/emergency', title: 'Emergency & Help Desk', sub: 'Medical, Secretariat & CDRRMO contacts', type: 'infotab', id: 'emergency' },
     { cmd: '/merch', title: 'Merch', sub: 'Browse merch, cart & GCash / COD checkout', type: 'nav', id: 'merch' },
-    { cmd: '/chat', title: 'RSTF Public Chat', sub: 'Open channels, hashtags & AI Buddy', type: 'nav', id: 'chat' },
+    { cmd: '/chat', title: 'RSTF Public Chat', sub: 'Open channels, Myna stickers & @Myna AI', type: 'nav', id: 'chat' },
     { cmd: '/checkin', title: 'Venue QR Check-In', sub: 'Scan arrival QR or enter coach companions', type: 'action', id: 'checkin' },
     { cmd: '/submit', title: 'Submit My Exhibit', sub: 'Upload poster photo & optional PDF abstract', type: 'action', id: 'submit-exhibit' },
     { cmd: '/profile', title: 'My Profile & Account', sub: 'Sign in, register, or update your pass details', type: 'action', id: 'profile' }
@@ -2672,31 +2799,36 @@
         showToast(friendlyAiError('', true));
         return;
       }
-      state.userAiEnabled = !state.userAiEnabled;
-      const btn = document.getElementById('toggle-user-ai');
-      if (btn) {
-        btn.classList.toggle('on', state.userAiEnabled);
-        btn.textContent = state.userAiEnabled ? 'AI Helper: ON' : 'AI Helper: OFF';
-      }
-      showToast(state.userAiEnabled ? 'AI Assistant enabled for fair questions' : 'AI Assistant turned off');
-    });
-
-    document.getElementById('chat-hashtag-bar')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-filter-tag]');
-      if (!btn) return;
-      state.activeHashtag = btn.dataset.filterTag;
-      renderHashtagBar();
-      renderChatMessages();
-    });
-
-    document.getElementById('chat-hashtag-select')?.addEventListener('change', (e) => {
-      const tag = e.target.value;
       const input = document.getElementById('chat-input');
-      if (tag && input) {
-        input.value = (input.value.trim() ? input.value.trim() + ' ' : '') + tag + ' ';
+      if (input) {
+        if (!/(^|\s)@myna\b/i.test(input.value)) {
+          input.value = `@Myna ${input.value}`.trimStart();
+        }
         input.focus();
       }
-      e.target.value = '';
+    });
+
+    document.getElementById('btn-chat-stickers')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const tray = document.getElementById('chat-sticker-tray');
+      const btn = document.getElementById('btn-chat-stickers');
+      if (!tray) return;
+      const willOpen = tray.classList.contains('hidden');
+      tray.classList.toggle('hidden', !willOpen);
+      btn?.classList.toggle('active', willOpen);
+    });
+
+    document.getElementById('chat-sticker-tray')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-send-sticker]');
+      if (!btn) return;
+      sendUserChatMessage('', btn.dataset.sendSticker);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#chat-sticker-tray') && !e.target.closest('#btn-chat-stickers')) {
+        document.getElementById('chat-sticker-tray')?.classList.add('hidden');
+        document.getElementById('btn-chat-stickers')?.classList.remove('active');
+      }
     });
 
     document.getElementById('btn-chat-photo')?.addEventListener('click', () => {
@@ -2762,6 +2894,15 @@
     });
 
     document.getElementById('chat-messages')?.addEventListener('click', (e) => {
+      const retryEl = e.target.closest('[data-retry-msg]');
+      if (retryEl) {
+        const msgId = retryEl.dataset.retryMsg;
+        if (msgId && chatDeliveryOverlay[msgId]) {
+          deliverChatMessageWithRetries(msgId);
+        }
+        return;
+      }
+
       const botAction = e.target.closest('[data-bot-action]');
       if (botAction) {
         const act = botAction.dataset.botAction;
@@ -2817,7 +2958,8 @@
         const msgId = replyBtn.dataset.replyMsg;
         const msg = (state.messages[state.activeChannel] || []).find((m) => m.id === msgId);
         if (!msg) return;
-        state.replyTo = { author: msg.author, snippet: (msg.text || 'Photo').slice(0, 60) };
+        const snippet = parseStickerMessage(msg.text) ? 'Mascot Sticker' : (msg.text || 'Photo').slice(0, 60);
+        state.replyTo = { author: msg.author, snippet };
         const bar = document.getElementById('chat-reply-bar');
         const txt = document.getElementById('chat-reply-text');
         if (txt) txt.textContent = `Replying to ${msg.author}`;
@@ -3111,6 +3253,7 @@
     initBroadcastSync();
     syncProfileUI();
     applyMasterSwitchAndBranding();
+    renderStickerTray();
     renderAllViews();
     updateUnreadBadges();
     bindEvents();
@@ -3146,6 +3289,7 @@
     openModal,
     closeModal,
     showToast,
+    withButtonLoading,
     postToGas,
     refreshCloud: () => fetchGasBootstrap(false),
     getState: () => state,

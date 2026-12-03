@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed hashtag styles and added message delivery status icons (sending spinner, sent tick, failed retry), mascot sticker tray, and compact chat sticker sizing.
+ * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Upgraded .route-planner-row to a clean CSS Grid (side-by-side Swap + Clear Route on mobile, inline on tablet/desktop), added .btn-loading/.btn-spinner styles, and styled #my-exhibits-section + approval status pills.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Gave .gmaps-iframe explicit display/height dimensions (460px desktop, 340px mobile) so embedded Google Maps never collapses to 0px height.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed unused .letter-atom and .atom-svg styles after removing the atom SVG from the RSTF header wordmarks.
  * v2.7.0 | December 3, 2026, 01:20 PM | [Fix] Removed unused .cloud-sync-pill status indicator styles from the Main App header.
- * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Styled #info-seals-grid as equally spaced, box-free partner logos with shape-hugging 8-direction white silhouette outline supporting transparent PNGs of any shape.
- * v2.6.2 | December 3, 2026, 12:36 PM | [Fix] Fixed .info-hero Myna sticker + title alignment on mobile (left-aligning text beside Myna inside .title-with-myna) and replaced sideways scrolling on .info-subnav with wrapped desktop layout / 2-column mobile grid so every tab is visible without scrolling.
  * ============================================================================
  */
 
@@ -1767,18 +1767,25 @@ a {
 }
 
 .route-planner-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "from from"
+    "to to"
+    "swap clear";
+  align-items: end;
   gap: 8px;
 }
 
 .route-select-group {
-  flex: 1 1 180px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
+
+.route-select-from { grid-area: from; }
+.route-select-to { grid-area: to; }
 
 .route-select-group label {
   font-size: 0.7rem;
@@ -1789,12 +1796,51 @@ a {
 }
 
 .route-select-group select {
+  width: 100%;
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--border-glass);
   background: #0d1333;
   color: #ffffff;
   font-size: 0.82rem;
+}
+
+#btn-swap-route {
+  grid-area: swap;
+  width: 100%;
+  height: 38px;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+#btn-clear-route {
+  grid-area: clear;
+  width: 100%;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 680px) {
+  .route-planner-row {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) auto;
+    grid-template-areas: "from swap to clear";
+    gap: 10px;
+  }
+  #btn-swap-route,
+  .swap-btn {
+    width: 40px;
+  }
+  .swap-label {
+    display: none;
+  }
+  #btn-clear-route {
+    width: auto;
+    padding: 0 14px;
+  }
 }
 
 .maps-workspace {
@@ -2701,7 +2747,7 @@ a {
   gap: 6px;
 }
 
-/* Chat Photo, Hashtags, AI Toggle & Facebook-style Reactions */
+/* Chat Photo, Stickers, Delivery Status & Facebook-style Reactions */
 .bot-chip.toggleable { cursor: pointer; }
 .bot-chip.toggleable.on {
   background: rgba(91, 99, 246, 0.35);
@@ -2719,16 +2765,13 @@ a {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  cursor: pointer;
 }
-.hashtag-select {
-  max-width: 78px;
-  padding: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--border-glass);
-  background: #0b102d;
-  color: #c7d2fe;
-  font-size: 0.72rem;
-  font-weight: 700;
+.icon-btn-composer:hover,
+.icon-btn-composer.active {
+  background: rgba(91, 99, 246, 0.25);
+  border-color: var(--accent-indigo);
+  color: #ffffff;
 }
 .chat-photo-preview {
   display: flex;
@@ -2754,19 +2797,125 @@ a {
   border: 1px solid rgba(255, 255, 255, 0.18);
   display: block;
 }
-.msg-hashtags {
+.msg-bubble-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 100%;
 }
-.msg-hashtag-pill {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+.chat-msg.self .msg-bubble-row {
+  flex-direction: row-reverse;
+}
+.msg-send-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.msg-send-status.sending {
+  color: var(--text-muted);
+}
+.msg-mini-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 255, 0.3);
+  border-top-color: #38bdf8;
+  animation: rstfSpin 0.65s linear infinite;
+}
+.msg-send-status.sent {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  animation: rstfTickPop 0.25s ease;
+}
+.msg-send-status.failed {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.18);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  cursor: pointer;
+}
+.chat-msg.send-failed .msg-bubble {
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  cursor: pointer;
+}
+.msg-retry-hint {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #fda4af;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
+  cursor: pointer;
+}
+@keyframes rstfTickPop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.chat-sticker-tray {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border-top: 1px solid var(--border-glass);
+  background: rgba(12, 18, 48, 0.96);
+  max-height: 205px;
+  overflow-y: auto;
+}
+.sticker-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.sticker-pick-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-indigo);
+  background: rgba(91, 99, 246, 0.22);
+  color: #ffffff;
+}
+.sticker-pick-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+}
+.sticker-pick-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.msg-bubble.sticker-bubble,
+.chat-msg.self .msg-bubble.sticker-bubble {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  box-shadow: none;
+}
+.msg-sticker-img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
 }
 .msg-avatar-img {
   width: 32px;
@@ -3137,9 +3286,9 @@ a {
     gap: 5px;
     padding: 8px;
   }
-  .hashtag-select {
-    max-width: 64px;
-    font-size: 0.68rem;
+  .msg-sticker-img {
+    width: 80px;
+    height: 80px;
   }
   .chat-composer input {
     min-width: 0;
@@ -3580,4 +3729,78 @@ a {
     height: 44px;
     max-width: 105px;
   }
+}
+
+/* Loading Buttons & My Exhibit Status Cards */
+.btn-loading {
+  opacity: 0.82;
+  cursor: wait !important;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: rstfSpin 0.65s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes rstfSpin {
+  to { transform: rotate(360deg); }
+}
+
+.my-exhibits-section {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.my-exhibits-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-exhibits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.status-chip.pending {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.status-chip.approved {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.status-chip.rejected {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
 }

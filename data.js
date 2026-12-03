@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed CHAT_HASHTAGS, added 10 Myna MASCOT_STICKERS for Public Chat, and updated help channel topic to reference @Myna.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Configured live Google Apps Script Web App URL in RSTF_CONFIG.apiUrl so all devices sync Public Chat, Email Verification, Check-In, Exhibits, and Merch.
  * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Added EXHIBIT_CATEGORY_CODES (LS-I through SIE-T) with Full Category Name + Participation Type and set RSTF_CONFIG.deploymentMode = 'production'.
  * v2.7.0 | December 3, 2026, 01:20 PM | [Fix / New Feature] Switched default logoUrl and bannerUrl to compressed WebP assets for faster initial load.
  * v2.5.0 | December 3, 2026, 11:34 AM | [New Feature] Added labels array to DEFAULT_CUSTOM_MAPS.venue and DEFAULT_CUSTOM_MAPS.city for adjustable map Label / Info Boxes.
- * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Removed mock/placeholder seed entries (schedule, exhibits, merch, emergency contacts, chat messages, gallery, and announcement banner) and zeroed fake division counts so the live app cleanly reflects content yet to be posted.
  * ============================================================================
  */
 (function (global) {
@@ -474,15 +474,17 @@
     }
   };
 
-  const CHAT_HASHTAGS = [
-    '#Announcement',
-    '#Schedule',
-    '#Wayfinding',
-    '#Exhibits',
-    '#Attendance',
-    '#Merch',
-    '#Help',
-    '#Question'
+  const MASCOT_STICKERS = [
+    { id: 'Myna_Waving_Hand', label: 'Hi!', src: './mascot/Myna_Waving_Hand.webp' },
+    { id: 'Myna_Happy', label: 'Yay!', src: './mascot/Myna_Happy.webp' },
+    { id: 'Myna_winner', label: 'Winner!', src: './mascot/Myna_winner.webp' },
+    { id: 'Myna_Chat', label: 'Let’s Chat', src: './mascot/Myna_Chat.webp' },
+    { id: 'Myna_Help', label: 'Help!', src: './mascot/Myna_Help.webp' },
+    { id: 'Myna_Sad', label: 'Aww', src: './mascot/Myna_Sad.webp' },
+    { id: 'Myna_Shopping', label: 'Merch!', src: './mascot/Myna_Shopping.webp' },
+    { id: 'Myna_Main_Page', label: 'Ready!', src: './mascot/Myna_Main_Page.webp' },
+    { id: 'Myna_and_Friend_Building', label: 'Building', src: './mascot/Myna_and_Friend_Building.webp' },
+    { id: 'Myna_playing_with_friend', label: 'Fun!', src: './mascot/Myna_playing_with_friend.webp' }
   ];
 
   const CHAT_REACTIONS = [
@@ -517,7 +519,7 @@
       id: 'help',
       name: 'Wayfinding & Help',
       short: 'Help',
-      topic: 'Ask @RSTF Bot or marshals for directions & logistics',
+      topic: 'Ask @Myna or marshals for directions & logistics',
       readOnly: false
     },
     {
@@ -574,7 +576,7 @@
     EMERGENCY_CONTACTS,
     GALLERY,
     CHANNELS,
-    CHAT_HASHTAGS,
+    MASCOT_STICKERS,
     CHAT_REACTIONS,
     MERCH_ITEMS,
     SECRET_QUESTIONS,
