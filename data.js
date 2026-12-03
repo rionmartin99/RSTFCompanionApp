@@ -1,19 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Configured live Google Apps Script Web App URL in RSTF_CONFIG.apiUrl so all devices sync Public Chat, Email Verification, Check-In, Exhibits, and Merch.
+ * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Added EXHIBIT_CATEGORY_CODES (LS-I through SIE-T) with Full Category Name + Participation Type and set RSTF_CONFIG.deploymentMode = 'production'.
+ * v2.7.0 | December 3, 2026, 01:20 PM | [Fix / New Feature] Switched default logoUrl and bannerUrl to compressed WebP assets for faster initial load.
  * v2.5.0 | December 3, 2026, 11:34 AM | [New Feature] Added labels array to DEFAULT_CUSTOM_MAPS.venue and DEFAULT_CUSTOM_MAPS.city for adjustable map Label / Info Boxes.
  * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Removed mock/placeholder seed entries (schedule, exhibits, merch, emergency contacts, chat messages, gallery, and announcement banner) and zeroed fake division counts so the live app cleanly reflects content yet to be posted.
- * v2.2.0 | December 3, 2026, 09:15 AM | [New Feature / Fix] Removed Sugni from malls, updated verified Kidapawan City GPS coordinates, centered default SVG venue pin coordinates, and added MAP_BUILDER_ASSETS and DEFAULT_CUSTOM_MAPS blueprints for the Admin Map Builder.
- * v2.0.0 | December 3, 2026, 08:13 AM | [New Feature] Added UNIT_LOGOS (official & school logos), KIDAPAWAN_SPOTS (18 categorized city spots), CHAT_HASHTAGS, CHAT_REACTIONS (Facebook-style), MERCH_ITEMS, SECRET_QUESTIONS, venueCheckinCode & GCash defaults; emptied FAQS until Admin populates.
- * v1.1.0 | December 3, 2026, 06:16 AM | [New Feature] Removed live broadcast flags, added Google Apps Script API config (RSTF_CONFIG), Master Switch defaults (DEFAULT_SETTINGS), and Drive-backed Photo Gallery defaults (GALLERY).
  * ============================================================================
  */
 (function (global) {
   'use strict';
 
-  // Paste your deployed Google Apps Script Web App URL in apiUrl to connect Drive & Sheets across all devices.
+  // REQUIRED FOR MULTI-DEVICE DEPLOYMENT: Paste your deployed Google Apps Script Web App (/exec) URL in apiUrl
+  // so Public Chat, Email Verification, Check-In, Exhibits, and Merch sync across all attendees' devices.
   global.RSTF_CONFIG = global.RSTF_CONFIG || {
-    apiUrl: '',
+    deploymentMode: 'production',
+    apiUrl: 'https://script.google.com/macros/s/AKfycbyheKvSxLXgbPn0boBfoYQgEdwjzWFUBYVXIySrjW4-AZcBJaoHYcHFQXs0oZhdt2e7/exec',
     pollIntervalMs: 15000
   };
 
@@ -28,8 +30,8 @@
     gcashName: '2026 RSTF Kidapawan Secretariat',
     gcashNumber: 'To be announced',
     gcashQrUrl: '',
-    logoUrl: './LOGO%20(WITH%20SEALS).png',
-    bannerUrl: './Tarpaulin.png'
+    logoUrl: './LOGO%20(WITH%20SEALS).webp',
+    bannerUrl: './Tarpaulin.webp'
   };
 
   const EVENT_META = {
@@ -543,11 +545,25 @@
 
   const GALLERY = [];
 
+  const EXHIBIT_CATEGORY_CODES = [
+    { code: 'LS-I', fullName: 'Life Science – Individual', participation: '1 student researcher', category: 'Life Science', venueId: 'life-sci-hall' },
+    { code: 'LS-T', fullName: 'Life Science – Team', participation: '2–3 student researchers', category: 'Life Science', venueId: 'life-sci-hall' },
+    { code: 'PS-I', fullName: 'Physical Science – Individual', participation: '1 student researcher', category: 'Physical Science', venueId: 'phys-sci-hall' },
+    { code: 'PS-T', fullName: 'Physical Science – Team', participation: '2–3 student researchers', category: 'Physical Science', venueId: 'phys-sci-hall' },
+    { code: 'RIM-I', fullName: 'Robotics and Intelligent Machines – Individual', participation: '1 student researcher', category: 'Robotics and Intelligent Machines', venueId: 'robotics-arena' },
+    { code: 'RIM-T', fullName: 'Robotics and Intelligent Machines – Team', participation: '2–3 student researchers', category: 'Robotics and Intelligent Machines', venueId: 'robotics-arena' },
+    { code: 'MCS-I', fullName: 'Mathematics and Computational Science – Individual', participation: '1 student researcher', category: 'Mathematics and Computational Science', venueId: 'stem-pavilion' },
+    { code: 'MCS-T', fullName: 'Mathematics and Computational Science – Team', participation: '2–3 student researchers', category: 'Mathematics and Computational Science', venueId: 'stem-pavilion' },
+    { code: 'SIE-I', fullName: 'Science Innovation Expo – Individual', participation: '1 student researcher', category: 'Science Innovation Expo', venueId: 'stem-pavilion' },
+    { code: 'SIE-T', fullName: 'Science Innovation Expo – Team', participation: '2–3 student researchers', category: 'Science Innovation Expo', venueId: 'stem-pavilion' }
+  ];
+
   global.RSTF_DATA = {
     DEFAULT_SETTINGS,
     EVENT_META,
     SCHEDULE,
     EXHIBITS,
+    EXHIBIT_CATEGORY_CODES,
     UNIT_LOGOS,
     DIVISIONS,
     MAP_DATA,

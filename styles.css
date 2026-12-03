@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.0 | December 3, 2026, 01:20 PM | [Fix] Removed unused .cloud-sync-pill status indicator styles from the Main App header.
  * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Styled #info-seals-grid as equally spaced, box-free partner logos with shape-hugging 8-direction white silhouette outline supporting transparent PNGs of any shape.
  * v2.6.2 | December 3, 2026, 12:36 PM | [Fix] Fixed .info-hero Myna sticker + title alignment on mobile (left-aligning text beside Myna inside .title-with-myna) and replaced sideways scrolling on .info-subnav with wrapped desktop layout / 2-column mobile grid so every tab is visible without scrolling.
  * v2.6.1 | December 3, 2026, 12:27 PM | [Fix] Positioned Myna stickers prior to page/feature titles via .title-with-myna and removed speech bubble CSS rules.
  * v2.6.0 | December 3, 2026, 12:15 PM | [New Feature / Fix] Fixed Fallback Avatar Color swatch overflow in Profile modal, added interactive Myna die-cut sticker overlay + sparkle + 3-click peel-away animations, added swipe-back indicator pill and offline cache button styles.
- * v2.4.1 | December 3, 2026, 11:25 AM | [New Feature] Added .password-input-wrap and .pw-toggle-btn styles for Sign In, Registration, and Forgot Password reveal/hide toggles.
  * ============================================================================
  */
 
@@ -664,31 +664,6 @@ a {
 .desktop-tablet-only,
 .tablet-desktop-only {
   display: none;
-}
-
-.cloud-sync-pill {
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(20, 184, 166, 0.36);
-  background: rgba(20, 184, 166, 0.12);
-  color: #99f6e4;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.cloud-sync-pill.connected {
-  border-color: rgba(16, 185, 129, 0.5);
-  background: rgba(16, 185, 129, 0.18);
-  color: #6ee7b7;
-}
-
-.sync-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .announcement-bar {
@@ -3389,10 +3364,6 @@ a {
   color: var(--text-muted);
   text-align: center;
   margin-top: 2px;
-}
-
-.cloud-sync-pill {
-  cursor: pointer;
 }
 
 .swipe-back-pill {

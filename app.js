@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v272 matching sw.js after wiring the live GAS Web App URL in data.js.
+ * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Updated exhibit cards, modals, search hits, and bot samples to show official Category Codes, enforced live GAS backend requirement on sendUserChatMessage(), renamed #btn-reset-demo to #btn-clear-cache, and bumped cache key to rstf2026-shell-v271.
+ * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed sync status UI, renamed Official Merch to Merch, switched default fallbacks to WebP, and added friendly non-technical AI errors with automatic cooldown hiding until rate limits reset.
  * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Restricted exhibit submission UI buttons and /submit search shortcut to signed-in Coach and Student Participant accounts via canSubmitExhibit().
  * v2.6.3 | December 3, 2026, 12:40 PM | [Fix / New Feature] Rendered Official Fair Information Hub partner logos as equally spaced, box-free, label-free silhouettes with a crisp white outline supporting transparent PNGs of any shape.
- * v2.6.2 | December 3, 2026, 12:36 PM | [Fix] Updated fallback offline cache bucket name to rstf2026-shell-v262 matching sw.js.
- * v2.6.1 | December 3, 2026, 12:27 PM | [Fix] Removed Myna click speech bubbles and updated initMynaStickers() so 1st tap sparkles, 2nd tap shows slight peel lift, and 3rd tap plays full peel-away until page refresh.
- * v2.6.0 | December 3, 2026, 12:17 PM | [New Feature] Added IndexedDB navigation history & offline snapshot caching (rstf2026_companion_db), swipe-right-to-go-back gesture, Save App for Offline button, smart interval auto-refresh (with change detection, visibility/online triggers), and interactive Myna mascot sticker effects (1-click sparkles + 3-click peel-away until refresh).
  * ============================================================================
  */
 (function () {
@@ -14,8 +14,8 @@
   const DATA = window.RSTF_DATA;
   if (!DATA) return;
 
-  const FALLBACK_LOGO = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.logoUrl) || './LOGO%20(WITH%20SEALS).png';
-  const FALLBACK_BANNER = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.bannerUrl) || './Tarpaulin.png';
+  const FALLBACK_LOGO = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.logoUrl) || './LOGO%20(WITH%20SEALS).webp';
+  const FALLBACK_BANNER = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.bannerUrl) || './Tarpaulin.webp';
 
   const STORAGE_KEYS = {
     PROFILE: 'rstf2026_profile',
@@ -31,7 +31,8 @@
     ORDERS: 'rstf2026_merch_orders',
     LOCAL_USERS: 'rstf2026_local_users',
     LOCAL_ROLE_KEYS: 'rstf2026_local_role_keys',
-    LOCAL_ATTENDANCE: 'rstf2026_local_attendance'
+    LOCAL_ATTENDANCE: 'rstf2026_local_attendance',
+    AI_COOLDOWN: 'rstf2026_ai_cooldown_until'
   };
 
   const AVATAR_SWATCHES = ['#5b63f6', '#f59e0b', '#14b8a6', '#a855f7', '#38bdf8', '#ec4899', '#10b981'];
@@ -108,6 +109,7 @@
   let adminBroadcastChannel = null;
   let searchTimer = null;
   let pollTimer = null;
+  let aiRestoreTimer = null;
   let lastDataFingerprint = '';
   let lastSyncTime = '';
   let lastAutoCheckTs = '';
@@ -368,17 +370,76 @@
   }
 
   // ============================================================================
-  // GOOGLE APPS SCRIPT CLOUD SYNC & MASTER SWITCH ENFORCEMENT
+  // GOOGLE APPS SCRIPT BACKEND SYNC & MASTER SWITCH ENFORCEMENT
   // ============================================================================
-  function updateSyncPill() {
-    const pill = document.getElementById('cloud-sync-pill');
-    const label = document.getElementById('cloud-sync-label');
-    if (!pill || !label) return;
-    pill.classList.toggle('connected', state.cloudConnected);
-    if (state.cloudConnected) {
-      label.textContent = lastSyncTime ? `Synced · ${lastSyncTime}` : 'Live Cloud Sync';
-    } else {
-      label.textContent = navigator.onLine ? 'Local Sync' : 'Offline Cache';
+  function isAiRateLimitText(msg) {
+    return /429|resource_exhausted|quota|rate\s*limit|too\s*many\s*requests|breather|limit/i.test(String(msg || ''));
+  }
+
+  function friendlyAiError(rawErr, isLimit) {
+    if (isLimit || isAiRateLimitText(rawErr)) {
+      return 'RSTF AI Buddy is taking a short breather right now because lots of guests are chatting! It will reappear automatically once it\u2019s ready.';
+    }
+    return 'RSTF AI Buddy is a little busy right now and couldn\u2019t answer that. Please try again in a moment, or ask fellow delegates in Public Chat!';
+  }
+
+  function getAiCooldownUntil() {
+    return Math.max(Number(safeLoad(STORAGE_KEYS.AI_COOLDOWN, 0)) || 0, Number(state.settings.aiCooldownUntil) || 0);
+  }
+
+  function isAiRateLimited() {
+    return getAiCooldownUntil() > Date.now();
+  }
+
+  function scheduleAiAutoRestore(untilMs) {
+    if (aiRestoreTimer) {
+      clearTimeout(aiRestoreTimer);
+      aiRestoreTimer = null;
+    }
+    if (untilMs > Date.now()) {
+      const waitMs = Math.min(untilMs - Date.now() + 1000, 2147483647);
+      aiRestoreTimer = setTimeout(() => {
+        if ((Number(state.settings.aiCooldownUntil) || 0) <= Date.now()) {
+          state.settings.aiCooldownUntil = 0;
+        }
+        safeSave(STORAGE_KEYS.AI_COOLDOWN, 0);
+        syncAiAvailabilityUI();
+      }, waitMs);
+    }
+  }
+
+  function setAiRateLimitCooldown(untilMs) {
+    const target = (Number(untilMs) > Date.now()) ? Number(untilMs) : (Date.now() + 15 * 60 * 1000);
+    state.settings.aiCooldownUntil = target;
+    safeSave(STORAGE_KEYS.AI_COOLDOWN, target);
+    state.userAiEnabled = false;
+    syncAiAvailabilityUI();
+    scheduleAiAutoRestore(target);
+  }
+
+  function syncAiAvailabilityUI() {
+    const adminAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    const until = getAiCooldownUntil();
+    const limited = until > Date.now();
+    if (!limited && safeLoad(STORAGE_KEYS.AI_COOLDOWN, 0)) {
+      safeSave(STORAGE_KEYS.AI_COOLDOWN, 0);
+    }
+    if (limited) {
+      scheduleAiAutoRestore(until);
+      state.userAiEnabled = false;
+    }
+    const hideAi = !adminAllowed || limited;
+    const toggleBtn = document.getElementById('toggle-user-ai');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('hidden', hideAi);
+      if (hideAi) {
+        toggleBtn.classList.remove('on');
+        toggleBtn.textContent = 'AI Helper: OFF';
+      }
+    }
+    const abstractBtn = document.getElementById('btn-generate-abstract-ai');
+    if (abstractBtn) {
+      abstractBtn.classList.toggle('hidden', limited);
     }
   }
 
@@ -443,18 +504,16 @@
 
     renderChatChannels();
     renderNotifications();
-    updateSyncPill();
+    syncAiAvailabilityUI();
   }
 
   function resolveSafeAssetUrl(url, fallback) {
     const raw = String(url || '').trim();
     if (!raw) return fallback || '';
-    if (window.__RSTF_IS_STANDALONE__) {
-      const localLogoRel = './LOGO' + '%20(WITH%20SEALS).png';
-      const localTarpRel = './Tarpaulin' + '.png';
-      if (raw === localLogoRel || raw === 'LOGO (WITH SEALS).png') return FALLBACK_LOGO;
-      if (raw === localTarpRel || raw === 'Tarpaulin.png') return FALLBACK_BANNER;
-    }
+    const localLogoRel = './LOGO' + '%20(WITH%20SEALS).png';
+    const localTarpRel = './Tarpaulin' + '.png';
+    if (raw === localLogoRel || raw === './LOGO (WITH SEALS).png' || raw === 'LOGO (WITH SEALS).png') return FALLBACK_LOGO;
+    if (raw === localTarpRel || raw === 'Tarpaulin.png') return FALLBACK_BANNER;
     return raw;
   }
 
@@ -600,7 +659,6 @@
       }
     } catch (_) {
       state.cloudConnected = false;
-      updateSyncPill();
     }
   }
 
@@ -638,6 +696,7 @@
         }
         if (window.RSTFFeatures?.onPayloadApplied) window.RSTFFeatures.onPayloadApplied();
       }
+      syncAiAvailabilityUI();
       lastAutoCheckTs = formatNowTime();
     }, interval);
 
@@ -645,14 +704,12 @@
       if (!document.hidden && state.apiUrl) fetchGasBootstrap(true);
     });
     window.addEventListener('online', () => {
-      updateSyncPill();
       if (state.apiUrl) fetchGasBootstrap(true);
-      showToast('Back online — syncing latest updates.');
+      showToast('Back online — refreshing latest updates.');
     });
     window.addEventListener('offline', () => {
       state.cloudConnected = false;
-      updateSyncPill();
-      showToast('Connection unstable — using offline cache.');
+      showToast('Offline mode — showing saved fair info.');
     });
   }
 
@@ -676,7 +733,7 @@
       }
       if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
         try {
-          const cache = await caches.open('rstf2026-shell-v264');
+          const cache = await caches.open('rstf2026-shell-v272');
           await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
         } catch (_) {}
       }
@@ -1149,7 +1206,7 @@
             <p>${escapeHtml(ex.summary)}</p>
             <div class="exhibit-card-actions">
               <button type="button" class="btn-ghost-sm" data-exhibit-id="${escapeHtml(ex.id)}">Details</button>
-              <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(ex.venueId)}">Locate Booth</button>
+              <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(ex.venueId)}">Locate Hall</button>
             </div>
           </article>
         `).join('');
@@ -1629,7 +1686,7 @@
 
     body.innerHTML = `
       ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" style="margin-bottom:12px" />` : ''}
-      <span class="eyebrow-tag">${escapeHtml(ex.category)} · Booth ${escapeHtml(ex.booth)}</span>
+      <span class="eyebrow-tag">${escapeHtml(ex.category)} · ${escapeHtml(ex.booth)}</span>
       <h2 id="modal-detail-title" style="font-size:1.3rem;margin-bottom:6px">${escapeHtml(ex.title)}</h2>
       <p style="font-size:0.82rem;color:var(--accent-amber);font-weight:700;margin-bottom:10px">
         ${escapeHtml(ex.division)} · ${escapeHtml(ex.team)}
@@ -1638,7 +1695,7 @@
         ${escapeHtml(ex.summary)}
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn-primary" data-modal-locate="${escapeHtml(ex.venueId)}">Navigate to Booth ${escapeHtml(ex.booth)}</button>
+        <button type="button" class="btn-primary" data-modal-locate="${escapeHtml(ex.venueId)}">Navigate to Hall (${escapeHtml(ex.booth)})</button>
         <button type="button" class="btn-ghost" data-modal-discuss="${escapeHtml(ex.title)}">Ask in #Exhibits Chat</button>
         ${ex.abstractUrl ? `<a href="${escapeHtml(ex.abstractUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Abstract PDF ↗</a>` : ''}
       </div>
@@ -2027,7 +2084,7 @@
     }
     if (q.includes('robot') || q.includes('hall c') || q.includes('drone') || q.includes('exhibit')) {
       if (state.exhibits.length) {
-        const sample = state.exhibits.slice(0, 2).map((e) => `${e.title} (Booth ${e.booth})`).join(' and ');
+        const sample = state.exhibits.slice(0, 2).map((e) => `${e.title} (${e.booth})`).join(' and ');
         return {
           text: `Science & Robotics hype! 🤖 We currently have ${state.exhibits.length} posted exhibit(s), including ${sample}. Check the Fair Info & Exhibits tab or locate Hall C on the Venue Map!`,
           actions: [{ label: 'Route to Robotics Arena', action: 'locate', target: 'robotics-arena' }]
@@ -2041,12 +2098,12 @@
     if (q.includes('merch') || q.includes('shirt') || q.includes('lanyard') || q.includes('gcash')) {
       if (state.merchItems.length) {
         return {
-          text: `Check out the Official Merch Store! 🛍️ There are ${state.merchItems.length} item(s) live right now—pay via GCash or Cash on Delivery straight to your billeting quarter!`,
+          text: `Check out the Merch Store! 🛍️ There are ${state.merchItems.length} item(s) live right now—pay via GCash or Cash on Delivery straight to your billeting quarter!`,
           actions: [{ label: 'Open Merch Store', action: 'nav', target: 'merch' }]
         };
       }
       return {
-        text: 'The Official Merch Store is opening soon! 🛍️ Official 2026 RSTF apparel and souvenirs haven’t been posted by the Secretariat just yet—keep an eye on the Official Merch tab!',
+        text: 'The Merch Store is opening soon! 🛍️ 2026 RSTF apparel and souvenirs haven’t been posted by the Secretariat just yet—keep an eye on the Merch tab!',
         actions: [{ label: 'Open Merch Store', action: 'nav', target: 'merch' }]
       };
     }
@@ -2121,6 +2178,11 @@
     const photo = state.pendingChatPhoto;
     if (!text && !photo) return;
 
+    if (!state.apiUrl) {
+      showToast('Live chat backend is not connected yet. Please configure the Google Apps Script Web App URL in data.js.');
+      return;
+    }
+
     const currentChannel = DATA.CHANNELS.find((c) => c.id === state.activeChannel);
     if (currentChannel && currentChannel.readOnly) {
       showToast('Official Notices is read-only. Switched to #General.');
@@ -2157,9 +2219,7 @@
     document.getElementById('chat-photo-preview')?.classList.add('hidden');
 
     const targetChannel = state.activeChannel;
-    appendChatMessage(targetChannel, msg);
-
-    const gasPromise = postToGas({
+    const sentRes = await postToGas({
       action: 'sendChat',
       senderEmail: state.profile.email,
       channel: targetChannel,
@@ -2179,9 +2239,25 @@
       imageMime: photo ? photo.mimeType : ''
     });
 
-    // User-enabled AI Assistant with relevance token guard
+    if (!sentRes || !sentRes.ok) {
+      showToast((sentRes && sentRes.error) || 'Could not send message right now. Please try again.');
+      return;
+    }
+
+    if (sentRes.chat) {
+      state.messages = sentRes.chat;
+      safeSave(STORAGE_KEYS.MESSAGES, state.messages);
+      renderChatChannels();
+      renderChatMessages();
+      scrollChatToBottom();
+      syncLatestBubble();
+    } else {
+      appendChatMessage(targetChannel, msg);
+    }
+
+    // User-enabled AI Assistant with relevance token guard & auto-hide on rate limit
     const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
-    if (state.userAiEnabled && botAllowed && text) {
+    if (state.userAiEnabled && botAllowed && !isAiRateLimited() && text) {
       if (isRestrictedAdminQuery(text)) {
         appendChatMessage(targetChannel, {
           id: `bot-${Date.now()}`,
@@ -2208,7 +2284,7 @@
           avatarColor: '#14b8a6',
           isBot: true,
           timestamp: formatNowTime(),
-          text: 'Ooh, love the curiosity, but I’m locked in on 2026 RSTF SOCCSKSARGEN mode right now! ✨ Ask me anything about the schedule, science exhibits, Kidapawan spots, official merch, or QR check-in and I’ve got you covered!',
+          text: 'Ooh, love the curiosity, but I’m locked in on 2026 RSTF SOCCSKSARGEN mode right now! ✨ Ask me anything about the schedule, science exhibits, Kidapawan spots, merch, or QR check-in and I’ve got you covered!',
           hashtags: ['#Help'],
           reactions: {}
         });
@@ -2217,15 +2293,41 @@
 
       const typing = document.getElementById('chat-typing');
       typing?.classList.remove('hidden');
-      let aiRes = null;
-      if (state.apiUrl) {
-        await gasPromise;
-        aiRes = await postToGas({ action: 'chatWithAI', query: text });
-      }
+      const aiRes = await postToGas({ action: 'chatWithAI', query: text });
       typing?.classList.add('hidden');
 
+      if (aiRes && (aiRes.rateLimited || isAiRateLimitText(aiRes.error))) {
+        setAiRateLimitCooldown(aiRes.aiCooldownUntil);
+        appendChatMessage(targetChannel, {
+          id: `bot-${Date.now()}`,
+          author: 'RSTF AI Buddy',
+          role: 'Taking a Breather',
+          badge: 'AI Buddy',
+          division: 'Secretariat',
+          avatarColor: '#14b8a6',
+          isBot: true,
+          timestamp: formatNowTime(),
+          text: friendlyAiError(aiRes.error, true),
+          hashtags: ['#Help'],
+          reactions: {}
+        });
+        return;
+      }
+
       const fallback = generateBotReply(text);
-      const replyText = (aiRes && aiRes.ok && aiRes.reply) ? aiRes.reply : fallback.text;
+      let replyText = '';
+      let replyActions = [];
+      if (aiRes && aiRes.ok && aiRes.reply) {
+        replyText = aiRes.reply;
+      } else if (fallback.actions && fallback.actions.length) {
+        replyText = fallback.text;
+        replyActions = fallback.actions;
+      } else if (state.apiUrl) {
+        replyText = friendlyAiError(aiRes && aiRes.error, false);
+      } else {
+        replyText = fallback.text;
+      }
+
       appendChatMessage(targetChannel, {
         id: `bot-${Date.now()}`,
         author: 'RSTF AI Buddy',
@@ -2236,7 +2338,7 @@
         isBot: true,
         timestamp: formatNowTime(),
         text: replyText,
-        actions: (aiRes && aiRes.ok) ? [] : fallback.actions,
+        actions: replyActions,
         hashtags: ['#Help'],
         reactions: {}
       });
@@ -2286,7 +2388,7 @@
     { cmd: '/gallery', title: 'Official RSTF Gallery', sub: 'Browse fair moments & exhibit snapshots', type: 'infotab', id: 'gallery' },
     { cmd: '/units', title: 'Participating Units & Logos', sub: 'Official partner seals & Region XII divisions', type: 'infotab', id: 'divisions' },
     { cmd: '/emergency', title: 'Emergency & Help Desk', sub: 'Medical, Secretariat & CDRRMO contacts', type: 'infotab', id: 'emergency' },
-    { cmd: '/merch', title: 'Official Merch Store', sub: 'Browse merch, cart & GCash / COD checkout', type: 'nav', id: 'merch' },
+    { cmd: '/merch', title: 'Merch', sub: 'Browse merch, cart & GCash / COD checkout', type: 'nav', id: 'merch' },
     { cmd: '/chat', title: 'RSTF Public Chat', sub: 'Open channels, hashtags & AI Buddy', type: 'nav', id: 'chat' },
     { cmd: '/checkin', title: 'Venue QR Check-In', sub: 'Scan arrival QR or enter coach companions', type: 'action', id: 'checkin' },
     { cmd: '/submit', title: 'Submit My Exhibit', sub: 'Upload poster photo & optional PDF abstract', type: 'action', id: 'submit-exhibit' },
@@ -2328,7 +2430,7 @@
       .forEach((n) => hits.push({ title: n.name, sub: n.zone || 'Venue Pin', tag: 'Venue', type: 'venue', id: n.id }));
 
     state.exhibits.filter((e) => `${e.title} ${e.category} ${e.division} ${e.booth}`.toLowerCase().includes(q)).slice(0, 3)
-      .forEach((e) => hits.push({ title: e.title, sub: `${e.division} · Booth ${e.booth}`, tag: 'Exhibit', type: 'exhibit', id: e.id }));
+      .forEach((e) => hits.push({ title: e.title, sub: `${e.division} · ${e.booth}`, tag: 'Exhibit', type: 'exhibit', id: e.id }));
 
     state.schedule.filter((s) => `${s.title} ${s.venueName} ${s.category}`.toLowerCase().includes(q)).slice(0, 3)
       .forEach((s) => hits.push({ title: s.title, sub: `${s.dateLabel} · ${s.time}`, tag: 'Event', type: 'schedule', id: s.venueId }));
@@ -2559,6 +2661,11 @@
     });
 
     document.getElementById('toggle-user-ai')?.addEventListener('click', () => {
+      if (isAiRateLimited()) {
+        syncAiAvailabilityUI();
+        showToast(friendlyAiError('', true));
+        return;
+      }
       state.userAiEnabled = !state.userAiEnabled;
       const btn = document.getElementById('toggle-user-ai');
       if (btn) {
@@ -2739,7 +2846,7 @@
       document.querySelectorAll('.color-swatch').forEach((s) => s.classList.toggle('active', s === sw));
     });
 
-    document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+    document.getElementById('btn-clear-cache')?.addEventListener('click', () => {
       try { Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
       state.messages = clone(DATA.SEED_MESSAGES);
       state.savedEvents = [];
@@ -3005,14 +3112,7 @@
       closeMobileDrawer();
       cacheAppForOffline();
     });
-    document.getElementById('cloud-sync-pill')?.addEventListener('click', async () => {
-      if (!state.apiUrl) {
-        showToast('Local Sync active (connect Google Apps Script URL in Admin for live cloud sync).');
-        return;
-      }
-      showToast('Refreshing live 2026 RSTF updates…');
-      await fetchGasBootstrap(false);
-    });
+    syncAiAvailabilityUI();
     updateFloatingBubbleVisibility();
     initPwaInstall();
     initSwipeBackNavigation();
@@ -3048,6 +3148,10 @@
     compressImageFile,
     appendChatMessage,
     canSubmitExhibit,
+    isAiRateLimited,
+    setAiRateLimitCooldown,
+    syncAiAvailabilityUI,
+    friendlyAiError,
     syncProfileUI,
     renderAllViews,
     renderNotifications,

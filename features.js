@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Replaced Booth Number exhibit submission with official Category Codes (LS-I through SIE-T) + Full Category & Participation Type sync, and removed remaining demo/local-only fallbacks across Role Keys, Check-In, Exhibits, and Merch checkout.
+ * v2.7.0 | December 3, 2026, 01:20 PM | [New Feature / Fix] Removed demo verification code fallback in favor of real email verification + Resend Code, added friendly non-technical AI errors with automatic rate-limit cooldown, lazy-loaded jsQR on QR scan only, and updated Merch copy + WebP fallback.
  * v2.6.4 | December 3, 2026, 12:48 PM | [Fix] Enforced Coach / Student Participant role check on openExhibitSubmitModal(), #btn-generate-abstract-ai, and #submit-exhibit-form submission.
  * v2.4.1 | December 3, 2026, 11:25 AM | [New Feature] Added password reveal/hide toggles across Sign In, Registration, and Forgot Password forms plus Confirm Password live match hint & submit validation.
  * v2.4.0 | December 3, 2026, 11:20 AM | [Fix] Updated updateAutoScheduleTracker() to render an "Official Program Schedule Coming Soon / AWAITING POST" state when schedule is empty and refined Merch empty-state copy.
- * v2.3.2 | December 3, 2026, 10:08 AM | [New Feature / Fix] Exported openAuthModal on window.RSTFFeatures and reset display name/badge on sign-out so unregistered visitors are cleanly gated from Public Chat.
- * v2.3.1 | December 3, 2026, 10:02 AM | [Fix] Removed "to Google Drive" wording from attendee exhibit upload toast.
  * ============================================================================
  */
 (function () {
@@ -37,30 +37,13 @@
       selectEl.innerHTML = filtered.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
     }
 
-    async function verifyRoleKeyLocalOrCloud(rawCode, consume, chosenRole) {
+    async function verifyRoleKeyLocalOrCloud(rawCode) {
       const code = String(rawCode || '').trim().toUpperCase();
       if (!code) return { ok: false, error: 'Please enter the admin-issued access key.' };
-      if (state.apiUrl) {
-        if (consume) return { ok: true, valid: true, allowedRole: verifiedRegKey.allowedRole || 'Any' };
-        return await app.postToGas({ action: 'verifyRoleKey', roleKey: code });
+      if (!state.apiUrl) {
+        return { ok: false, error: 'Role verification service is offline. Ask the RSTF Secretariat to connect the backend URL in data.js.' };
       }
-      const list = app.safeLoad(KEYS.LOCAL_ROLE_KEYS, []);
-      const idx = list.findIndex((k) => String(k.code || '').trim().toUpperCase() === code && k.active !== false);
-      if (idx === -1) {
-        return { ok: false, error: 'Invalid or inactive access key. Ask the RSTF Admin for an active key.' };
-      }
-      const item = list[idx];
-      const allowedRole = item.role || 'Any';
-      if (chosenRole && allowedRole !== 'Any' && allowedRole !== chosenRole) {
-        return { ok: false, error: `This key is only valid for: ${allowedRole}.` };
-      }
-      if (consume) {
-        item.usedCount = (Number(item.usedCount) || 0) + 1;
-        if (!item.reusable) item.active = false;
-        list[idx] = item;
-        app.safeSave(KEYS.LOCAL_ROLE_KEYS, list);
-      }
-      return { ok: true, valid: true, allowedRole };
+      return await app.postToGas({ action: 'verifyRoleKey', roleKey: code });
     }
 
     function setKeyStatus(el, msg, isOk) {
@@ -70,23 +53,6 @@
       el.classList.toggle('err', Boolean(msg && !isOk));
     }
 
-    // ==========================================================================
-    // CRYPTO HASHING FOR LOCAL DEMO MODE
-    // ==========================================================================
-    async function hashString(str) {
-      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      }
-      // Simple deterministic fallback for non-HTTPS file:// contexts without subtle crypto
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return 'fb-' + (h >>> 0).toString(16);
-    }
-
     function readFileAsBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -94,6 +60,21 @@
         reader.onload = () => resolve(String(reader.result || ''));
         reader.readAsDataURL(file);
       });
+    }
+
+    let jsQrPromise = null;
+    function ensureJsQrLoaded() {
+      if (window.jsQR) return Promise.resolve(true);
+      if (jsQrPromise) return jsQrPromise;
+      jsQrPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+        s.async = true;
+        s.onload = () => resolve(Boolean(window.jsQR));
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+      return jsQrPromise;
     }
 
     // ==========================================================================
@@ -287,72 +268,72 @@
         avatarMime = comp.mimeType;
       }
 
-      if (state.apiUrl) {
-        app.showToast('Registering & sending verification email…');
-        const res = await app.postToGas({
-          action: 'registerUser',
-          name, email, password, badge, otherRole, roleKey, division, school,
-          secretQuestion, secretAnswer, avatarBase64, avatarMime
-        });
-        if (!res || !res.ok) {
-          app.showToast((res && res.error) || 'Registration failed.');
-          return;
-        }
-        verifiedRegKey = { key: '', allowedRole: '' };
-        pendingVerifyEmail = email;
-        document.getElementById('verify-email-label').textContent = email;
-        switchAuthTab('verify');
-        app.showToast(res.mailNote || '6-digit verification code sent to your email!');
-      } else {
-        if (badge === 'Other') {
-          const check = await verifyRoleKeyLocalOrCloud(roleKey, true, otherRole);
-          if (!check || !check.ok) {
-            app.showToast((check && check.error) || 'Access key invalid or already used.');
-            return;
-          }
-        }
-        const users = app.safeLoad(KEYS.LOCAL_USERS, []);
-        if (users.some((u) => u.email === email)) {
-          app.showToast('This email is already registered locally.');
-          return;
-        }
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        const passwordHash = await hashString(email + ':' + password);
-        const secretAnswerHash = await hashString(email + ':' + secretAnswer.toLowerCase());
-        users.push({
-          id: 'usr-' + Date.now(),
-          email, passwordHash, secretQuestion, secretAnswerHash,
-          verified: false, verificationCode: code,
-          name, badge, otherRole, division, school,
-          avatarUrl: avatarBase64
-        });
-        app.safeSave(KEYS.LOCAL_USERS, users);
-        verifiedRegKey = { key: '', allowedRole: '' };
-        pendingVerifyEmail = email;
-        document.getElementById('verify-email-label').textContent = `${email} (Demo Code: ${code})`;
-        switchAuthTab('verify');
-        app.showToast(`Demo Verification Code: ${code}`);
+      if (!state.apiUrl) {
+        app.showToast('Email verification is currently offline. Ask the RSTF Secretariat to connect the backend service.');
+        return;
       }
+
+      app.showToast('Registering & sending verification email…');
+      const res = await app.postToGas({
+        action: 'registerUser',
+        name, email, password, badge, otherRole, roleKey, division, school,
+        secretQuestion, secretAnswer, avatarBase64, avatarMime
+      });
+      if (!res || !res.ok) {
+        app.showToast((res && res.error) || 'Could not complete registration right now. Please try again.');
+        return;
+      }
+      verifiedRegKey = { key: '', allowedRole: '' };
+      pendingVerifyEmail = email;
+      const lbl = document.getElementById('verify-email-label');
+      if (lbl) lbl.textContent = email;
+      switchAuthTab('verify');
+      app.showToast('We sent a 6-digit verification code to your email! Please check your inbox or spam folder.');
+    });
+
+    // Resend Verification Code (with 60s cooldown)
+    let resendCooldownUntil = 0;
+    document.getElementById('btn-resend-verify-code')?.addEventListener('click', async () => {
+      if (!state.apiUrl) {
+        app.showToast('Email verification is currently offline. Ask the RSTF Secretariat to connect the backend service.');
+        return;
+      }
+      const email = pendingVerifyEmail || document.getElementById('reg-email')?.value.trim().toLowerCase() || document.getElementById('login-email')?.value.trim().toLowerCase();
+      if (!email) {
+        app.showToast('Please enter your registered email in Register or Sign In first.');
+        return;
+      }
+      if (Date.now() < resendCooldownUntil) {
+        const secs = Math.ceil((resendCooldownUntil - Date.now()) / 1000);
+        app.showToast(`Please wait ${secs}s before requesting another verification email.`);
+        return;
+      }
+      resendCooldownUntil = Date.now() + 60000;
+      app.showToast('Sending a fresh verification code to your email…');
+      const res = await app.postToGas({ action: 'resendVerification', email });
+      if (!res || !res.ok) {
+        resendCooldownUntil = 0;
+        app.showToast((res && res.error) || 'Could not resend verification code right now. Please try again.');
+        return;
+      }
+      pendingVerifyEmail = email;
+      const lbl = document.getElementById('verify-email-label');
+      if (lbl) lbl.textContent = email;
+      app.showToast('A fresh 6-digit verification code has been sent to your email.');
     });
 
     // Email Verification submission
     document.getElementById('auth-verify-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const code = document.getElementById('verify-code-input').value.trim();
-      if (state.apiUrl) {
-        const res = await app.postToGas({ action: 'verifyEmail', email: pendingVerifyEmail, code });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Invalid code'); return; }
-        applySignedInUser(res.user);
-        app.showToast('Email verified! Welcome to 2026 RSTF.');
-      } else {
-        const users = app.safeLoad(KEYS.LOCAL_USERS, []);
-        const u = users.find((x) => x.email === pendingVerifyEmail);
-        if (!u || u.verificationCode !== code) { app.showToast('Incorrect verification code.'); return; }
-        u.verified = true;
-        app.safeSave(KEYS.LOCAL_USERS, users);
-        applySignedInUser(u);
-        app.showToast('Email verified locally!');
+      if (!state.apiUrl) {
+        app.showToast('Email verification is currently offline. Ask the RSTF Secretariat to connect the backend service.');
+        return;
       }
+      const res = await app.postToGas({ action: 'verifyEmail', email: pendingVerifyEmail, code });
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Incorrect verification code.'); return; }
+      applySignedInUser(res.user);
+      app.showToast('Email verified! Welcome to 2026 RSTF.');
     });
 
     // Login submission
@@ -361,51 +342,37 @@
       const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
 
-      if (state.apiUrl) {
-        const res = await app.postToGas({ action: 'loginUser', email, password });
-        if (!res || !res.ok) {
-          if (res && res.requiresVerification) {
-            pendingVerifyEmail = email;
-            document.getElementById('verify-email-label').textContent = email;
-            switchAuthTab('verify');
-          }
-          app.showToast((res && res.error) || 'Sign in failed.');
-          return;
-        }
-        applySignedInUser(res.user);
-        app.showToast(`Signed in as ${res.user.name}`);
-      } else {
-        const users = app.safeLoad(KEYS.LOCAL_USERS, []);
-        const u = users.find((x) => x.email === email);
-        const h = await hashString(email + ':' + password);
-        if (!u || u.passwordHash !== h) { app.showToast('Invalid email or password.'); return; }
-        if (!u.verified) {
-          pendingVerifyEmail = email;
-          document.getElementById('verify-email-label').textContent = `${email} (Code: ${u.verificationCode})`;
-          switchAuthTab('verify');
-          return;
-        }
-        applySignedInUser(u);
-        app.showToast(`Signed in as ${u.name}`);
+      if (!state.apiUrl) {
+        app.showToast('Sign-in service is currently offline. Ask the RSTF Secretariat to connect the backend service.');
+        return;
       }
+      const res = await app.postToGas({ action: 'loginUser', email, password });
+      if (!res || !res.ok) {
+        if (res && res.requiresVerification) {
+          pendingVerifyEmail = email;
+          const lbl = document.getElementById('verify-email-label');
+          if (lbl) lbl.textContent = email;
+          switchAuthTab('verify');
+        }
+        app.showToast((res && res.error) || 'Sign in failed.');
+        return;
+      }
+      applySignedInUser(res.user);
+      app.showToast(`Signed in as ${res.user.name}`);
     });
 
     // Forgot Password -> Secret Question -> Reset
     document.getElementById('btn-fetch-secret-q')?.addEventListener('click', async () => {
       const email = document.getElementById('forgot-email').value.trim().toLowerCase();
       if (!email) return;
-      if (state.apiUrl) {
-        const res = await app.postToGas({ action: 'getSecretQuestion', email });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Email not found'); return; }
-        document.getElementById('forgot-question-label').textContent = 'Question: ' + res.secretQuestion;
-        document.getElementById('auth-reset-form').classList.remove('hidden');
-      } else {
-        const users = app.safeLoad(KEYS.LOCAL_USERS, []);
-        const u = users.find((x) => x.email === email);
-        if (!u) { app.showToast('No local account found for that email.'); return; }
-        document.getElementById('forgot-question-label').textContent = 'Question: ' + u.secretQuestion;
-        document.getElementById('auth-reset-form').classList.remove('hidden');
+      if (!state.apiUrl) {
+        app.showToast('Account recovery is currently offline. Please try again when connected.');
+        return;
       }
+      const res = await app.postToGas({ action: 'getSecretQuestion', email });
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Email not found'); return; }
+      document.getElementById('forgot-question-label').textContent = 'Question: ' + res.secretQuestion;
+      document.getElementById('auth-reset-form').classList.remove('hidden');
     });
 
     document.getElementById('auth-reset-form')?.addEventListener('submit', async (e) => {
@@ -414,22 +381,14 @@
       const secretAnswer = document.getElementById('forgot-answer').value.trim();
       const newPassword = document.getElementById('forgot-new-pw').value;
 
-      if (state.apiUrl) {
-        const res = await app.postToGas({ action: 'resetPassword', email, secretAnswer, newPassword });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Reset failed'); return; }
-        app.showToast('Password updated! Please sign in.');
-        switchAuthTab('login');
-      } else {
-        const users = app.safeLoad(KEYS.LOCAL_USERS, []);
-        const u = users.find((x) => x.email === email);
-        if (!u) return;
-        const ansHash = await hashString(email + ':' + secretAnswer.toLowerCase());
-        if (ansHash !== u.secretAnswerHash) { app.showToast('Incorrect secret answer.'); return; }
-        u.passwordHash = await hashString(email + ':' + newPassword);
-        app.safeSave(KEYS.LOCAL_USERS, users);
-        app.showToast('Password reset locally! Please sign in.');
-        switchAuthTab('login');
+      if (!state.apiUrl) {
+        app.showToast('Account recovery is currently offline. Please try again when connected.');
+        return;
       }
+      const res = await app.postToGas({ action: 'resetPassword', email, secretAnswer, newPassword });
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Reset failed'); return; }
+      app.showToast('Password updated! Please sign in.');
+      switchAuthTab('login');
     });
 
     // Profile badge role key gate + Update Profile Form
@@ -589,6 +548,9 @@
         if (status) status.textContent = 'Point camera at the 2026 RSTF Kidapawan Check-In QR poster…';
 
         const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        if (!detector && !window.jsQR) {
+          await ensureJsQrLoaded();
+        }
         const ctx = canvas.getContext('2d');
 
         const scanFrame = async () => {
@@ -633,49 +595,25 @@
       const companions = compRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
       const expected = String(state.settings.venueCheckinCode || 'RSTF2026-KIDAPAWAN-CHECKIN').trim();
 
-      if (state.apiUrl) {
-        const res = await app.postToGas({
-          action: 'checkInVenue',
-          venueCode,
-          userId: state.profile.id,
-          name: state.profile.name,
-          badge: state.profile.badge || state.profile.role,
-          division: state.profile.division,
-          school: state.profile.school,
-          companions
-        });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Check-in failed'); return; }
-        state.attendanceCount = res.totalArrivals;
-        if (res.chat) app.applyRemoteOrLocalPayload({ chat: res.chat }, false);
-        app.showToast('Venue Check-In recorded! Welcome message posted in Chat.');
-      } else {
-        if (venueCode.toUpperCase() !== expected.toUpperCase()) {
-          app.showToast(`Invalid Venue Code. Try "${expected}"`);
-          return;
-        }
-        const list = app.safeLoad(KEYS.LOCAL_ATTENDANCE, []);
-        list.push({ id: 'att-' + Date.now(), name: state.profile.name, division: state.profile.division, isCompanion: false });
-        companions.forEach((c) => list.push({ id: 'att-c-' + Date.now(), name: c, division: state.profile.division, isCompanion: true }));
-        app.safeSave(KEYS.LOCAL_ATTENDANCE, list);
-        state.attendanceCount = list.length;
-
-        const compStr = companions.length ? ` along with ${companions.join(', ')}` : '';
-        app.appendChatMessage('general', {
-          id: 'bot-att-' + Date.now(),
-          author: 'RSTF Arrival Greeter',
-          role: 'Venue Check-In',
-          badge: 'Venue Bot',
-          division: 'Kidapawan City',
-          school: 'Host Venue',
-          avatarColor: '#10b981',
-          isBot: true,
-          timestamp: app.formatNowTime(),
-          text: `Welcome to Kidapawan City, ${state.profile.name} (${state.profile.badge || 'Guest'} · ${state.profile.division})${compStr}! Check-in #${state.attendanceCount} recorded.`,
-          hashtags: ['#Attendance'],
-          reactions: { clap: 1 }
-        });
-        app.showToast('Venue Check-In recorded! Automated greeting sent to #General.');
+      if (!state.apiUrl) {
+        app.showToast('Venue check-in service is not connected yet. Ask the RSTF Secretariat to configure apiUrl in data.js.');
+        return;
       }
+
+      const res = await app.postToGas({
+        action: 'checkInVenue',
+        venueCode,
+        userId: state.profile.id,
+        name: state.profile.name,
+        badge: state.profile.badge || state.profile.role,
+        division: state.profile.division,
+        school: state.profile.school,
+        companions
+      });
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Check-in failed'); return; }
+      state.attendanceCount = res.totalArrivals;
+      if (res.chat) app.applyRemoteOrLocalPayload({ chat: res.chat }, false);
+      app.showToast('Venue Check-In recorded! Welcome message posted in Chat.');
 
       document.getElementById('coach-companions-input').value = '';
       document.getElementById('sidebar-arrival-badge').textContent = String(state.attendanceCount);
@@ -686,6 +624,19 @@
     // ==========================================================================
     // 3. FEATURED EXHIBIT POSTER + OPTIONAL PDF ABSTRACT + GEMINI AI SUMMARY
     // ==========================================================================
+    function syncExhibitCategoryPreview() {
+      const codeSel = document.getElementById('exhibit-booth-input');
+      const catPreview = document.getElementById('exhibit-cat-input');
+      if (!codeSel || !catPreview) return;
+      const list = DATA.EXHIBIT_CATEGORY_CODES || [];
+      const found = list.find((c) => c.code === codeSel.value) || list[0];
+      if (found) {
+        catPreview.value = `${found.fullName} (${found.participation})`;
+      }
+    }
+
+    document.getElementById('exhibit-booth-input')?.addEventListener('change', syncExhibitCategoryPreview);
+
     function openExhibitSubmitModal() {
       if (!state.profile.verified || !state.profile.email) {
         app.showToast('Please sign in with a verified Coach or Student Participant account to submit an exhibit.');
@@ -698,6 +649,7 @@
         app.showToast('Only Coaches and Student Participants have access to submit an exhibit.');
         return;
       }
+      syncExhibitCategoryPreview();
       app.openModal('modal-submit-exhibit');
     }
 
@@ -710,27 +662,35 @@
         app.closeModal('modal-submit-exhibit');
         return;
       }
+      if (app.isAiRateLimited && app.isAiRateLimited()) {
+        app.showToast(app.friendlyAiError('', true));
+        return;
+      }
       const pdfFile = document.getElementById('exhibit-pdf-input').files?.[0];
-      const title = document.getElementById('exhibit-title-input').value.trim();
       if (!pdfFile) {
         app.showToast('Attach a PDF abstract document first to generate an AI summary.');
         return;
       }
       if (!state.apiUrl) {
-        document.getElementById('exhibit-summary-input').value =
-          `AI Preview (${title || pdfFile.name}): An applied student STEM research project from ${state.profile.division} presenting experimental validation, prototype performance, and community resilience impact for 2026 RSTF SOCCSKSARGEN.`;
-        app.showToast('Demo AI overview generated (connect GAS + Gemini API key for live PDF reading).');
+        app.showToast('AI summary is currently unavailable — please enter your study summary below.');
         return;
       }
       try {
-        app.showToast('Reading PDF with Gemini AI…');
+        app.showToast('Generating a study overview…');
         const b64 = await readFileAsBase64(pdfFile);
         const res = await app.postToGas({ action: 'summarizeAbstractAI', abstractBase64: b64 });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'AI summary unavailable'); return; }
+        if (!res || !res.ok) {
+          const isLimit = Boolean(res && (res.rateLimited || /limit|quota|429|breather/i.test(String(res.error || ''))));
+          if (isLimit && app.setAiRateLimitCooldown) {
+            app.setAiRateLimitCooldown(res.aiCooldownUntil);
+          }
+          app.showToast(app.friendlyAiError ? app.friendlyAiError(res && res.error, isLimit) : 'AI overview is busy right now. Please write your summary below.');
+          return;
+        }
         document.getElementById('exhibit-summary-input').value = res.summary;
         app.showToast('AI study overview generated!');
-      } catch (err) {
-        app.showToast(err.message);
+      } catch (_) {
+        app.showToast(app.friendlyAiError ? app.friendlyAiError('', false) : 'AI overview is busy right now. Please write your summary below.');
       }
     });
 
@@ -741,9 +701,15 @@
         app.closeModal('modal-submit-exhibit');
         return;
       }
+      if (!state.apiUrl) {
+        app.showToast('Exhibit submission backend is not connected yet. Ask the RSTF Secretariat to configure apiUrl in data.js.');
+        return;
+      }
       const title = document.getElementById('exhibit-title-input').value.trim();
-      const category = document.getElementById('exhibit-cat-input').value;
-      const booth = document.getElementById('exhibit-booth-input').value.trim();
+      const code = document.getElementById('exhibit-booth-input').value.trim();
+      const catEntry = (DATA.EXHIBIT_CATEGORY_CODES || []).find((c) => c.code === code);
+      const category = catEntry ? catEntry.fullName : document.getElementById('exhibit-cat-input').value.trim();
+      const booth = code;
       const summary = document.getElementById('exhibit-summary-input').value.trim();
       const posterFile = document.getElementById('exhibit-poster-input').files?.[0];
       const pdfFile = document.getElementById('exhibit-pdf-input').files?.[0];
@@ -751,48 +717,28 @@
       if (!posterFile) { app.showToast('Please attach a poster photo.'); return; }
       const compressed = await app.compressImageFile(posterFile, 1200, 0.82);
       const pdfB64 = pdfFile ? await readFileAsBase64(pdfFile) : '';
+      const venueId = catEntry ? catEntry.venueId : 'stem-pavilion';
 
-      const catVenueMap = {
-        'Life Science': 'life-sci-hall',
-        'Physical Science': 'phys-sci-hall',
-        'Robotics & Intelligent Machines': 'robotics-arena',
-        'Math & Computational Science': 'stem-pavilion',
-        'STEM Innovation Expo': 'stem-pavilion'
-      };
-      const venueId = catVenueMap[category] || 'stem-pavilion';
-
-      if (state.apiUrl) {
-        app.showToast('Uploading poster & abstract backup…');
-        const res = await app.postToGas({
-          action: 'submitExhibit',
-          submittedByEmail: state.profile.email,
-          submittedBy: state.profile.name,
-          team: state.profile.school || state.profile.name,
-          division: state.profile.division,
-          title, category, booth, venueId, summary,
-          posterBase64: compressed.dataUrl,
-          posterMime: compressed.mimeType,
-          abstractBase64: pdfB64,
-          abstractFileName: pdfFile ? pdfFile.name : ''
-        });
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Submission failed'); return; }
-        if (res.exhibits) state.exhibits = res.exhibits;
-      } else {
-        state.exhibits.unshift({
-          id: 'ex-' + Date.now(),
-          title, category, division: state.profile.division, booth, venueId,
-          team: state.profile.school || state.profile.name,
-          summary,
-          motif: 'robotics',
-          gradient: 'linear-gradient(145deg, #43187a 0%, #5b63f6 52%, #0ea5e9 100%)',
-          imageUrl: compressed.dataUrl,
-          abstractUrl: pdfB64 ? '#' : ''
-        });
-      }
+      app.showToast('Uploading poster & abstract backup…');
+      const res = await app.postToGas({
+        action: 'submitExhibit',
+        submittedByEmail: state.profile.email,
+        submittedBy: state.profile.name,
+        team: state.profile.school || state.profile.name,
+        division: state.profile.division,
+        title, category, booth, venueId, summary,
+        posterBase64: compressed.dataUrl,
+        posterMime: compressed.mimeType,
+        abstractBase64: pdfB64,
+        abstractFileName: pdfFile ? pdfFile.name : ''
+      });
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Submission failed'); return; }
+      if (res.exhibits) state.exhibits = res.exhibits;
 
       app.renderAllViews();
       app.closeModal('modal-submit-exhibit');
       e.target.reset();
+      syncExhibitCategoryPreview();
       app.showToast('Featured Exhibit published!');
     });
 
@@ -963,7 +909,7 @@
     }
 
     // ==========================================================================
-    // 6. OFFICIAL MERCH STORE, CART & GCASH / COD CHECKOUT
+    // 6. MERCH STORE, CART & GCASH / COD CHECKOUT
     // ==========================================================================
     function updateCartBadges() {
       const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
@@ -983,13 +929,13 @@
 
       const items = state.merchItems.filter((m) => String(m.available).toLowerCase() !== 'false');
       if (!items.length) {
-        grid.innerHTML = `<div class="glass-card" style="grid-column:1/-1"><h3>Merch Store Opening Soon</h3><p style="color:var(--text-muted);margin-top:6px">Official 2026 RSTF apparel and souvenirs will appear here once posted by the Secretariat.</p></div>`;
+        grid.innerHTML = `<div class="glass-card" style="grid-column:1/-1"><h3>Merch Store Opening Soon</h3><p style="color:var(--text-muted);margin-top:6px">2026 RSTF apparel and souvenirs will appear here once posted by the Secretariat.</p></div>`;
         return;
       }
 
       grid.innerHTML = items.map((m) => {
         const sizes = String(m.sizes || 'Standard').split(',').map((s) => s.trim()).filter(Boolean);
-        const imgSrc = app.resolveSafeAssetUrl ? app.resolveSafeAssetUrl(m.imageUrl, app.getFallbackLogo()) : (m.imageUrl || './LOGO%20(WITH%20SEALS).png');
+        const imgSrc = app.resolveSafeAssetUrl ? app.resolveSafeAssetUrl(m.imageUrl, app.getFallbackLogo()) : (m.imageUrl || './LOGO%20(WITH%20SEALS).webp');
         return `
           <article class="glass-card merch-card">
             <img src="${esc(imgSrc)}" alt="${esc(m.name)}" loading="lazy" />
@@ -1028,7 +974,7 @@
       if (!listEl || !totalEl) return;
 
       if (!cart.length) {
-        listEl.innerHTML = `<p style="color:var(--text-muted);font-size:0.84rem">Your cart is empty. Add official 2026 RSTF merch first.</p>`;
+        listEl.innerHTML = `<p style="color:var(--text-muted);font-size:0.84rem">Your cart is empty. Add 2026 RSTF merch first.</p>`;
         totalEl.textContent = '₱0';
       } else {
         let total = 0;
@@ -1117,16 +1063,14 @@
         totalAmount
       };
 
-      let savedOrder = {
-        orderCode: 'RSTF-' + String(Date.now()).slice(-6),
-        totalAmount, paymentMethod, quarterLocation, status: 'Pending'
-      };
-
-      if (state.apiUrl) {
-        const res = await app.postToGas(orderPayload);
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Order failed'); return; }
-        savedOrder = res.order;
+      if (!state.apiUrl) {
+        app.showToast('Merch ordering service is not connected yet. Ask the RSTF Secretariat to configure apiUrl in data.js.');
+        return;
       }
+
+      const res = await app.postToGas(orderPayload);
+      if (!res || !res.ok) { app.showToast((res && res.error) || 'Order failed'); return; }
+      const savedOrder = res.order;
 
       const myOrders = app.safeLoad(KEYS.ORDERS, []);
       myOrders.unshift(savedOrder);
