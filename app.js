@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.1 | December 3, 2026, 03:28 PM | [Fix / New Feature] Removed AI chat toggle, added interactive @Myna mention popout with strict @Myna AI trigger, set Myna mascot face as AI chat avatar, hardened sticker tray rendering, and triggered sw.js update check + rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Formatted chat timestamps as mm/dd/yyyy hh:mm am/pm, removed hashtags, added optimistic chat delivery with spinner/tick/X + 3 retries + click-to-retry, added Myna mascot stickers, changed AI trigger to @Myna with persisted public chat replies, and bumped shell cache to rstf2026-shell-v290.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Added and exported withButtonLoading() spinner helper, wrapped chat send & offline caching in loading state + toast feedback, and bumped cache key to rstf2026-shell-v280.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Fixed RSTFApp.onReady() initialization race condition (appInitialized flag) that prevented features.js from registering Google Maps/Auth/Merch hooks, added on-demand Google Maps iframe activation in renderMapWorkspace(), ensured locateOnMap() re-renders immediately, and bumped cache bucket to rstf2026-shell-v275.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both sidebar and mobile header wordmarks and bumped fallback cache bucket to rstf2026-shell-v274 matching sw.js.
- * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v272 matching sw.js after wiring the live GAS Web App URL in data.js.
  * ============================================================================
  */
 (function () {
@@ -16,6 +16,7 @@
 
   const FALLBACK_LOGO = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.logoUrl) || './LOGO%20(WITH%20SEALS).webp';
   const FALLBACK_BANNER = (DATA.DEFAULT_SETTINGS && DATA.DEFAULT_SETTINGS.bannerUrl) || './Tarpaulin.webp';
+  const MYNA_AVATAR = './mascot/Myna_Chat.webp';
 
   const STORAGE_KEYS = {
     PROFILE: 'rstf2026_profile',
@@ -456,10 +457,8 @@
       scheduleAiAutoRestore(until);
     }
     const hideAi = !adminAllowed || limited;
-    const toggleBtn = document.getElementById('toggle-user-ai');
-    if (toggleBtn) {
-      toggleBtn.classList.toggle('hidden', hideAi);
-      toggleBtn.textContent = '✨ Ask @Myna';
+    if (hideAi) {
+      document.getElementById('chat-mention-popover')?.classList.add('hidden');
     }
     const abstractBtn = document.getElementById('btn-generate-abstract-ai');
     if (abstractBtn) {
@@ -774,7 +773,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v290');
+            const cache = await caches.open('rstf2026-shell-v291');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1764,8 +1763,7 @@
 
   function getAvatarMarkup(avatarUrl, authorName, className, isBot, botColor) {
     if (isBot) {
-      const spanClass = className === 'msg-avatar-img' ? 'msg-avatar' : 'avatar-circle';
-      return `<span class="${spanClass}" style="background:${escapeHtml(botColor || '#5b63f6')}">${escapeHtml(getInitials(authorName))}</span>`;
+      return `<img src="${escapeHtml(MYNA_AVATAR)}" alt="${escapeHtml(authorName || 'Myna AI')}" class="${className} bot-myna-avatar" />`;
     }
     const cleanUrl = String(avatarUrl || '').trim();
     if (cleanUrl) {
@@ -2082,9 +2080,12 @@
         : '';
 
       const sticker = parseStickerMessage(m.text);
+      const formattedTextHtml = m.text
+        ? `<div>${escapeHtml(m.text).replace(/(^|\s)(@myna)\b/gi, '$1<span class="chat-mention-tag">$2</span>')}</div>`
+        : '';
       const bodyContentHtml = sticker
         ? `<img src="${escapeHtml(sticker.src)}" alt="${escapeHtml(sticker.label)}" class="msg-sticker-img" loading="lazy" />`
-        : (m.text ? `<div>${escapeHtml(m.text)}</div>` : '');
+        : formattedTextHtml;
 
       let statusHtml = '';
       if (sendState === 'sending') {
@@ -2360,7 +2361,7 @@
           }
         }, 2600);
 
-        if (/(^|\s)@myna\b/i.test(entry.text)) {
+        if (!parseStickerMessage(entry.text) && /(?:^|\s)@myna\b/i.test(entry.text)) {
           await triggerMynaAiReply(entry.channelId, entry.text, entry.msg);
         }
         return;
@@ -2793,29 +2794,70 @@
       else openModal('modal-auth');
     });
 
-    document.getElementById('toggle-user-ai')?.addEventListener('click', () => {
-      if (isAiRateLimited()) {
-        syncAiAvailabilityUI();
-        showToast(friendlyAiError('', true));
+    const chatInputEl = document.getElementById('chat-input');
+    const mentionPopoverEl = document.getElementById('chat-mention-popover');
+    const mentionBtnEl = document.getElementById('btn-mention-myna');
+
+    function updateMynaMentionPopover() {
+      if (!chatInputEl || !mentionPopoverEl) return;
+      const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+      if (!botAllowed || isAiRateLimited()) {
+        mentionPopoverEl.classList.add('hidden');
         return;
       }
-      const input = document.getElementById('chat-input');
-      if (input) {
-        if (!/(^|\s)@myna\b/i.test(input.value)) {
-          input.value = `@Myna ${input.value}`.trimStart();
-        }
-        input.focus();
+      const pos = typeof chatInputEl.selectionStart === 'number' ? chatInputEl.selectionStart : chatInputEl.value.length;
+      const beforeCursor = chatInputEl.value.slice(0, pos);
+      const match = /(?:^|\s)@([a-zA-Z]{0,12})$/.exec(beforeCursor);
+      const partial = match ? match[1].toLowerCase() : null;
+      const showMention = match !== null && 'myna'.startsWith(partial);
+      mentionPopoverEl.classList.toggle('hidden', !showMention);
+    }
+
+    function applyMynaMentionCompletion() {
+      if (!chatInputEl) return;
+      const pos = typeof chatInputEl.selectionStart === 'number' ? chatInputEl.selectionStart : chatInputEl.value.length;
+      const beforeCursor = chatInputEl.value.slice(0, pos);
+      const afterCursor = chatInputEl.value.slice(pos);
+      const replaced = beforeCursor.replace(/(^|\s)@[a-zA-Z]{0,12}$/, '$1@Myna ');
+      chatInputEl.value = replaced + afterCursor.replace(/^\s+/, '');
+      mentionPopoverEl?.classList.add('hidden');
+      chatInputEl.focus();
+      try {
+        chatInputEl.setSelectionRange(replaced.length, replaced.length);
+      } catch (_) {}
+    }
+
+    chatInputEl?.addEventListener('input', updateMynaMentionPopover);
+    chatInputEl?.addEventListener('keyup', updateMynaMentionPopover);
+    chatInputEl?.addEventListener('click', updateMynaMentionPopover);
+    chatInputEl?.addEventListener('keydown', (e) => {
+      if (!mentionPopoverEl || mentionPopoverEl.classList.contains('hidden')) return;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        applyMynaMentionCompletion();
+      } else if (e.key === 'Escape') {
+        mentionPopoverEl.classList.add('hidden');
       }
+    });
+    mentionBtnEl?.addEventListener('mousedown', (e) => e.preventDefault());
+    mentionBtnEl?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      applyMynaMentionCompletion();
     });
 
     document.getElementById('btn-chat-stickers')?.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       const tray = document.getElementById('chat-sticker-tray');
       const btn = document.getElementById('btn-chat-stickers');
       if (!tray) return;
+      if (!tray.children.length) renderStickerTray();
       const willOpen = tray.classList.contains('hidden');
       tray.classList.toggle('hidden', !willOpen);
       btn?.classList.toggle('active', willOpen);
+      mentionPopoverEl?.classList.add('hidden');
+      if (willOpen) scrollChatToBottom();
     });
 
     document.getElementById('chat-sticker-tray')?.addEventListener('click', (e) => {
@@ -2828,6 +2870,9 @@
       if (!e.target.closest('#chat-sticker-tray') && !e.target.closest('#btn-chat-stickers')) {
         document.getElementById('chat-sticker-tray')?.classList.add('hidden');
         document.getElementById('btn-chat-stickers')?.classList.remove('active');
+      }
+      if (!e.target.closest('#chat-mention-popover') && e.target !== chatInputEl) {
+        mentionPopoverEl?.classList.add('hidden');
       }
     });
 
@@ -2881,6 +2926,7 @@
 
     document.getElementById('chat-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      document.getElementById('chat-mention-popover')?.classList.add('hidden');
       const input = document.getElementById('chat-input');
       if (!input) return;
       const val = input.value;
@@ -3188,7 +3234,7 @@
   function initPwaInstall() {
     if ('serviceWorker' in navigator && !window.__RSTF_IS_STANDALONE__ &&
         (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
     }
 
     let deferredPrompt = null;

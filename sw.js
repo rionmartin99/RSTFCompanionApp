@@ -1,26 +1,27 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.1 | December 3, 2026, 03:28 PM | [Fix] Switched .js and .css from cache-first to network-first so deployed updates never mix new HTML with stale cached JS/CSS, added ?v=2.9.1 precache URLs, included Myna_Chat.webp, and bumped CACHE_NAME to rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v290 for mm/dd/yyyy hh:mm am/pm chat timestamps, mascot stickers, optimistic retry delivery, @Myna AI trigger, and hashtag removal.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v280 for Exhibit Approval & Owner Edit workflow, Maps route-planner grid, and loading spinners.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v275 for the RSTFApp.onReady initialization fix and Google Maps Live iframe & GPS updates.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v274 after removing the atom SVG from the RSTF header wordmarks.
- * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v272 so all browsers fetch data.js with the live Google Apps Script Web App URL.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v290';
+const CACHE_NAME = 'rstf2026-shell-v291';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css',
-  './data.js',
-  './app.js',
-  './features.js',
+  './styles.css?v=2.9.1',
+  './data.js?v=2.9.1',
+  './app.js?v=2.9.1',
+  './features.js?v=2.9.1',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
   './mascot/Myna_Main_Page.webp',
-  './mascot/Myna_Waving_Hand.webp'
+  './mascot/Myna_Waving_Hand.webp',
+  './mascot/Myna_Chat.webp'
 ];
 
 const FULL_OFFLINE_URLS = [
@@ -28,7 +29,6 @@ const FULL_OFFLINE_URLS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './mascot/Myna_Happy.webp',
-  './mascot/Myna_Chat.webp',
   './mascot/Myna_Help.webp',
   './mascot/Myna_Shopping.webp',
   './mascot/Myna_winner.webp',
@@ -59,8 +59,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/admin.html')) return;
 
-  const isStaticAsset = /\.(css|js|webp|png|jpg|jpeg|svg|woff2)$/i.test(url.pathname);
-  if (isStaticAsset) {
+  const isImmutableMedia = /\.(webp|png|jpg|jpeg|svg|woff2)$/i.test(url.pathname);
+  if (isImmutableMedia) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const netFetch = fetch(req)

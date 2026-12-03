@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Removed the chat AI toggle button, added the interactive @Myna mention popout (#chat-mention-popover), set Myna's face in #chat-typing, and added ?v=2.9.1 asset cache-busting strings.
   v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed Public Chat hashtags, replaced AI toggle with Ask @Myna shortcut, and added Myna mascot sticker picker button & tray in the chat composer.
   v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Featured Exhibits & Merch placeholder subtitles, fixed Maps From/To & Swap/Clear grid alignment, added My Submitted Exhibits approval status & owner edit flow, and added loading button spinners.
   v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live workspace with on-demand iframe loading (data-default-src), geolocation/fullscreen permissions, and direct #btn-open-gmaps-external fallback link.
   v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both the sidebar and mobile header brand wordmarks.
-  v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Replaced Booth Number in Exhibit Submission with official Category Codes (LS-I through SIE-T) + Full Category Name and Participation Type, and renamed #btn-reset-demo to #btn-clear-cache for production deployment mode.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.1" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -619,7 +619,6 @@
 
       <div class="chat-identity-bar">
         <div class="chat-me-info">
-          <button type="button" id="toggle-user-ai" class="bot-chip toggleable" title="Insert @Myna to ask the AI Assistant">✨ Ask @Myna</button>
           <span id="chat-identity-label">Sign in required to chat</span>
         </div>
         <button type="button" id="btn-chat-edit-profile" class="text-link">Account</button>
@@ -628,6 +627,7 @@
       <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
 
       <div id="chat-typing" class="chat-typing hidden">
+        <img src="./mascot/Myna_Chat.webp" alt="Myna AI" class="msg-avatar-img bot-myna-avatar typing-myna-avatar" />
         <span class="typing-dots"><i></i><i></i><i></i></span>
         <span>Myna is typing a reply… ✨</span>
       </div>
@@ -649,6 +649,16 @@
       </div>
 
       <div id="chat-sticker-tray" class="chat-sticker-tray hidden" aria-label="Myna Mascot Stickers"></div>
+
+      <div id="chat-mention-popover" class="chat-mention-popover hidden" role="listbox" aria-label="Mention Myna AI">
+        <button type="button" id="btn-mention-myna" class="mention-option-btn" role="option">
+          <img src="./mascot/Myna_Chat.webp" alt="Myna AI" class="mention-avatar-img bot-myna-avatar" />
+          <span class="mention-option-copy">
+            <strong>@Myna <span class="mention-badge">AI Assistant</span></strong>
+            <span>Tag Myna to get a reply in Public Chat</span>
+          </span>
+        </button>
+      </div>
 
       <form id="chat-form" class="chat-composer">
         <input id="chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
@@ -1132,8 +1142,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
-  <script src="./features.js"></script>
+  <script src="./data.js?v=2.9.1"></script>
+  <script src="./app.js?v=2.9.1"></script>
+  <script src="./features.js?v=2.9.1"></script>
 </body>
 </html>

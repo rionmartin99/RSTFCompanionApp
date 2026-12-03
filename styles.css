@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Added flex-shrink: 0 to .chat-sticker-tray, styled #chat-mention-popover (@Myna mention popup) + .chat-mention-tag pills, and added .bot-myna-avatar + .typing-myna-avatar face framing.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed hashtag styles and added message delivery status icons (sending spinner, sent tick, failed retry), mascot sticker tray, and compact chat sticker sizing.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Upgraded .route-planner-row to a clean CSS Grid (side-by-side Swap + Clear Route on mobile, inline on tablet/desktop), added .btn-loading/.btn-spinner styles, and styled #my-exhibits-section + approval status pills.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Gave .gmaps-iframe explicit display/height dimensions (460px desktop, 340px mobile) so embedded Google Maps never collapses to 0px height.
  * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed unused .letter-atom and .atom-svg styles after removing the atom SVG from the RSTF header wordmarks.
- * v2.7.0 | December 3, 2026, 01:20 PM | [Fix] Removed unused .cloud-sync-pill status indicator styles from the Main App header.
  * ============================================================================
  */
 
@@ -2858,6 +2858,7 @@ a {
   to { transform: scale(1); opacity: 1; }
 }
 .chat-sticker-tray {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
@@ -2923,6 +2924,75 @@ a {
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+}
+.bot-myna-avatar {
+  object-fit: cover;
+  object-position: 50% 14%;
+  background: linear-gradient(135deg, #14b8a6, #6366f1);
+  border: 1.5px solid rgba(94, 234, 212, 0.72);
+}
+.typing-myna-avatar {
+  width: 24px;
+  height: 24px;
+}
+.chat-mention-popover {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border-glass);
+  background: rgba(12, 18, 48, 0.98);
+}
+.mention-option-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  background: rgba(20, 184, 166, 0.14);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.mention-option-btn:hover {
+  background: rgba(20, 184, 166, 0.25);
+  border-color: rgba(94, 234, 212, 0.75);
+}
+.mention-avatar-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mention-option-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font-size: 0.78rem;
+}
+.mention-option-copy > span {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+.mention-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.24);
+  color: #5eead4;
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+.chat-mention-tag {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(20, 184, 166, 0.24);
+  color: #99f6e4;
+  font-weight: 700;
 }
 .react-picker-wrap { position: relative; display: inline-block; }
 .react-popover {
