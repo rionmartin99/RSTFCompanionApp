@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped fallback cache bucket to rstf2026-shell-v292 matching sw.js for Instant Registration Without Email OTP.
  * v2.9.1 | December 3, 2026, 03:28 PM | [Fix / New Feature] Removed AI chat toggle, added interactive @Myna mention popout with strict @Myna AI trigger, set Myna mascot face as AI chat avatar, hardened sticker tray rendering, and triggered sw.js update check + rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Formatted chat timestamps as mm/dd/yyyy hh:mm am/pm, removed hashtags, added optimistic chat delivery with spinner/tick/X + 3 retries + click-to-retry, added Myna mascot stickers, changed AI trigger to @Myna with persisted public chat replies, and bumped shell cache to rstf2026-shell-v290.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Added and exported withButtonLoading() spinner helper, wrapped chat send & offline caching in loading state + toast feedback, and bumped cache key to rstf2026-shell-v280.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Fixed RSTFApp.onReady() initialization race condition (appInitialized flag) that prevented features.js from registering Google Maps/Auth/Merch hooks, added on-demand Google Maps iframe activation in renderMapWorkspace(), ensured locateOnMap() re-renders immediately, and bumped cache bucket to rstf2026-shell-v275.
- * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both sidebar and mobile header wordmarks and bumped fallback cache bucket to rstf2026-shell-v274 matching sw.js.
  * ============================================================================
  */
 (function () {
@@ -773,7 +773,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v291');
+            const cache = await caches.open('rstf2026-shell-v292');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }

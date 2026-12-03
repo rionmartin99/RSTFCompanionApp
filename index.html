@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed #auth-verify-form, updated register button & copy, and bumped ?v=2.9.2 cache-busting query strings).
   v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Removed the chat AI toggle button, added the interactive @Myna mention popout (#chat-mention-popover), set Myna's face in #chat-typing, and added ?v=2.9.1 asset cache-busting strings.
   v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed Public Chat hashtags, replaced AI toggle with Ask @Myna shortcut, and added Myna mascot sticker picker button & tray in the chat composer.
   v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Featured Exhibits & Merch placeholder subtitles, fixed Maps From/To & Swap/Clear grid alignment, added My Submitted Exhibits approval status & owner edit flow, and added loading button spinners.
   v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live workspace with on-demand iframe loading (data-default-src), geolocation/fullscreen permissions, and direct #btn-open-gmaps-external fallback link.
-  v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed the atom SVG icon between RS and TF in both the sidebar and mobile header brand wordmarks.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.1" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.2" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -738,7 +738,7 @@
     <div class="modal-card glass-card">
       <button type="button" class="modal-close" data-close-modal="modal-profile" aria-label="Close modal">×</button>
       <h2 id="modal-profile-title" class="modal-heading">My 2026 RSTF Profile &amp; Account</h2>
-      <p id="profile-account-status" class="modal-sub">Sign in or register with email verification to upload exhibits and sync your pass.</p>
+      <p id="profile-account-status" class="modal-sub">Sign in or register an account to join Public Chat, check in, and sync your pass.</p>
 
       <div id="profile-auth-cta" class="profile-auth-cta">
         <button type="button" id="btn-open-auth-modal" class="btn-primary">Sign In / Register Account</button>
@@ -810,7 +810,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ACCOUNT AUTH (Sign In / Register + Email Verify / Forgot Password) -->
+  <!-- MODAL: ACCOUNT AUTH (Sign In / Instant Registration / Forgot Password) -->
   <div id="modal-auth" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
     <div class="modal-card glass-card">
       <button type="button" class="modal-close" data-close-modal="modal-auth" aria-label="Close modal">×</button>
@@ -848,7 +848,7 @@
             <input id="reg-name" type="text" required placeholder="Juan Dela Cruz" />
           </div>
           <div class="form-field">
-            <label for="reg-email">Email (for Verification)</label>
+            <label for="reg-email">Email Address</label>
             <input id="reg-email" type="email" required placeholder="juan@example.com" />
           </div>
         </div>
@@ -923,18 +923,7 @@
           <label for="reg-avatar-file">Profile Photo (optional — defaults to grayscale 2026 RSTF logo)</label>
           <input id="reg-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" />
         </div>
-        <button type="submit" class="btn-primary">Register &amp; Send Verification Code</button>
-      </form>
-
-      <!-- Verify Email Panel -->
-      <form id="auth-verify-form" class="profile-form auth-panel hidden">
-        <p class="modal-sub">Enter the 6-digit verification code sent to <strong id="verify-email-label"></strong>.</p>
-        <div class="form-field">
-          <label for="verify-code-input">Verification Code</label>
-          <input id="verify-code-input" type="text" maxlength="6" required placeholder="6-digit code" />
-        </div>
-        <button type="submit" class="btn-amber">Verify Email &amp; Activate</button>
-        <button type="button" id="btn-resend-verify-code" class="btn-ghost">Resend Verification Code</button>
+        <button type="submit" class="btn-primary">Create Account &amp; Sign In</button>
       </form>
 
       <!-- Forgot Password Panel -->
@@ -1142,8 +1131,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.1"></script>
-  <script src="./app.js?v=2.9.1"></script>
-  <script src="./features.js?v=2.9.1"></script>
+  <script src="./data.js?v=2.9.2"></script>
+  <script src="./app.js?v=2.9.2"></script>
+  <script src="./features.js?v=2.9.2"></script>
 </body>
 </html>

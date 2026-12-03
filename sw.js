@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v292 and ?v=2.9.2 asset URLs for Instant Registration Without Email OTP.
  * v2.9.1 | December 3, 2026, 03:28 PM | [Fix] Switched .js and .css from cache-first to network-first so deployed updates never mix new HTML with stale cached JS/CSS, added ?v=2.9.1 precache URLs, included Myna_Chat.webp, and bumped CACHE_NAME to rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v290 for mm/dd/yyyy hh:mm am/pm chat timestamps, mascot stickers, optimistic retry delivery, @Myna AI trigger, and hashtag removal.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v280 for Exhibit Approval & Owner Edit workflow, Maps route-planner grid, and loading spinners.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v275 for the RSTFApp.onReady initialization fix and Google Maps Live iframe & GPS updates.
- * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v274 after removing the atom SVG from the RSTF header wordmarks.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v291';
+const CACHE_NAME = 'rstf2026-shell-v292';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.9.1',
-  './data.js?v=2.9.1',
-  './app.js?v=2.9.1',
-  './features.js?v=2.9.1',
+  './styles.css?v=2.9.2',
+  './data.js?v=2.9.2',
+  './app.js?v=2.9.2',
+  './features.js?v=2.9.2',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
