@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero overlay to corner/bottom grid (.hero-top-row, .hero-bottom-bar, .hero-myna-slot) with light edge scrim so banner art is visible, compacted chips & CTA buttons, and removed search-bar chat button styles.
  * v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Added flex-shrink: 0 to .chat-sticker-tray, styled #chat-mention-popover (@Myna mention popup) + .chat-mention-tag pills, and added .bot-myna-avatar + .typing-myna-avatar face framing.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed hashtag styles and added message delivery status icons (sending spinner, sent tick, failed retry), mascot sticker tray, and compact chat sticker sizing.
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Upgraded .route-planner-row to a clean CSS Grid (side-by-side Swap + Clear Route on mobile, inline on tablet/desktop), added .btn-loading/.btn-spinner styles, and styled #my-exhibits-section + approval status pills.
  * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Gave .gmaps-iframe explicit display/height dimensions (460px desktop, 340px mobile) so embedded Google Maps never collapses to 0px height.
- * v2.7.4 | December 3, 2026, 02:14 PM | [Fix] Removed unused .letter-atom and .atom-svg styles after removing the atom SVG from the RSTF header wordmarks.
  * ============================================================================
  */
 
@@ -538,26 +538,6 @@ a {
   justify-content: center;
 }
 
-.search-divider {
-  width: 1px;
-  height: 20px;
-  background: var(--border-glass);
-}
-
-.search-chat-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: none;
-  background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(91, 99, 246, 0.4);
-}
-
 .search-results-dropdown {
   position: absolute;
   top: calc(100% + 8px);
@@ -878,9 +858,9 @@ a {
   overflow: hidden;
   border: 1px solid rgba(245, 158, 11, 0.28);
   box-shadow: var(--shadow-soft);
-  min-height: 220px;
+  min-height: 260px;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
 }
 
 .hero-media {
@@ -899,23 +879,31 @@ a {
 .hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 12, 33, 0.22) 0%, rgba(8, 12, 33, 0.72) 52%, rgba(8, 12, 33, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(8, 12, 33, 0.52) 0%, rgba(8, 12, 33, 0.03) 26%, rgba(8, 12, 33, 0.03) 64%, rgba(8, 12, 33, 0.86) 100%);
 }
 
 .hero-overlay-content {
   position: relative;
   z-index: 2;
-  padding: 18px;
+  padding: 12px 14px;
   width: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-top-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
 }
 
 .hero-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .chip {
@@ -923,6 +911,13 @@ a {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.hero-badges .chip {
+  padding: 2px 8px;
+  font-size: 0.64rem;
+  line-height: 1.25;
+  backdrop-filter: blur(6px);
 }
 
 .chip-amber {
@@ -942,23 +937,107 @@ a {
   color: #6ee7b7;
 }
 
-.hero-title {
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-  font-weight: 800;
-  color: #ffffff;
+.hero-bottom-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "myna sub ctas";
+  align-items: end;
+  gap: 8px 14px;
+  margin-top: auto;
+  width: 100%;
+}
+
+.hero-myna-slot {
+  grid-area: myna;
+  justify-self: start;
+  align-self: end;
+}
+
+.hero-myna-slot .myna-sticker-img {
+  height: 64px;
 }
 
 .hero-subtitle {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  max-width: 66ch;
+  grid-area: sub;
+  justify-self: center;
+  align-self: end;
+  text-align: center;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #f1f5f9;
+  text-shadow: 0 1px 6px rgba(4, 7, 25, 0.92);
+  max-width: 46ch;
+  margin: 0 auto 2px;
 }
 
 .hero-cta-row {
+  grid-area: ctas;
+  justify-self: end;
+  align-self: end;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 0;
+  max-width: 390px;
+}
+
+.hero-cta-row .btn-primary,
+.hero-cta-row .btn-amber,
+.hero-cta-row .btn-ghost {
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  border-radius: 9px;
+  gap: 5px;
+}
+
+.hero-cta-row svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 767px) {
+  .hero-card {
+    min-height: 255px;
+  }
+  .hero-overlay-content {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .hero-badges {
+    gap: 4px;
+  }
+  .hero-badges .chip {
+    padding: 2px 6px;
+    font-size: 0.56rem;
+  }
+  .hero-bottom-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "myna ctas"
+      "sub sub";
+    gap: 6px 8px;
+  }
+  .hero-myna-slot .myna-sticker-img {
+    height: 48px;
+  }
+  .hero-cta-row {
+    gap: 4px;
+    max-width: none;
+  }
+  .hero-cta-row .btn-primary,
+  .hero-cta-row .btn-amber,
+  .hero-cta-row .btn-ghost {
+    padding: 5px 8px;
+    font-size: 0.65rem;
+    border-radius: 8px;
+  }
+  .hero-subtitle {
+    font-size: 0.64rem;
+    line-height: 1.3;
+    max-width: 100%;
+    margin: 0 auto;
+  }
 }
 
 /* Featured Exhibits Carousel */
@@ -3294,7 +3373,7 @@ a {
   }
 
   .hero-card {
-    min-height: 248px;
+    min-height: 310px;
   }
 
   .exhibit-poster-card {
@@ -3601,22 +3680,6 @@ a {
   transform: translateY(-50%) translateX(0);
 }
 
-.hero-overlay-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  width: 100%;
-}
-
-.hero-overlay-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
 .view-header-actions {
   display: flex;
   align-items: center;
@@ -3777,10 +3840,6 @@ a {
   }
   .myna-sticker.medium .myna-sticker-img {
     height: 46px;
-  }
-  .hero-overlay-row {
-    align-items: flex-start;
-    gap: 10px;
   }
   .info-subnav {
     display: grid;

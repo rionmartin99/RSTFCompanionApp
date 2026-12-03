@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.4 | December 4, 2026, 07:42 AM | [Fix] Removed DOM listeners/references for removed #home-hero-title and #btn-search-chat, and bumped fallback cache bucket to rstf2026-shell-v294 matching sw.js.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed chat Account trigger (#btn-chat-edit-profile), locked Profile modal to read-only details + photo upload only, removed Fallback Avatar Color (AVATAR_SWATCHES), and bumped shell cache to rstf2026-shell-v293.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped fallback cache bucket to rstf2026-shell-v292 matching sw.js for Instant Registration Without Email OTP.
  * v2.9.1 | December 3, 2026, 03:28 PM | [Fix / New Feature] Removed AI chat toggle, added interactive @Myna mention popout with strict @Myna AI trigger, set Myna mascot face as AI chat avatar, hardened sticker tray rendering, and triggered sw.js update check + rstf2026-shell-v291.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Formatted chat timestamps as mm/dd/yyyy hh:mm am/pm, removed hashtags, added optimistic chat delivery with spinner/tick/X + 3 retries + click-to-retry, added Myna mascot stickers, changed AI trigger to @Myna with persisted public chat replies, and bumped shell cache to rstf2026-shell-v290.
- * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Added and exported withButtonLoading() spinner helper, wrapped chat send & offline caching in loading state + toast feedback, and bumped cache key to rstf2026-shell-v280.
  * ============================================================================
  */
 (function () {
@@ -518,9 +518,6 @@
       applyImgWithFallback(img, bannerUrl, FALLBACK_BANNER);
     });
 
-    const heroTitle = document.getElementById('home-hero-title');
-    if (heroTitle && state.eventMeta.title) heroTitle.textContent = state.eventMeta.title;
-
     const arrBadge = document.getElementById('sidebar-arrival-badge');
     if (arrBadge) arrBadge.textContent = String(state.attendanceCount || 0);
 
@@ -772,7 +769,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v293');
+            const cache = await caches.open('rstf2026-shell-v294');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -2766,7 +2763,6 @@
     // Chat Panel, AI Toggle, Hashtags, Compressed Photo Upload & FB Reactions
     document.getElementById('btn-toggle-chat')?.addEventListener('click', () => closeOrToggleChatPanel(false));
     document.getElementById('btn-close-chat')?.addEventListener('click', () => closeOrToggleChatPanel(true));
-    document.getElementById('btn-search-chat')?.addEventListener('click', openChatPanel);
     document.getElementById('btn-chat-signin-gate')?.addEventListener('click', () => {
       if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('register');
       else openModal('modal-auth');

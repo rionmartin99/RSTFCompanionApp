@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero banner overlay elements to corners/bottom to showcase banner artwork across desktop & mobile, removed redundant hero title and search-bar chat button (#btn-search-chat), and bumped ?v=2.9.4 asset strings.
   v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed Account link from chat header, locked profile details (photo upload only + removed Fallback Avatar Color), removed redundant Full Category & Participation Type field from Exhibit submission, and bumped ?v=2.9.3 asset strings.
   v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed #auth-verify-form, updated register button & copy, and bumped ?v=2.9.2 cache-busting query strings).
   v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Removed the chat AI toggle button, added the interactive @Myna mention popout (#chat-mention-popover), set Myna's face in #chat-typing, and added ?v=2.9.1 asset cache-busting strings.
   v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed Public Chat hashtags, replaced AI toggle with Ask @Myna shortcut, and added Myna mascot sticker picker button & tray in the chat composer.
-  v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Featured Exhibits & Merch placeholder subtitles, fixed Maps From/To & Swap/Clear grid alignment, added My Submitted Exhibits approval status & owner edit flow, and added loading button spinners.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.3" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.4" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -145,10 +145,6 @@
             <button id="btn-clear-search" class="clear-search-btn hidden" type="button" aria-label="Clear search">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
-            <span class="search-divider" aria-hidden="true"></span>
-            <button id="btn-search-chat" class="search-chat-btn" type="button" title="Jump to Public Chat" aria-label="Open Public Chat">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            </button>
           </div>
           <div id="search-results" class="search-results-dropdown hidden" role="listbox" aria-label="Search results"></div>
         </div>
@@ -193,7 +189,7 @@
 
       <main id="main-content" class="main-content">
         <!-- ======================== VIEW: HOME ======================== -->
-        <section id="view-home" class="app-view active" aria-labelledby="home-hero-title">
+        <section id="view-home" class="app-view active" aria-label="2026 Regional Science &amp; Technology Fair Home">
           <!-- Hero Tarpaulin Banner -->
           <div class="hero-card">
             <div class="hero-media">
@@ -201,30 +197,29 @@
               <div class="hero-scrim"></div>
             </div>
             <div class="hero-overlay-content">
-              <div class="hero-overlay-row">
-                <div class="myna-slot">
+              <div class="hero-top-row">
+                <div class="hero-badges">
+                  <span class="chip chip-amber">Dec 12–13, 2026</span>
+                  <span class="chip chip-glass">Kidapawan City, Cotabato</span>
+                  <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
+                </div>
+              </div>
+              <div class="hero-bottom-bar">
+                <div class="myna-slot hero-myna-slot">
                   <button type="button" class="myna-sticker" data-myna-id="home-hero" aria-label="Myna mascot sticker">
                     <img src="./mascot/Myna_Main_Page.webp" alt="Myna Mascot" class="myna-sticker-img" decoding="async" />
                     <span class="myna-sparkles" aria-hidden="true"></span>
                   </button>
                 </div>
-                <div class="hero-overlay-main">
-                  <div class="hero-badges">
-                    <span class="chip chip-amber">Dec 12–13, 2026</span>
-                    <span class="chip chip-glass">Kidapawan City, Cotabato</span>
-                    <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
-                  </div>
-                  <h1 id="home-hero-title" class="hero-title">2026 Regional Science &amp; Technology Fair</h1>
-                  <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
-                  <div class="hero-cta-row">
-                    <button type="button" class="btn-primary" id="btn-hero-checkin">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
-                      Scan Venue QR
-                    </button>
-                    <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
-                    <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
-                    <button type="button" class="btn-ghost hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
-                  </div>
+                <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
+                <div class="hero-cta-row">
+                  <button type="button" class="btn-primary" id="btn-hero-checkin">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
+                    Scan Venue QR
+                  </button>
+                  <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
+                  <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
+                  <button type="button" class="btn-ghost hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
                 </div>
               </div>
             </div>
@@ -1079,8 +1074,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.3"></script>
-  <script src="./app.js?v=2.9.3"></script>
-  <script src="./features.js?v=2.9.3"></script>
+  <script src="./data.js?v=2.9.4"></script>
+  <script src="./app.js?v=2.9.4"></script>
+  <script src="./features.js?v=2.9.4"></script>
 </body>
 </html>
