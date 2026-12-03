@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Styled subtle .home-credit-footnote below Participating Units & Partners card.
  * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Aligned desktop .hero-bottom-bar to keep all CTA buttons in a single bottom-right row beside Myna and the subtitle centered in its own bottom row underneath, matching mobile layout.
  * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero overlay to corner/bottom grid (.hero-top-row, .hero-bottom-bar, .hero-myna-slot) with light edge scrim so banner art is visible, compacted chips & CTA buttons, and removed search-bar chat button styles.
  * v2.9.1 | December 3, 2026, 03:28 PM | [New Feature / Fix] Added flex-shrink: 0 to .chat-sticker-tray, styled #chat-mention-popover (@Myna mention popup) + .chat-mention-tag pills, and added .bot-myna-avatar + .typing-myna-avatar face framing.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed hashtag styles and added message delivery status icons (sending spinner, sent tick, failed retry), mascot sticker tray, and compact chat sticker sizing.
- * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Upgraded .route-planner-row to a clean CSS Grid (side-by-side Swap + Clear Route on mobile, inline on tablet/desktop), added .btn-loading/.btn-spinner styles, and styled #my-exhibits-section + approval status pills.
  * ============================================================================
  */
 
@@ -3942,4 +3942,14 @@ a {
   background: rgba(239, 68, 68, 0.18);
   border: 1px solid rgba(239, 68, 68, 0.45);
   color: #fca5a5;
+}
+
+.home-credit-footnote {
+  margin-top: 12px;
+  padding: 2px 8px 6px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(148, 163, 184, 0.55);
 }

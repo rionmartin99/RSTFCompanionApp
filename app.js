@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v296 matching sw.js.
  * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v295 matching sw.js for desktop Hero Banner alignment.
  * v2.9.4 | December 4, 2026, 07:42 AM | [Fix] Removed DOM listeners/references for removed #home-hero-title and #btn-search-chat, and bumped fallback cache bucket to rstf2026-shell-v294 matching sw.js.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed chat Account trigger (#btn-chat-edit-profile), locked Profile modal to read-only details + photo upload only, removed Fallback Avatar Color (AVATAR_SWATCHES), and bumped shell cache to rstf2026-shell-v293.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped fallback cache bucket to rstf2026-shell-v292 matching sw.js for Instant Registration Without Email OTP.
- * v2.9.1 | December 3, 2026, 03:28 PM | [Fix / New Feature] Removed AI chat toggle, added interactive @Myna mention popout with strict @Myna AI trigger, set Myna mascot face as AI chat avatar, hardened sticker tray rendering, and triggered sw.js update check + rstf2026-shell-v291.
  * ============================================================================
  */
 (function () {
@@ -769,7 +769,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v295');
+            const cache = await caches.open('rstf2026-shell-v296');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
