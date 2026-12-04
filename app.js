@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Auto-matched exhibit preview card icons by category (with Admin override & None support), removed "Locate Hall" button from Fair Info & Exhibits cards, excluded exhibit photos from Photo Gallery, and bumped fallback cache bucket to rstf2026-shell-v2110.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Removed division/school labels from exhibit cards and search hits, hid + Submit Exhibit after submission, added author ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and bumped fallback cache bucket to rstf2026-shell-v2100.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Removed "Navigate to Hall" button and division/school label from openExhibitModal exhibit detail viewer; bumped fallback cache bucket to rstf2026-shell-v299.
  * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Started default wayfinding routes from ordered pin #1 to pin #2 across Home mini-map and Maps workspace, detected pin reorders in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v298.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-chat listener and bumped fallback cache bucket to rstf2026-shell-v297 matching sw.js.
- * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v296 matching sw.js.
  * ============================================================================
  */
 (function () {
@@ -794,7 +794,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v2100');
+            const cache = await caches.open('rstf2026-shell-v2110');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1040,6 +1040,27 @@
   // ============================================================================
   // FEATURED EXHIBITS CAROUSEL & SVG MOTIFS
   // ============================================================================
+  function inferExhibitMotif(booth, category) {
+    const code = String(booth || '').trim().toUpperCase();
+    const cat = String(category || '').toLowerCase();
+    if (code.startsWith('LS') || /life\s*sci|bio|plant|botan|zoolog/.test(cat)) return 'eco';
+    if (code.startsWith('PS') || /physical\s*sci|physic|chem|materi/.test(cat)) return 'physics';
+    if (code.startsWith('RIM') || /robot|intelligent\s*mach|mechatron/.test(cat)) return 'robotics';
+    if (code.startsWith('MCS') || /math|comput|algorithm|stat/.test(cat)) return 'math';
+    if (code.startsWith('SIE') || /innovation\s*expo|invent|engineer|energy/.test(cat)) return 'energy';
+    return 'physics';
+  }
+
+  function resolveExhibitMotif(ex) {
+    const raw = String((ex && ex.motif) || '').trim().toLowerCase();
+    if (raw === 'none') return 'none';
+    if (raw === 'robotics-manual') return 'robotics';
+    const inferred = inferExhibitMotif(ex && ex.booth, ex && ex.category);
+    if (!raw || raw === 'auto') return inferred;
+    if (raw === 'robotics' && inferred !== 'robotics') return inferred;
+    return raw;
+  }
+
   function getMotifSvg(motif) {
     const motifs = {
       robotics: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.14)"/><rect x="22" y="24" width="36" height="28" rx="9" fill="#f8fafc"/><rect x="27" y="30" width="26" height="14" rx="5" fill="#0f172a"/><circle cx="34" cy="37" r="3" fill="#38bdf8"/><circle cx="46" cy="37" r="3" fill="#38bdf8"/><line x1="40" y1="14" x2="40" y2="24" stroke="#fde047" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="12" r="4" fill="#fde047"/><rect x="30" y="54" width="20" height="8" rx="4" fill="#cbd5e1"/></svg>`,
@@ -1069,17 +1090,20 @@
       return;
     }
 
-    track.innerHTML = state.exhibits.map((ex) => `
+    track.innerHTML = state.exhibits.map((ex) => {
+      const resolvedMotif = resolveExhibitMotif(ex);
+      return `
       <button type="button" class="exhibit-poster-card" data-exhibit-id="${escapeHtml(ex.id)}" style="background:${escapeHtml(ex.gradient || 'linear-gradient(145deg, #43187a 0%, #5b63f6 100%)')}">
         ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="poster-photo-bg" />` : ''}
         <span class="poster-booth-tag" style="position:relative;z-index:1">${escapeHtml(ex.booth)}</span>
-        <div class="poster-illustration" style="position:relative;z-index:1">${getMotifSvg(ex.motif)}</div>
+        <div class="poster-illustration" style="position:relative;z-index:1">${resolvedMotif !== 'none' ? getMotifSvg(resolvedMotif) : ''}</div>
         <div class="poster-meta" style="position:relative;z-index:1">
           <h3>${escapeHtml(ex.title)}</h3>
           <span>${escapeHtml(ex.category)}</span>
         </div>
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     const dotCount = Math.min(4, Math.max(1, state.exhibits.length));
     dotsWrap.innerHTML = Array.from({ length: dotCount }, (_, idx) =>
@@ -1181,7 +1205,7 @@
 
   function isGalleryPhoto(g) {
     const cat = String((g && g.category) || '').toLowerCase();
-    return cat !== 'units' && cat !== 'unit' && cat !== 'unit_logo';
+    return cat !== 'units' && cat !== 'unit' && cat !== 'unit_logo' && cat !== 'exhibits' && cat !== 'exhibit';
   }
 
   function renderGalleryGrid() {
@@ -1265,7 +1289,6 @@
             <p>${escapeHtml(ex.summary)}</p>
             <div class="exhibit-card-actions">
               <button type="button" class="btn-ghost-sm" data-exhibit-id="${escapeHtml(ex.id)}">Details</button>
-              <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(ex.venueId)}">Locate Hall</button>
             </div>
           </article>
         `).join('');
