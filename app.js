@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin labels visible/invisible toggle on Home Mini-Map and Maps & Navigation (respecting Admin Map Builder showPinLabels default, keeping hover tooltips, and bumping fallback cache bucket to rstf2026-shell-v2120).
  * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Allowed custom Venue Grounds / Kidapawan Hub maps with structures, roads, or labels to load even with 0 wayfinder pins placed, guarded zero-pin route selects/details panel, included layout counts in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v2111.
  * v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Auto-matched exhibit preview card icons by category (with Admin override & None support), removed "Locate Hall" button from Fair Info & Exhibits cards, excluded exhibit photos from Photo Gallery, and bumped fallback cache bucket to rstf2026-shell-v2110.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Removed division/school labels from exhibit cards and search hits, hid + Submit Exhibit after submission, added author ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and bumped fallback cache bucket to rstf2026-shell-v2100.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Removed "Navigate to Hall" button and division/school label from openExhibitModal exhibit detail viewer; bumped fallback cache bucket to rstf2026-shell-v299.
- * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Started default wayfinding routes from ordered pin #1 to pin #2 across Home mini-map and Maps workspace, detected pin reorders in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v298.
  * ============================================================================
  */
 (function () {
@@ -53,6 +53,8 @@
     toId: (DATA.MAP_DATA.venue.nodes[1] && DATA.MAP_DATA.venue.nodes[1].id) || (DATA.MAP_DATA.venue.nodes[0] && DATA.MAP_DATA.venue.nodes[0].id) || DATA.MAP_DATA.venue.defaultFrom,
     selectedNodeId: (DATA.MAP_DATA.venue.nodes[1] && DATA.MAP_DATA.venue.nodes[1].id) || (DATA.MAP_DATA.venue.nodes[0] && DATA.MAP_DATA.venue.nodes[0].id) || DATA.MAP_DATA.venue.defaultFrom,
     userChangedRoute: false,
+    showPinLabels: true,
+    userToggledPinLabels: false,
     mapZoom: 1,
     mapPanX: 0,
     mapPanY: 0,
@@ -633,6 +635,11 @@
     if (!state.userChangedRoute && state.mapMode !== 'gmaps') {
       applyDefaultRouteForMode(state.mapMode);
     }
+    if (!state.userToggledPinLabels) {
+      const activeDs = getActiveMapDataset(state.mapMode !== 'gmaps' ? state.mapMode : 'venue');
+      if (activeDs) state.showPinLabels = activeDs.showPinLabels !== false;
+    }
+    syncPinLabelsToggleUI();
 
     applyMasterSwitchAndBranding();
     renderAllViews();
@@ -665,6 +672,7 @@
             (m.roads && m.roads.length) || 0,
             (m.labels && m.labels.length) || 0,
             (m.edges && m.edges.length) || 0,
+            m.showPinLabels !== false ? 1 : 0,
             nIds
           ].join(':');
         };
@@ -804,7 +812,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v2111');
+            const cache = await caches.open('rstf2026-shell-v2120');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1443,6 +1451,7 @@
         title: custom.title || (base && base.title) || '',
         subtitle: (base && base.subtitle) || '',
         defaultFrom: (nodes[0] && nodes[0].id) || '',
+        showPinLabels: custom.showPinLabels !== false,
         structures: Array.isArray(custom.structures) ? custom.structures : [],
         roads: Array.isArray(custom.roads) ? custom.roads : [],
         labels: Array.isArray(custom.labels) ? custom.labels : [],
@@ -1453,7 +1462,8 @@
     }
     if (base && Array.isArray(base.nodes) && base.nodes.length) {
       return Object.assign({}, base, {
-        defaultFrom: (base.nodes[0] && base.nodes[0].id) || base.defaultFrom || ''
+        defaultFrom: (base.nodes[0] && base.nodes[0].id) || base.defaultFrom || '',
+        showPinLabels: base.showPinLabels !== false
       });
     }
     return base;
@@ -1470,6 +1480,18 @@
     state.fromId = dataset.nodes[0].id;
     state.toId = (dataset.nodes[1] && dataset.nodes[1].id) || dataset.nodes[0].id;
     state.selectedNodeId = state.toId;
+  }
+
+  function syncPinLabelsToggleUI() {
+    const on = Boolean(state.showPinLabels);
+    const labelText = on ? 'Labels: On' : 'Labels: Off';
+    ['btn-toggle-pin-labels', 'btn-home-toggle-pin-labels'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.textContent = labelText;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle('active', on);
+    });
   }
 
   function wrapSvgTextLines(rawText, boxWidth, fontSize) {
@@ -1606,6 +1628,7 @@
   function renderSvgMap(svgEl, dataset, options) {
     if (!svgEl || !dataset) return;
     const { path, filterCat, fromId, toId, selectedId, compact } = options;
+    const showLabels = options.showLabels !== undefined ? Boolean(options.showLabels) : Boolean(state.showPinLabels);
     const nodesList = Array.isArray(dataset.nodes) ? dataset.nodes : [];
     const waypointsList = Array.isArray(dataset.waypoints) ? dataset.waypoints : [];
     const edgesList = Array.isArray(dataset.edges) ? dataset.edges : [];
@@ -1636,12 +1659,16 @@
       const opacity = hiddenByFilter ? 0.25 : 1;
       const radius = isSelected || isStart || isDest ? 15 : 12;
 
+      const labelMarkup = showLabels
+        ? `<rect x="${node.x - 62}" y="${node.y + 18}" width="124" height="22" rx="8" fill="rgba(8,12,33,0.88)" stroke="rgba(148,163,255,0.32)" stroke-width="1"/><text x="${node.x}" y="${node.y + 33}" text-anchor="middle" fill="#f8fafc" font-size="${compact ? 11.5 : 11}" font-weight="700">${escapeHtml(node.shortName)}</text>`
+        : '';
+
       return `
         <g class="map-node-pin" data-map-node="${escapeHtml(node.id)}" style="opacity:${opacity}">
+          <title>${escapeHtml(node.name || node.shortName)}</title>
           ${(isStart || isSelected) ? `<circle cx="${node.x}" cy="${node.y}" r="22" fill="none" stroke="${fill}" stroke-width="2" stroke-opacity="0.65"/>` : ''}
           <circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="2.5"/>
-          <rect x="${node.x - 62}" y="${node.y + 18}" width="124" height="22" rx="8" fill="rgba(8,12,33,0.88)" stroke="rgba(148,163,255,0.32)" stroke-width="1"/>
-          <text x="${node.x}" y="${node.y + 33}" text-anchor="middle" fill="#f8fafc" font-size="${compact ? 11.5 : 11}" font-weight="700">${escapeHtml(node.shortName)}</text>
+          ${labelMarkup}
         </g>
       `;
     }).join('');
@@ -1656,8 +1683,9 @@
     const endId = (dataset.nodes && dataset.nodes[1] && dataset.nodes[1].id) || startId;
     const { path } = findShortestPath(dataset, startId, endId);
     renderSvgMap(miniSvg, dataset, {
-      mode: 'venue', path, filterCat: 'all', fromId: startId, toId: endId, selectedId: endId, compact: true
+      mode: 'venue', path, filterCat: 'all', fromId: startId, toId: endId, selectedId: endId, compact: true, showLabels: state.showPinLabels
     });
+    syncPinLabelsToggleUI();
   }
 
   function populateRouteSelects() {
@@ -1716,8 +1744,9 @@
 
     const route = findShortestPath(dataset, state.fromId, state.toId);
     renderSvgMap(svgEl, dataset, {
-      mode: state.mapMode, path: route.path, filterCat: state.mapCat, fromId: state.fromId, toId: state.toId, selectedId: state.selectedNodeId, compact: false
+      mode: state.mapMode, path: route.path, filterCat: state.mapCat, fromId: state.fromId, toId: state.toId, selectedId: state.selectedNodeId, compact: false, showLabels: state.showPinLabels
     });
+    syncPinLabelsToggleUI();
     applyMapTransform();
     renderMapDetailsPanel(dataset, route);
   }
@@ -2838,6 +2867,11 @@
         if (state.mapMode !== 'gmaps') {
           applyDefaultRouteForMode(state.mapMode);
           state.userChangedRoute = false;
+          if (!state.userToggledPinLabels) {
+            const ds = getActiveMapDataset(state.mapMode);
+            if (ds) state.showPinLabels = ds.showPinLabels !== false;
+            syncPinLabelsToggleUI();
+          }
           state.mapZoom = 1; state.mapPanX = 0; state.mapPanY = 0;
         }
         renderMapWorkspace();
@@ -2859,6 +2893,15 @@
       const tmp = state.fromId; state.fromId = state.toId; state.toId = tmp; state.selectedNodeId = state.toId; renderMapWorkspace();
     });
     document.getElementById('btn-clear-route')?.addEventListener('click', () => { state.userChangedRoute = true; state.toId = state.fromId; renderMapWorkspace(); showToast('Route cleared'); });
+    ['btn-toggle-pin-labels', 'btn-home-toggle-pin-labels'].forEach((btnId) => {
+      document.getElementById(btnId)?.addEventListener('click', () => {
+        state.showPinLabels = !state.showPinLabels;
+        state.userToggledPinLabels = true;
+        syncPinLabelsToggleUI();
+        renderHomeMiniMap();
+        renderMapWorkspace();
+      });
+    });
 
     document.getElementById('map-svg')?.addEventListener('click', (e) => {
       const pin = e.target.closest('[data-map-node]');

@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2120 and ?v=2.12.0 asset URLs for the wayfinder pin label visibility toggle.
  * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2111 and ?v=2.11.1 asset URLs so custom Kidapawan Hub maps without wayfinder pins load cleanly.
  * v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2110 and ?v=2.11.0 asset URLs for auto-matched exhibit icons, "Locate Hall" removal, and gallery exclusion of exhibit photos.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2100 and ?v=2.10.0 asset URLs for one-exhibit-per-account visibility, category-only exhibit previews, and author edit triggers.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v299 and ?v=2.9.9 asset URLs after removing Navigate to Hall button and division/school label from exhibit detail modal.
- * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v298 and ?v=2.9.8 asset URLs for ordered Wayfinding pin #1 → #2 routing defaults.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2111';
+const CACHE_NAME = 'rstf2026-shell-v2120';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.11.1',
-  './data.js?v=2.11.1',
-  './app.js?v=2.11.1',
-  './features.js?v=2.11.1',
+  './styles.css?v=2.12.0',
+  './data.js?v=2.12.0',
+  './app.js?v=2.12.0',
+  './features.js?v=2.12.0',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
