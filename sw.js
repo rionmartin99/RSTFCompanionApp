@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v297 and ?v=2.9.7 asset URLs after moving + Submit Exhibit beside Featured Exhibits, styling purple header QR box, and removing redundant hero CTA buttons.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v296 and ?v=2.9.6 asset URLs for developer credit footnote below Participating Units & Partners.
  * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v295 and ?v=2.9.5 asset URLs for desktop Hero Banner alignment.
  * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v294 and ?v=2.9.4 asset URLs for unobstructed Hero Banner corner layout and search bar chat button removal.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Bumped Service Worker cache key to rstf2026-shell-v293 and ?v=2.9.3 asset URLs after removing chat Account link, locking profile identity fields (photo-only update), and removing redundant exhibit category input.
- * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v292 and ?v=2.9.2 asset URLs for Instant Registration Without Email OTP.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v296';
+const CACHE_NAME = 'rstf2026-shell-v297';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.9.6',
-  './data.js?v=2.9.6',
-  './app.js?v=2.9.6',
-  './features.js?v=2.9.6',
+  './styles.css?v=2.9.7',
+  './data.js?v=2.9.7',
+  './app.js?v=2.9.7',
+  './features.js?v=2.9.7',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',

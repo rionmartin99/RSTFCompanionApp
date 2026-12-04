@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Moved + Submit Exhibit button beside Featured Exhibits heading, styled header QR button (#btn-header-checkin) as a purple box, removed redundant Scan Venue QR / Open Public Chat / Live Maps banner buttons, and bumped ?v=2.9.7 asset strings.
   v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Added subtle developer credit footnote ("Developed by Robotics and Innovations-Oriented Nexus") below Participating Units & Partners on #view-home and bumped ?v=2.9.6 asset strings.
   v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped ?v=2.9.5 cache-busting query strings for the desktop Hero Banner alignment fix (single-row CTAs + centered bottom subtitle).
   v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero banner overlay elements to corners/bottom to showcase banner artwork across desktop & mobile, removed redundant hero title and search-bar chat button (#btn-search-chat), and bumped ?v=2.9.4 asset strings.
   v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed Account link from chat header, locked profile details (photo upload only + removed Fallback Avatar Color), removed redundant Full Category & Participation Type field from Exhibit submission, and bumped ?v=2.9.3 asset strings.
-  v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed #auth-verify-form, updated register button & copy, and bumped ?v=2.9.2 cache-busting query strings).
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.6" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.7" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -150,7 +150,7 @@
         </div>
 
         <div class="header-actions">
-          <button id="btn-header-checkin" class="icon-btn" type="button" title="Venue QR Attendance Check-In" aria-label="Venue QR Attendance Check-In">
+          <button id="btn-header-checkin" class="icon-btn header-qr-btn" type="button" title="Venue QR Attendance Check-In" aria-label="Venue QR Attendance Check-In">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
           </button>
 
@@ -212,15 +212,6 @@
                   </button>
                 </div>
                 <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
-                <div class="hero-cta-row">
-                  <button type="button" class="btn-primary" id="btn-hero-checkin">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
-                    Scan Venue QR
-                  </button>
-                  <button type="button" class="btn-amber" id="btn-hero-chat">Open Public Chat</button>
-                  <button type="button" class="btn-ghost" data-nav="maps">Live Maps</button>
-                  <button type="button" class="btn-ghost hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
-                </div>
               </div>
             </div>
           </div>
@@ -259,8 +250,9 @@
           <!-- Featured Exhibits Carousel -->
           <section class="section-block" aria-label="Featured Exhibits">
             <div class="section-header">
-              <div>
+              <div class="featured-title-row">
                 <h2 class="section-title">Featured Exhibits</h2>
+                <button type="button" class="btn-amber-sm hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
               </div>
               <div class="carousel-controls">
                 <button id="btn-carousel-prev" class="carousel-arrow" type="button" aria-label="Previous exhibits">
@@ -1075,8 +1067,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.6"></script>
-  <script src="./app.js?v=2.9.6"></script>
-  <script src="./features.js?v=2.9.6"></script>
+  <script src="./data.js?v=2.9.7"></script>
+  <script src="./app.js?v=2.9.7"></script>
+  <script src="./features.js?v=2.9.7"></script>
 </body>
 </html>
