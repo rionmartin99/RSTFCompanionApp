@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Allowed custom Venue Grounds / Kidapawan Hub maps with structures, roads, or labels to load even with 0 wayfinder pins placed, guarded zero-pin route selects/details panel, included layout counts in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v2111.
  * v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Auto-matched exhibit preview card icons by category (with Admin override & None support), removed "Locate Hall" button from Fair Info & Exhibits cards, excluded exhibit photos from Photo Gallery, and bumped fallback cache bucket to rstf2026-shell-v2110.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Removed division/school labels from exhibit cards and search hits, hid + Submit Exhibit after submission, added author ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and bumped fallback cache bucket to rstf2026-shell-v2100.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Removed "Navigate to Hall" button and division/school label from openExhibitModal exhibit detail viewer; bumped fallback cache bucket to rstf2026-shell-v299.
  * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Started default wayfinding routes from ordered pin #1 to pin #2 across Home mini-map and Maps workspace, detected pin reorders in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v298.
- * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-chat listener and bumped fallback cache bucket to rstf2026-shell-v297 matching sw.js.
  * ============================================================================
  */
 (function () {
@@ -656,9 +656,19 @@
         ? p.customMaps
         : (s.customMapsJson ? JSON.parse(s.customMapsJson) : null);
       if (cm && typeof cm === 'object') {
-        const vo = (cm.venue && Array.isArray(cm.venue.nodes)) ? cm.venue.nodes.map((n) => n && n.id).join(',') : '';
-        const co = (cm.city && Array.isArray(cm.city.nodes)) ? cm.city.nodes.map((n) => n && n.id).join(',') : '';
-        mapsOrder = vo + ';' + co;
+        const sigFor = (m) => {
+          if (!m || typeof m !== 'object') return '';
+          const nIds = Array.isArray(m.nodes) ? m.nodes.map((n) => n && n.id).join(',') : '';
+          return [
+            m.title || '',
+            (m.structures && m.structures.length) || 0,
+            (m.roads && m.roads.length) || 0,
+            (m.labels && m.labels.length) || 0,
+            (m.edges && m.edges.length) || 0,
+            nIds
+          ].join(':');
+        };
+        mapsOrder = sigFor(cm.venue) + ';' + sigFor(cm.city);
       }
     } catch (_) {}
     return [
@@ -794,7 +804,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v2110');
+            const cache = await caches.open('rstf2026-shell-v2111');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1418,15 +1428,25 @@
   function getActiveMapDataset(mode) {
     const base = DATA.MAP_DATA[mode];
     const custom = state.customMaps && state.customMaps[mode];
-    if (custom && Array.isArray(custom.nodes) && custom.nodes.length) {
+    const hasCustomContent = Boolean(
+      custom && (
+        (Array.isArray(custom.nodes) && custom.nodes.length) ||
+        (Array.isArray(custom.structures) && custom.structures.length) ||
+        (Array.isArray(custom.roads) && custom.roads.length) ||
+        (Array.isArray(custom.labels) && custom.labels.length) ||
+        String(custom.title || '').trim()
+      )
+    );
+    if (hasCustomContent) {
+      const nodes = Array.isArray(custom.nodes) ? custom.nodes : [];
       return {
         title: custom.title || (base && base.title) || '',
         subtitle: (base && base.subtitle) || '',
-        defaultFrom: custom.nodes[0].id || (base && base.defaultFrom) || '',
+        defaultFrom: (nodes[0] && nodes[0].id) || '',
         structures: Array.isArray(custom.structures) ? custom.structures : [],
         roads: Array.isArray(custom.roads) ? custom.roads : [],
         labels: Array.isArray(custom.labels) ? custom.labels : [],
-        nodes: custom.nodes,
+        nodes: nodes,
         waypoints: Array.isArray(custom.waypoints) ? custom.waypoints : [],
         edges: Array.isArray(custom.edges) ? custom.edges : []
       };
@@ -1441,7 +1461,12 @@
 
   function applyDefaultRouteForMode(mode) {
     const dataset = getActiveMapDataset(mode);
-    if (!dataset || !Array.isArray(dataset.nodes) || !dataset.nodes.length) return;
+    if (!dataset || !Array.isArray(dataset.nodes) || !dataset.nodes.length) {
+      state.fromId = '';
+      state.toId = '';
+      state.selectedNodeId = '';
+      return;
+    }
     state.fromId = dataset.nodes[0].id;
     state.toId = (dataset.nodes[1] && dataset.nodes[1].id) || dataset.nodes[0].id;
     state.selectedNodeId = state.toId;
@@ -1581,10 +1606,13 @@
   function renderSvgMap(svgEl, dataset, options) {
     if (!svgEl || !dataset) return;
     const { path, filterCat, fromId, toId, selectedId, compact } = options;
+    const nodesList = Array.isArray(dataset.nodes) ? dataset.nodes : [];
+    const waypointsList = Array.isArray(dataset.waypoints) ? dataset.waypoints : [];
+    const edgesList = Array.isArray(dataset.edges) ? dataset.edges : [];
     const pointById = {};
-    [...dataset.nodes, ...dataset.waypoints].forEach((p) => { pointById[p.id] = p; });
+    [...nodesList, ...waypointsList].forEach((p) => { pointById[p.id] = p; });
 
-    const edgesMarkup = dataset.edges.map(([u, v]) => {
+    const edgesMarkup = edgesList.map(([u, v]) => {
       const a = pointById[u];
       const b = pointById[v];
       if (!a || !b) return '';
@@ -1597,9 +1625,9 @@
       routeMarkup = `<polyline points="${pts}" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="map-route-path"/>`;
     }
 
-    const waypointsMarkup = dataset.waypoints.map((w) => `<circle cx="${w.x}" cy="${w.y}" r="4" fill="rgba(148,163,255,0.4)"/>`).join('');
+    const waypointsMarkup = waypointsList.map((w) => `<circle cx="${w.x}" cy="${w.y}" r="4" fill="rgba(148,163,255,0.4)"/>`).join('');
 
-    const nodesMarkup = dataset.nodes.map((node) => {
+    const nodesMarkup = nodesList.map((node) => {
       const hiddenByFilter = filterCat && filterCat !== 'all' && node.category !== filterCat;
       const isStart = node.id === fromId;
       const isDest = node.id === toId;
@@ -1638,15 +1666,26 @@
     const dataset = getActiveMapDataset(state.mapMode);
     if (!fromSel || !toSel || !dataset) return;
 
-    const optionsHtml = dataset.nodes.map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)}</option>`).join('');
+    const nodesList = Array.isArray(dataset.nodes) ? dataset.nodes : [];
+    if (!nodesList.length) {
+      const emptyOpt = '<option value="">No wayfinding pins yet</option>';
+      fromSel.innerHTML = emptyOpt;
+      toSel.innerHTML = emptyOpt;
+      state.fromId = '';
+      state.toId = '';
+      state.selectedNodeId = '';
+      return;
+    }
+
+    const optionsHtml = nodesList.map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)}</option>`).join('');
     fromSel.innerHTML = optionsHtml;
     toSel.innerHTML = optionsHtml;
 
-    const firstId = (dataset.nodes[0] && dataset.nodes[0].id) || dataset.defaultFrom || '';
-    const secondId = (dataset.nodes[1] && dataset.nodes[1].id) || firstId;
-    if (!dataset.nodes.some((n) => n.id === state.fromId)) state.fromId = firstId;
-    if (!dataset.nodes.some((n) => n.id === state.toId)) state.toId = secondId;
-    if (!dataset.nodes.some((n) => n.id === state.selectedNodeId)) state.selectedNodeId = state.toId;
+    const firstId = (nodesList[0] && nodesList[0].id) || dataset.defaultFrom || '';
+    const secondId = (nodesList[1] && nodesList[1].id) || firstId;
+    if (!nodesList.some((n) => n.id === state.fromId)) state.fromId = firstId;
+    if (!nodesList.some((n) => n.id === state.toId)) state.toId = secondId;
+    if (!nodesList.some((n) => n.id === state.selectedNodeId)) state.selectedNodeId = state.toId;
 
     fromSel.value = state.fromId;
     toSel.value = state.toId;
@@ -1688,9 +1727,28 @@
     const dirList = document.getElementById('map-directory-list');
     if (!detailsEl || !dirList) return;
 
-    const selected = dataset.nodes.find((n) => n.id === state.selectedNodeId) || dataset.nodes[0];
+    const nodesList = Array.isArray(dataset.nodes) ? dataset.nodes : [];
+    const waypointsList = Array.isArray(dataset.waypoints) ? dataset.waypoints : [];
+    const selected = nodesList.find((n) => n.id === state.selectedNodeId) || nodesList[0];
+    if (!selected) {
+      const mapTitle = dataset.title || (state.mapMode === 'city' ? 'Kidapawan City Host & Transit Hub' : 'Venue Grounds');
+      const fallbackMapsUrl = 'https://www.google.com/maps/search/?api=1&query=Kidapawan+City+Cotabato';
+      detailsEl.innerHTML = `
+        <div>
+          <span class="eyebrow-tag">Map Overview</span>
+          <h2 style="font-size:1.12rem;margin-bottom:4px">${escapeHtml(mapTitle)}</h2>
+          <p style="font-size:0.82rem;color:var(--text-secondary)">Custom map layout is active. Wayfinding pins and turn-by-turn routes will appear here once pins are placed on this map.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+          <a href="${fallbackMapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm">Open Google Maps ↗</a>
+        </div>
+      `;
+      dirList.innerHTML = '<p style="font-size:0.78rem;color:var(--text-muted);padding:4px 2px">No wayfinding pins placed on this map yet.</p>';
+      return;
+    }
+
     const pointById = {};
-    [...dataset.nodes, ...dataset.waypoints].forEach((p) => { pointById[p.id] = p; });
+    [...nodesList, ...waypointsList].forEach((p) => { pointById[p.id] = p; });
 
     let routeBlock = '';
     if (state.fromId && state.toId && state.fromId !== state.toId && route.path.length > 1) {
