@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Removed "Navigate to Hall" button and division/school label from openExhibitModal exhibit detail viewer; bumped fallback cache bucket to rstf2026-shell-v299.
+ * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Started default wayfinding routes from ordered pin #1 to pin #2 across Home mini-map and Maps workspace, detected pin reorders in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v298.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-chat listener and bumped fallback cache bucket to rstf2026-shell-v297 matching sw.js.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v296 matching sw.js.
  * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v295 matching sw.js for desktop Hero Banner alignment.
- * v2.9.4 | December 4, 2026, 07:42 AM | [Fix] Removed DOM listeners/references for removed #home-hero-title and #btn-search-chat, and bumped fallback cache bucket to rstf2026-shell-v294 matching sw.js.
- * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed chat Account trigger (#btn-chat-edit-profile), locked Profile modal to read-only details + photo upload only, removed Fallback Avatar Color (AVATAR_SWATCHES), and bumped shell cache to rstf2026-shell-v293.
  * ============================================================================
  */
 (function () {
@@ -49,9 +49,10 @@
     exhibitCat: 'All',
     mapMode: 'venue',
     mapCat: 'all',
-    fromId: DATA.MAP_DATA.venue.defaultFrom,
-    toId: 'robotics-arena',
-    selectedNodeId: 'robotics-arena',
+    fromId: (DATA.MAP_DATA.venue.nodes[0] && DATA.MAP_DATA.venue.nodes[0].id) || DATA.MAP_DATA.venue.defaultFrom,
+    toId: (DATA.MAP_DATA.venue.nodes[1] && DATA.MAP_DATA.venue.nodes[1].id) || (DATA.MAP_DATA.venue.nodes[0] && DATA.MAP_DATA.venue.nodes[0].id) || DATA.MAP_DATA.venue.defaultFrom,
+    selectedNodeId: (DATA.MAP_DATA.venue.nodes[1] && DATA.MAP_DATA.venue.nodes[1].id) || (DATA.MAP_DATA.venue.nodes[0] && DATA.MAP_DATA.venue.nodes[0].id) || DATA.MAP_DATA.venue.defaultFrom,
+    userChangedRoute: false,
     mapZoom: 1,
     mapPanX: 0,
     mapPanY: 0,
@@ -607,8 +608,14 @@
     if (Array.isArray(payload.venues) && payload.venues.length) {
       const venueNodes = payload.venues.filter((v) => v.mapMode !== 'city');
       const cityNodes = payload.venues.filter((v) => v.mapMode === 'city');
-      if (venueNodes.length) DATA.MAP_DATA.venue.nodes = venueNodes;
-      if (cityNodes.length) DATA.MAP_DATA.city.nodes = cityNodes;
+      if (venueNodes.length) {
+        DATA.MAP_DATA.venue.nodes = venueNodes;
+        DATA.MAP_DATA.venue.defaultFrom = venueNodes[0].id;
+      }
+      if (cityNodes.length) {
+        DATA.MAP_DATA.city.nodes = cityNodes;
+        DATA.MAP_DATA.city.defaultFrom = cityNodes[0].id;
+      }
     }
 
     if (payload.chat && typeof payload.chat === 'object') {
@@ -620,6 +627,10 @@
       }
       state.messages = enforceAllChannelsCap(mergePendingChatOverlay(payload.chat));
       safeSave(STORAGE_KEYS.MESSAGES, state.messages);
+    }
+
+    if (!state.userChangedRoute && state.mapMode !== 'gmaps') {
+      applyDefaultRouteForMode(state.mapMode);
     }
 
     applyMasterSwitchAndBranding();
@@ -637,8 +648,21 @@
     const s = p.settings || {};
     const c = p.chat || {};
     const msgCount = ['general', 'help', 'exhibits', 'announcements'].reduce((sum, k) => sum + ((c[k] && c[k].length) || 0), 0);
+    const venueOrder = (p.venues || []).map((v) => v && v.id).filter(Boolean).join(',');
+    let mapsOrder = '';
+    try {
+      const cm = (p.customMaps && typeof p.customMaps === 'object')
+        ? p.customMaps
+        : (s.customMapsJson ? JSON.parse(s.customMapsJson) : null);
+      if (cm && typeof cm === 'object') {
+        const vo = (cm.venue && Array.isArray(cm.venue.nodes)) ? cm.venue.nodes.map((n) => n && n.id).join(',') : '';
+        const co = (cm.city && Array.isArray(cm.city.nodes)) ? cm.city.nodes.map((n) => n && n.id).join(',') : '';
+        mapsOrder = vo + ';' + co;
+      }
+    } catch (_) {}
     return [
       s.appActive, s.announcementsBanner, s.customMapsJson ? s.customMapsJson.length : 0,
+      venueOrder, mapsOrder,
       (p.schedule || []).length, (p.exhibits || []).length, (p.gallery || []).length,
       (p.merchItems || []).length, (p.emergency || []).length, (p.faqs || []).length,
       (p.unitLogos || []).length, p.attendanceCount || 0, msgCount
@@ -769,7 +793,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v297');
+            const cache = await caches.open('rstf2026-shell-v299');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1384,7 +1408,20 @@
         edges: Array.isArray(custom.edges) ? custom.edges : []
       };
     }
+    if (base && Array.isArray(base.nodes) && base.nodes.length) {
+      return Object.assign({}, base, {
+        defaultFrom: (base.nodes[0] && base.nodes[0].id) || base.defaultFrom || ''
+      });
+    }
     return base;
+  }
+
+  function applyDefaultRouteForMode(mode) {
+    const dataset = getActiveMapDataset(mode);
+    if (!dataset || !Array.isArray(dataset.nodes) || !dataset.nodes.length) return;
+    state.fromId = dataset.nodes[0].id;
+    state.toId = (dataset.nodes[1] && dataset.nodes[1].id) || dataset.nodes[0].id;
+    state.selectedNodeId = state.toId;
   }
 
   function wrapSvgTextLines(rawText, boxWidth, fontSize) {
@@ -1564,8 +1601,8 @@
   function renderHomeMiniMap() {
     const miniSvg = document.getElementById('home-mini-map');
     const dataset = getActiveMapDataset('venue');
-    const startId = dataset.defaultFrom || dataset.nodes[0]?.id;
-    const endId = dataset.nodes.find((n) => n.id === 'robotics-arena')?.id || dataset.nodes[1]?.id || startId;
+    const startId = (dataset.nodes && dataset.nodes[0] && dataset.nodes[0].id) || dataset.defaultFrom || '';
+    const endId = (dataset.nodes && dataset.nodes[1] && dataset.nodes[1].id) || startId;
     const { path } = findShortestPath(dataset, startId, endId);
     renderSvgMap(miniSvg, dataset, {
       mode: 'venue', path, filterCat: 'all', fromId: startId, toId: endId, selectedId: endId, compact: true
@@ -1582,8 +1619,10 @@
     fromSel.innerHTML = optionsHtml;
     toSel.innerHTML = optionsHtml;
 
-    if (!dataset.nodes.some((n) => n.id === state.fromId)) state.fromId = dataset.defaultFrom;
-    if (!dataset.nodes.some((n) => n.id === state.toId)) state.toId = dataset.nodes[1]?.id || dataset.defaultFrom;
+    const firstId = (dataset.nodes[0] && dataset.nodes[0].id) || dataset.defaultFrom || '';
+    const secondId = (dataset.nodes[1] && dataset.nodes[1].id) || firstId;
+    if (!dataset.nodes.some((n) => n.id === state.fromId)) state.fromId = firstId;
+    if (!dataset.nodes.some((n) => n.id === state.toId)) state.toId = secondId;
     if (!dataset.nodes.some((n) => n.id === state.selectedNodeId)) state.selectedNodeId = state.toId;
 
     fromSel.value = state.fromId;
@@ -1692,10 +1731,10 @@
     });
     const dataset = getActiveMapDataset(targetMode);
     if (dataset) {
-      state.fromId = dataset.defaultFrom;
-      const defaultDest = dataset.nodes[0]?.id === dataset.defaultFrom
-        ? (dataset.nodes[1]?.id || dataset.defaultFrom)
-        : (dataset.nodes[0]?.id || '');
+      state.userChangedRoute = Boolean(venueId);
+      const firstId = (dataset.nodes[0] && dataset.nodes[0].id) || dataset.defaultFrom || '';
+      const defaultDest = (dataset.nodes[1] && dataset.nodes[1].id) || firstId;
+      state.fromId = firstId;
       state.toId = venueId || defaultDest;
       state.selectedNodeId = venueId || defaultDest;
     }
@@ -1726,15 +1765,11 @@
     body.innerHTML = `
       ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" style="margin-bottom:12px" />` : ''}
       <span class="eyebrow-tag">${escapeHtml(ex.category)} · ${escapeHtml(ex.booth)}</span>
-      <h2 id="modal-detail-title" style="font-size:1.3rem;margin-bottom:6px">${escapeHtml(ex.title)}</h2>
-      <p style="font-size:0.82rem;color:var(--accent-amber);font-weight:700;margin-bottom:10px">
-        ${escapeHtml(ex.division)} · ${escapeHtml(ex.team)}
-      </p>
+      <h2 id="modal-detail-title" style="font-size:1.3rem;margin-bottom:10px">${escapeHtml(ex.title)}</h2>
       <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:16px">
         ${escapeHtml(ex.summary)}
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn-primary" data-modal-locate="${escapeHtml(ex.venueId)}">Navigate to Hall (${escapeHtml(ex.booth)})</button>
         <button type="button" class="btn-ghost" data-modal-discuss="${escapeHtml(ex.title)}">Ask in #Exhibits Chat</button>
         ${ex.abstractUrl ? `<a href="${escapeHtml(ex.abstractUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Abstract PDF ↗</a>` : ''}
       </div>
@@ -2697,10 +2732,8 @@
         state.mapMode = btn.dataset.mapMode;
         document.querySelectorAll('[data-map-mode]').forEach((b) => b.classList.toggle('active', b === btn));
         if (state.mapMode !== 'gmaps') {
-          const dataset = DATA.MAP_DATA[state.mapMode];
-          state.fromId = dataset.defaultFrom;
-          state.toId = dataset.nodes[0].id === dataset.defaultFrom ? dataset.nodes[1].id : dataset.nodes[0].id;
-          state.selectedNodeId = state.toId;
+          applyDefaultRouteForMode(state.mapMode);
+          state.userChangedRoute = false;
           state.mapZoom = 1; state.mapPanX = 0; state.mapPanY = 0;
         }
         renderMapWorkspace();
@@ -2715,16 +2748,18 @@
       renderMapWorkspace();
     });
 
-    document.getElementById('route-from')?.addEventListener('change', (e) => { state.fromId = e.target.value; renderMapWorkspace(); });
-    document.getElementById('route-to')?.addEventListener('change', (e) => { state.toId = e.target.value; state.selectedNodeId = e.target.value; renderMapWorkspace(); });
+    document.getElementById('route-from')?.addEventListener('change', (e) => { state.userChangedRoute = true; state.fromId = e.target.value; renderMapWorkspace(); });
+    document.getElementById('route-to')?.addEventListener('change', (e) => { state.userChangedRoute = true; state.toId = e.target.value; state.selectedNodeId = e.target.value; renderMapWorkspace(); });
     document.getElementById('btn-swap-route')?.addEventListener('click', () => {
+      state.userChangedRoute = true;
       const tmp = state.fromId; state.fromId = state.toId; state.toId = tmp; state.selectedNodeId = state.toId; renderMapWorkspace();
     });
-    document.getElementById('btn-clear-route')?.addEventListener('click', () => { state.toId = state.fromId; renderMapWorkspace(); showToast('Route cleared'); });
+    document.getElementById('btn-clear-route')?.addEventListener('click', () => { state.userChangedRoute = true; state.toId = state.fromId; renderMapWorkspace(); showToast('Route cleared'); });
 
     document.getElementById('map-svg')?.addEventListener('click', (e) => {
       const pin = e.target.closest('[data-map-node]');
       if (!pin) return;
+      state.userChangedRoute = true;
       state.selectedNodeId = pin.dataset.mapNode;
       if (state.selectedNodeId !== state.fromId) state.toId = state.selectedNodeId;
       renderMapWorkspace();
@@ -2732,11 +2767,11 @@
 
     document.getElementById('map-details-panel')?.addEventListener('click', (e) => {
       const sel = e.target.closest('[data-select-node]');
-      if (sel) { state.selectedNodeId = sel.dataset.selectNode; if (state.selectedNodeId !== state.fromId) state.toId = state.selectedNodeId; renderMapWorkspace(); return; }
+      if (sel) { state.userChangedRoute = true; state.selectedNodeId = sel.dataset.selectNode; if (state.selectedNodeId !== state.fromId) state.toId = state.selectedNodeId; renderMapWorkspace(); return; }
       const setDest = e.target.closest('[data-set-dest]');
-      if (setDest) { state.toId = setDest.dataset.setDest; state.selectedNodeId = state.toId; renderMapWorkspace(); return; }
+      if (setDest) { state.userChangedRoute = true; state.toId = setDest.dataset.setDest; state.selectedNodeId = state.toId; renderMapWorkspace(); return; }
       const setStart = e.target.closest('[data-set-start]');
-      if (setStart) { state.fromId = setStart.dataset.setStart; state.selectedNodeId = state.fromId; renderMapWorkspace(); }
+      if (setStart) { state.userChangedRoute = true; state.fromId = setStart.dataset.setStart; state.selectedNodeId = state.fromId; renderMapWorkspace(); }
     });
 
     document.getElementById('btn-zoom-in')?.addEventListener('click', () => { state.mapZoom = Math.min(2.2, Number((state.mapZoom + 0.25).toFixed(2))); applyMapTransform(); });

@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Bumped ?v=2.9.9 cache-busting query strings for exhibit detail modal cleanup (removed Navigate to Hall button and division/school label).
+  v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Bumped ?v=2.9.8 cache-busting query strings so Main App loads ordered Wayfinding pin #1 → #2 routing defaults.
   v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Moved + Submit Exhibit button beside Featured Exhibits heading, styled header QR button (#btn-header-checkin) as a purple box, removed redundant Scan Venue QR / Open Public Chat / Live Maps banner buttons, and bumped ?v=2.9.7 asset strings.
   v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Added subtle developer credit footnote ("Developed by Robotics and Innovations-Oriented Nexus") below Participating Units & Partners on #view-home and bumped ?v=2.9.6 asset strings.
   v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped ?v=2.9.5 cache-busting query strings for the desktop Hero Banner alignment fix (single-row CTAs + centered bottom subtitle).
-  v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero banner overlay elements to corners/bottom to showcase banner artwork across desktop & mobile, removed redundant hero title and search-bar chat button (#btn-search-chat), and bumped ?v=2.9.4 asset strings.
-  v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Removed Account link from chat header, locked profile details (photo upload only + removed Fallback Avatar Color), removed redundant Full Category & Participation Type field from Exhibit submission, and bumped ?v=2.9.3 asset strings.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.7" />
+  <link rel="stylesheet" href="./styles.css?v=2.9.9" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -968,7 +968,7 @@
           <input id="exhibit-poster-input" type="file" accept="image/jpeg,image/png,image/webp" required />
         </div>
         <div class="form-field">
-          <label for="exhibit-pdf-input">Optional PDF Abstract (for AI overview)</label>
+          <label for="exhibit-pdf-input">Optional PDF Abstract (for backup &amp; AI overview)</label>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <input id="exhibit-pdf-input" type="file" accept="application/pdf" style="flex:1" />
             <button type="button" id="btn-generate-abstract-ai" class="btn-ghost-sm">✨ Generate AI Overview</button>
@@ -1067,8 +1067,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.7"></script>
-  <script src="./app.js?v=2.9.7"></script>
-  <script src="./features.js?v=2.9.7"></script>
+  <script src="./data.js?v=2.9.9"></script>
+  <script src="./app.js?v=2.9.9"></script>
+  <script src="./features.js?v=2.9.9"></script>
 </body>
 </html>
