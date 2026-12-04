@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-checkin listener after removing redundant CTA buttons from the Hero Banner.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Locked #profile-form updates to profile photo only (removed name/badge/division/school/key edits) and removed redundant syncExhibitCategoryPreview / #exhibit-cat-input logic.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed pendingVerifyEmail, #auth-verify-form, #btn-resend-verify-code, and immediately signs in new accounts via applySignedInUser).
  * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Merch empty placeholder sentence, added app.withButtonLoading() spinners + toast feedback on all Main App submit/action buttons, and added My Submitted Exhibits approval status + owner-only edit flow.
- * v2.7.5 | December 3, 2026, 02:20 PM | [Fix] Updated Google Maps Live spot centering, external fallback link (#btn-open-gmaps-external), GPS locate URLs, and initial renderGoogleMapsSpots() call inside initFeatures().
  * ============================================================================
  */
 (function () {
@@ -190,8 +190,7 @@
       state.profile.badge = 'Guest';
       state.profile.otherRole = '';
       state.profile.role = 'Guest';
-      myExhibits = [];
-      if (typeof renderMyExhibitsSection === 'function') renderMyExhibitsSection();
+      setMyExhibits([]);
       app.safeSave(KEYS.PROFILE, state.profile);
       app.syncProfileUI();
       app.closeModal('modal-profile');
@@ -529,16 +528,21 @@
     // ==========================================================================
     // 3. FEATURED EXHIBIT POSTER + APPROVAL WORKFLOW + OWNER-ONLY EDIT + AI SUMMARY
     // ==========================================================================
+    function setMyExhibits(list) {
+      myExhibits = Array.isArray(list) ? list : [];
+      state.myExhibits = myExhibits;
+      renderMyExhibitsSection();
+      if (app.syncProfileUI) app.syncProfileUI();
+    }
+
     async function fetchMyExhibits() {
       if (!state.apiUrl || !app.canSubmitExhibit()) {
-        myExhibits = [];
-        renderMyExhibitsSection();
+        setMyExhibits([]);
         return;
       }
       const res = await app.postToGas({ action: 'getMyExhibits', email: state.profile.email });
       if (res && res.ok && Array.isArray(res.myExhibits)) {
-        myExhibits = res.myExhibits;
-        renderMyExhibitsSection();
+        setMyExhibits(res.myExhibits);
       }
     }
 
@@ -602,6 +606,18 @@
         return;
       }
       const isEdit = Boolean(editEntry && editEntry.id);
+      if (!isEdit && app.hasSubmittedExhibit && app.hasSubmittedExhibit()) {
+        const myEmail = String(state.profile.email || '').trim().toLowerCase();
+        const existingMine = myExhibits[0]
+          || (state.myExhibits && state.myExhibits[0])
+          || state.exhibits.find((ex) => String(ex.submittedByEmail || '').trim().toLowerCase() === myEmail);
+        if (existingMine) {
+          app.showToast('Your account already submitted an exhibit. Opening it to edit (edits require Admin approval).');
+          return openExhibitSubmitModal(existingMine);
+        }
+        app.showToast('Your account has already submitted an exhibit.');
+        return;
+      }
       const editIdEl = document.getElementById('exhibit-edit-id');
       const hintEl = document.getElementById('exhibit-edit-hint');
       const titleEl = document.getElementById('exhibit-title-input');
@@ -633,8 +649,28 @@
       app.openModal('modal-submit-exhibit');
     }
 
+    async function openExhibitSubmitModalById(exhibitId) {
+      if (!app.canSubmitExhibit()) {
+        app.showToast('Only Coaches and Student Participants can edit exhibits.');
+        return;
+      }
+      if (!myExhibits.length && state.apiUrl) {
+        await fetchMyExhibits();
+      }
+      const myEmail = String(state.profile.email || '').trim().toLowerCase();
+      let entry = myExhibits.find((x) => x.id === exhibitId);
+      if (!entry) {
+        entry = state.exhibits.find((x) => x.id === exhibitId && String(x.submittedByEmail || '').trim().toLowerCase() === myEmail);
+      }
+      if (!entry) entry = myExhibits[0] || (state.myExhibits && state.myExhibits[0]);
+      if (entry) openExhibitSubmitModal(entry);
+      else app.showToast('No submitted exhibit found for your account.');
+    }
+
     document.getElementById('btn-hero-submit-exhibit')?.addEventListener('click', () => openExhibitSubmitModal(null));
     document.getElementById('btn-open-submit-exhibit')?.addEventListener('click', () => openExhibitSubmitModal(null));
+    document.getElementById('btn-hero-edit-exhibit')?.addEventListener('click', () => openExhibitSubmitModalById(''));
+    document.getElementById('btn-open-edit-exhibit')?.addEventListener('click', () => openExhibitSubmitModalById(''));
 
     document.getElementById('btn-generate-abstract-ai')?.addEventListener('click', async () => {
       if (!app.canSubmitExhibit()) {
@@ -721,12 +757,18 @@
         if (isEdit) payload.id = editId;
 
         const res = await app.postToGas(payload);
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Submission failed'); return; }
+        if (!res || !res.ok) {
+          if (res && res.alreadySubmitted && Array.isArray(res.myExhibits)) {
+            setMyExhibits(res.myExhibits);
+            app.closeModal('modal-submit-exhibit');
+          }
+          app.showToast((res && res.error) || 'Submission failed');
+          return;
+        }
         if (Array.isArray(res.exhibits)) state.exhibits = res.exhibits;
-        if (Array.isArray(res.myExhibits)) myExhibits = res.myExhibits;
+        if (Array.isArray(res.myExhibits)) setMyExhibits(res.myExhibits);
         else await fetchMyExhibits();
 
-        renderMyExhibitsSection();
         app.renderAllViews();
         app.closeModal('modal-submit-exhibit');
         e.target.reset();
@@ -1104,10 +1146,13 @@
       renderMerchView,
       fetchMyExhibits,
       renderMyExhibitsSection,
+      openExhibitSubmitModal,
+      openExhibitSubmitModalById,
       onPayloadApplied: () => {
         updateAutoScheduleTracker();
         renderMerchView();
         renderMyExhibitsSection();
+        if (app.syncProfileUI) app.syncProfileUI();
       }
     };
 

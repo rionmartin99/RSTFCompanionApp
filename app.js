@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Removed division/school labels from exhibit cards and search hits, hid + Submit Exhibit after submission, added author ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and bumped fallback cache bucket to rstf2026-shell-v2100.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Removed "Navigate to Hall" button and division/school label from openExhibitModal exhibit detail viewer; bumped fallback cache bucket to rstf2026-shell-v299.
  * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Started default wayfinding routes from ordered pin #1 to pin #2 across Home mini-map and Maps workspace, detected pin reorders in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v298.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-chat listener and bumped fallback cache bucket to rstf2026-shell-v297 matching sw.js.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v296 matching sw.js.
- * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped fallback cache bucket to rstf2026-shell-v295 matching sw.js for desktop Hero Banner alignment.
  * ============================================================================
  */
 (function () {
@@ -73,6 +73,7 @@
     eventMeta: clone(DATA.EVENT_META),
     schedule: clone(DATA.SCHEDULE),
     exhibits: clone(DATA.EXHIBITS),
+    myExhibits: [],
     unitLogos: clone(DATA.UNIT_LOGOS || DATA.DIVISIONS),
     divisions: clone(DATA.UNIT_LOGOS || DATA.DIVISIONS),
     faqs: clone(DATA.FAQS || []),
@@ -793,7 +794,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v299');
+            const cache = await caches.open('rstf2026-shell-v2100');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
@@ -1071,7 +1072,7 @@
     track.innerHTML = state.exhibits.map((ex) => `
       <button type="button" class="exhibit-poster-card" data-exhibit-id="${escapeHtml(ex.id)}" style="background:${escapeHtml(ex.gradient || 'linear-gradient(145deg, #43187a 0%, #5b63f6 100%)')}">
         ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="poster-photo-bg" />` : ''}
-        <span class="poster-booth-tag" style="position:relative;z-index:1">${escapeHtml(ex.booth)} · ${escapeHtml(ex.division)}</span>
+        <span class="poster-booth-tag" style="position:relative;z-index:1">${escapeHtml(ex.booth)}</span>
         <div class="poster-illustration" style="position:relative;z-index:1">${getMotifSvg(ex.motif)}</div>
         <div class="poster-meta" style="position:relative;z-index:1">
           <h3>${escapeHtml(ex.title)}</h3>
@@ -1258,7 +1259,6 @@
             ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" loading="lazy" />` : ''}
             <div class="exhibit-card-head">
               <span class="booth-pill">${escapeHtml(ex.booth)}</span>
-              <span style="font-size:0.74rem;color:var(--accent-amber);font-weight:700">${escapeHtml(ex.division)}</span>
             </div>
             <h3>${escapeHtml(ex.title)}</h3>
             <p style="font-size:0.74rem;color:var(--accent-blue);font-weight:600">${escapeHtml(ex.category)}</p>
@@ -1761,6 +1761,7 @@
     const ex = state.exhibits.find((e) => e.id === exhibitId);
     const body = document.getElementById('modal-detail-body');
     if (!ex || !body) return;
+    const ownEntry = canSubmitExhibit() && isOwnExhibit(ex);
 
     body.innerHTML = `
       ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" style="margin-bottom:12px" />` : ''}
@@ -1770,6 +1771,7 @@
         ${escapeHtml(ex.summary)}
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
+        ${ownEntry ? `<button type="button" class="btn-amber" data-modal-edit-exhibit="${escapeHtml(ex.id)}">✎ Edit My Exhibit</button>` : ''}
         <button type="button" class="btn-ghost" data-modal-discuss="${escapeHtml(ex.title)}">Ask in #Exhibits Chat</button>
         ${ex.abstractUrl ? `<a href="${escapeHtml(ex.abstractUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Abstract PDF ↗</a>` : ''}
       </div>
@@ -1813,6 +1815,24 @@
     return badge === 'Coach' || badge === 'Student Participant';
   }
 
+  function hasSubmittedExhibit() {
+    if (!isLoggedInUser()) return false;
+    if (Array.isArray(state.myExhibits) && state.myExhibits.length > 0) return true;
+    const email = String(state.profile.email || '').trim().toLowerCase();
+    return Boolean(email && state.exhibits.some((ex) => String(ex.submittedByEmail || '').trim().toLowerCase() === email));
+  }
+
+  function canSubmitNewExhibit() {
+    return canSubmitExhibit() && !hasSubmittedExhibit();
+  }
+
+  function isOwnExhibit(ex) {
+    if (!ex || !isLoggedInUser()) return false;
+    if (Array.isArray(state.myExhibits) && state.myExhibits.some((m) => m.id === ex.id)) return true;
+    const email = String(state.profile.email || '').trim().toLowerCase();
+    return Boolean(email && String(ex.submittedByEmail || '').trim().toLowerCase() === email);
+  }
+
   function syncProfileUI() {
     const p = state.profile;
     const loggedIn = isLoggedInUser();
@@ -1838,9 +1858,12 @@
         : 'Sign in or register to chat';
     }
 
-    const allowSubmit = canSubmitExhibit();
-    document.getElementById('btn-hero-submit-exhibit')?.classList.toggle('hidden', !allowSubmit);
-    document.getElementById('btn-open-submit-exhibit')?.classList.toggle('hidden', !allowSubmit);
+    const allowNewSubmit = canSubmitNewExhibit();
+    const canEditOwn = canSubmitExhibit() && hasSubmittedExhibit();
+    document.getElementById('btn-hero-submit-exhibit')?.classList.toggle('hidden', !allowNewSubmit);
+    document.getElementById('btn-open-submit-exhibit')?.classList.toggle('hidden', !allowNewSubmit);
+    document.getElementById('btn-hero-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
+    document.getElementById('btn-open-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
 
     renderChatChannels();
   }
@@ -2548,7 +2571,7 @@
     if (clearBtn) clearBtn.classList.toggle('hidden', !q);
     if (!q) { dropdown.classList.add('hidden'); return; }
 
-    const availableShortcuts = SEARCH_SHORTCUTS.filter((s) => s.id !== 'submit-exhibit' || canSubmitExhibit());
+    const availableShortcuts = SEARCH_SHORTCUTS.filter((s) => s.id !== 'submit-exhibit' || canSubmitNewExhibit());
 
     if (q.startsWith('/')) {
       const matches = q === '/'
@@ -2573,8 +2596,8 @@
     (venueDs?.nodes || []).filter((n) => `${n.name} ${n.shortName} ${n.zone || ''}`.toLowerCase().includes(q)).slice(0, 3)
       .forEach((n) => hits.push({ title: n.name, sub: n.zone || 'Venue Pin', tag: 'Venue', type: 'venue', id: n.id }));
 
-    state.exhibits.filter((e) => `${e.title} ${e.category} ${e.division} ${e.booth}`.toLowerCase().includes(q)).slice(0, 3)
-      .forEach((e) => hits.push({ title: e.title, sub: `${e.division} · ${e.booth}`, tag: 'Exhibit', type: 'exhibit', id: e.id }));
+    state.exhibits.filter((e) => `${e.title} ${e.category} ${e.booth}`.toLowerCase().includes(q)).slice(0, 3)
+      .forEach((e) => hits.push({ title: e.title, sub: `${e.category} · ${e.booth}`, tag: 'Exhibit', type: 'exhibit', id: e.id }));
 
     state.schedule.filter((s) => `${s.title} ${s.venueName} ${s.category}`.toLowerCase().includes(q)).slice(0, 3)
       .forEach((s) => hits.push({ title: s.title, sub: `${s.dateLabel} · ${s.time}`, tag: 'Event', type: 'schedule', id: s.venueId }));
@@ -3025,6 +3048,12 @@
     document.getElementById('modal-detail-body')?.addEventListener('click', (e) => {
       const locBtn = e.target.closest('[data-modal-locate]');
       if (locBtn) { closeModal('modal-detail'); locateOnMap(locBtn.dataset.modalLocate, 'venue'); return; }
+      const editBtn = e.target.closest('[data-modal-edit-exhibit]');
+      if (editBtn) {
+        closeModal('modal-detail');
+        window.RSTFFeatures?.openExhibitSubmitModalById?.(editBtn.dataset.modalEditExhibit);
+        return;
+      }
       const discBtn = e.target.closest('[data-modal-discuss]');
       if (discBtn) {
         closeModal('modal-detail');
@@ -3106,6 +3135,10 @@
         else if (id === 'submit-exhibit') {
           if (!canSubmitExhibit()) {
             showToast('Only signed-in Coaches and Student Participants can submit an exhibit.');
+            return;
+          }
+          if (!canSubmitNewExhibit()) {
+            document.getElementById('btn-hero-edit-exhibit')?.click();
             return;
           }
           document.getElementById('btn-hero-submit-exhibit')?.click();
@@ -3348,6 +3381,8 @@
     compressImageFile,
     appendChatMessage,
     canSubmitExhibit,
+    hasSubmittedExhibit,
+    canSubmitNewExhibit,
     isAiRateLimited,
     setAiRateLimitCooldown,
     syncAiAvailabilityUI,

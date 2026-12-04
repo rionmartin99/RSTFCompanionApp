@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Added ✎ Edit My Exhibit author action buttons beside Featured Exhibits and Info Exhibits, hiding + Submit Exhibit once the account has submitted an exhibit, and bumped ?v=2.10.0 asset strings.
   v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Bumped ?v=2.9.9 cache-busting query strings for exhibit detail modal cleanup (removed Navigate to Hall button and division/school label).
   v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Bumped ?v=2.9.8 cache-busting query strings so Main App loads ordered Wayfinding pin #1 → #2 routing defaults.
   v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Moved + Submit Exhibit button beside Featured Exhibits heading, styled header QR button (#btn-header-checkin) as a purple box, removed redundant Scan Venue QR / Open Public Chat / Live Maps banner buttons, and bumped ?v=2.9.7 asset strings.
   v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Added subtle developer credit footnote ("Developed by Robotics and Innovations-Oriented Nexus") below Participating Units & Partners on #view-home and bumped ?v=2.9.6 asset strings.
-  v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped ?v=2.9.5 cache-busting query strings for the desktop Hero Banner alignment fix (single-row CTAs + centered bottom subtitle).
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.9.9" />
+  <link rel="stylesheet" href="./styles.css?v=2.10.0" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -253,6 +253,7 @@
               <div class="featured-title-row">
                 <h2 class="section-title">Featured Exhibits</h2>
                 <button type="button" class="btn-amber-sm hidden" id="btn-hero-submit-exhibit">+ Submit Exhibit</button>
+                <button type="button" class="btn-ghost-sm hidden" id="btn-hero-edit-exhibit">✎ Edit My Exhibit</button>
               </div>
               <div class="carousel-controls">
                 <button id="btn-carousel-prev" class="carousel-arrow" type="button" aria-label="Previous exhibits">
@@ -420,6 +421,7 @@
             <div class="filter-bar glass-card" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center">
               <div id="exhibit-category-filters" class="filter-group"></div>
               <button type="button" id="btn-open-submit-exhibit" class="btn-amber-sm hidden">+ Submit My Exhibit</button>
+              <button type="button" id="btn-open-edit-exhibit" class="btn-ghost-sm hidden">✎ Edit My Exhibit</button>
             </div>
             <div id="my-exhibits-section" class="my-exhibits-section hidden"></div>
             <div id="exhibits-grid" class="exhibits-grid"></div>
@@ -1067,8 +1069,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.9.9"></script>
-  <script src="./app.js?v=2.9.9"></script>
-  <script src="./features.js?v=2.9.9"></script>
+  <script src="./data.js?v=2.10.0"></script>
+  <script src="./app.js?v=2.10.0"></script>
+  <script src="./features.js?v=2.10.0"></script>
 </body>
 </html>

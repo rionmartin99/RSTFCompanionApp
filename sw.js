@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2100 and ?v=2.10.0 asset URLs for one-exhibit-per-account visibility, category-only exhibit previews, and author edit triggers.
  * v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v299 and ?v=2.9.9 asset URLs after removing Navigate to Hall button and division/school label from exhibit detail modal.
  * v2.9.8 | December 4, 2026, 09:40 AM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v298 and ?v=2.9.8 asset URLs for ordered Wayfinding pin #1 → #2 routing defaults.
  * v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v297 and ?v=2.9.7 asset URLs after moving + Submit Exhibit beside Featured Exhibits, styling purple header QR box, and removing redundant hero CTA buttons.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v296 and ?v=2.9.6 asset URLs for developer credit footnote below Participating Units & Partners.
- * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v295 and ?v=2.9.5 asset URLs for desktop Hero Banner alignment.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v299';
+const CACHE_NAME = 'rstf2026-shell-v2100';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.9.9',
-  './data.js?v=2.9.9',
-  './app.js?v=2.9.9',
-  './features.js?v=2.9.9',
+  './styles.css?v=2.10.0',
+  './data.js?v=2.10.0',
+  './app.js?v=2.10.0',
+  './features.js?v=2.10.0',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
