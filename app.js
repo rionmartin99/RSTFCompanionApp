@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
  * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
  * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
- * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * ============================================================================
  */
 (function () {
@@ -25,6 +25,8 @@
     REACTIONS: 'rstf2026_user_reactions',
     CHANNEL: 'rstf2026_active_channel',
     NOTIF_READ: 'rstf2026_notif_read',
+    NOTIF_READ_DIGEST: 'rstf2026_notif_read_digest',
+    LAST_BANNER: 'rstf2026_last_banner',
     GAS_URL: 'rstf2026_gas_url',
     ADMIN_OVERRIDES: 'rstf2026_admin_overrides',
     USER_SESSION: 'rstf2026_user_session',
@@ -102,7 +104,8 @@
     navHistory: [],
     messages: clone(DATA.SEED_MESSAGES),
     userReactions: {},
-    notifRead: false
+    notifRead: false,
+    notifReadDigest: ''
   };
 
   let broadcastChannel = null;
@@ -373,7 +376,8 @@
     }
 
     state.notifRead = Boolean(safeLoad(STORAGE_KEYS.NOTIF_READ, false));
-    state.lastAnnouncementText = String(state.settings.announcementsBanner || '');
+    state.notifReadDigest = String(safeLoad(STORAGE_KEYS.NOTIF_READ_DIGEST, '') || '');
+    state.lastAnnouncementText = String(safeLoad(STORAGE_KEYS.LAST_BANNER, state.settings.announcementsBanner || '') || '');
 
     const localAtt = safeLoad(STORAGE_KEYS.LOCAL_ATTENDANCE, []);
     if (Array.isArray(localAtt)) state.attendanceCount = localAtt.length;
@@ -479,14 +483,18 @@
     if (inactiveTitle && s.maintenanceTitle) inactiveTitle.textContent = s.maintenanceTitle;
     if (inactiveMsg && s.maintenanceMessage) inactiveMsg.textContent = s.maintenanceMessage;
 
-    // Real-time Announcement Bar re-trigger when text changes
+    // Real-time Announcement Bar re-trigger ONLY when text genuinely changes from last seen
     const bannerMsg = String(s.announcementsBanner || '').trim();
     if (bannerMsg && bannerMsg !== state.lastAnnouncementText) {
       state.announcementDismissed = false;
       state.notifRead = false;
       safeSave(STORAGE_KEYS.NOTIF_READ, false);
       state.lastAnnouncementText = bannerMsg;
+      safeSave(STORAGE_KEYS.LAST_BANNER, bannerMsg);
       showToast('New Official Advisory posted!');
+    } else if (!bannerMsg && state.lastAnnouncementText) {
+      state.lastAnnouncementText = '';
+      safeSave(STORAGE_KEYS.LAST_BANNER, '');
     }
 
     const bar = document.getElementById('announcement-bar');
@@ -697,12 +705,6 @@
     }
 
     if (payload.chat && typeof payload.chat === 'object') {
-      const prevNoticeCount = (state.messages.announcements || []).length;
-      const nextNoticeCount = (payload.chat.announcements || []).length;
-      if (nextNoticeCount > prevNoticeCount) {
-        state.notifRead = false;
-        safeSave(STORAGE_KEYS.NOTIF_READ, false);
-      }
       state.messages = enforceAllChannelsCap(mergePendingChatOverlay(payload.chat));
       safeSave(STORAGE_KEYS.MESSAGES, state.messages);
     }
@@ -3260,16 +3262,35 @@
   // ============================================================================
   // GLOBAL INSTANT SEARCH & GLOWING NOTIFICATIONS
   // ============================================================================
+  function getCurrentNotifDigest() {
+    const notices = state.messages.announcements || [];
+    const noticeIds = notices.map((n) => String(n.id || n.text || '')).join(',');
+    const autoKeys = (state.autoAdvisories || []).map((a) => String(a.text || '')).join('|');
+    const banner = String((state.settings && state.settings.announcementsBanner) || '').trim();
+    return `${banner}||${noticeIds}||${autoKeys}`;
+  }
+
+  function markNotificationsRead() {
+    const digest = getCurrentNotifDigest();
+    state.notifRead = true;
+    state.notifReadDigest = digest;
+    safeSave(STORAGE_KEYS.NOTIF_READ, true);
+    safeSave(STORAGE_KEYS.NOTIF_READ_DIGEST, digest);
+    renderNotifications();
+  }
+
   function renderNotifications() {
     const list = document.getElementById('notifications-list');
     const badge = document.getElementById('notif-badge');
     const notices = state.messages.announcements || DATA.SEED_MESSAGES.announcements || [];
     const totalCount = notices.length + state.autoAdvisories.length;
+    const currentDigest = getCurrentNotifDigest();
+    const isReadNow = Boolean(state.notifReadDigest && state.notifReadDigest === currentDigest) || (state.notifRead && !state.notifReadDigest);
 
     if (badge) {
       badge.textContent = String(totalCount);
-      const shouldGlow = !state.notifRead && totalCount > 0;
-      badge.classList.toggle('hidden', state.notifRead || totalCount === 0);
+      const shouldGlow = !isReadNow && totalCount > 0;
+      badge.classList.toggle('hidden', isReadNow || totalCount === 0);
       badge.classList.toggle('glowing', shouldGlow);
     }
     if (!list) return;
@@ -3909,16 +3930,12 @@
       const pop = document.getElementById('notifications-popover');
       pop?.classList.toggle('hidden');
       if (pop && !pop.classList.contains('hidden')) {
-        state.notifRead = true;
-        safeSave(STORAGE_KEYS.NOTIF_READ, true);
-        renderNotifications();
+        markNotificationsRead();
       }
     });
 
     document.getElementById('btn-mark-notif-read')?.addEventListener('click', () => {
-      state.notifRead = true;
-      safeSave(STORAGE_KEYS.NOTIF_READ, true);
-      renderNotifications();
+      markNotificationsRead();
       document.getElementById('notifications-popover')?.classList.add('hidden');
     });
 
