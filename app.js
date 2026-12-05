@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2122 for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Made wayfinder pin label boxes adapt to exact text width via Canvas pre-measure and SVG getBBox(), removed Main App pin label toggles so visibility is controlled exclusively by Admin Map Builder showPinLabels, and bumped fallback cache bucket to rstf2026-shell-v2121.
  * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin labels visible/invisible toggle on Home Mini-Map and Maps & Navigation (respecting Admin Map Builder showPinLabels default, keeping hover tooltips, and bumping fallback cache bucket to rstf2026-shell-v2120).
- * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Allowed custom Venue Grounds / Kidapawan Hub maps with structures, roads, or labels to load even with 0 wayfinder pins placed, guarded zero-pin route selects/details panel, included layout counts in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v2111.
  * ============================================================================
  */
 (function () {
@@ -544,7 +544,7 @@
     if (payload.settings) {
       const incoming = Object.assign({}, payload.settings);
       // Never let empty strings overwrite valid existing Drive/Base64 brand URLs
-      ['logoUrl', 'bannerUrl', 'gcashQrUrl'].forEach((k) => {
+      ['logoUrl', 'bannerUrl', 'gcashQrUrl', 'focalSignatureUrl'].forEach((k) => {
         if (!String(incoming[k] || '').trim() && state.settings[k]) {
           incoming[k] = state.settings[k];
         }
@@ -2009,6 +2009,350 @@
     renderChatChannels();
   }
 
+  async function downloadProfileIdCardAsPng() {
+    const p = state.profile || {};
+    const W = 640;
+    const H = 1015;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const isCanvasSafe = (img) => {
+      if (!img || !img.naturalWidth) return false;
+      try {
+        const test = document.createElement('canvas');
+        test.width = 1;
+        test.height = 1;
+        const tctx = test.getContext('2d');
+        tctx.drawImage(img, 0, 0, 1, 1);
+        test.toDataURL('image/png');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const loadCleanImg = async (src) => {
+      if (!src) return null;
+      const tryLoad = (url, useCors) => new Promise((resolve) => {
+        const img = new Image();
+        if (useCors) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+
+      if (src.startsWith('data:')) {
+        const img = await tryLoad(src, false);
+        return isCanvasSafe(img) ? img : null;
+      }
+
+      const isRemote = /^https?:/i.test(src) && (!window.location.origin || !src.startsWith(window.location.origin));
+      if (isRemote) {
+        const sep = src.includes('?') ? '&' : '?';
+        const corsImg = await tryLoad(`${src}${sep}_idcors=1`, true);
+        if (isCanvasSafe(corsImg)) return corsImg;
+        try {
+          const resp = await fetch(src, { mode: 'cors' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const blobImg = await tryLoad(objUrl, false);
+            URL.revokeObjectURL(objUrl);
+            if (isCanvasSafe(blobImg)) return blobImg;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      const localImg = await tryLoad(src, false);
+      return isCanvasSafe(localImg) ? localImg : null;
+    };
+
+    const drawCover = (img, dx, dy, dw, dh) => {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const scale = Math.max(dw / iw, dh / ih);
+      const sw = dw / scale;
+      const sh = dh / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    };
+
+    const logoSrc = resolveSafeAssetUrl(state.settings.logoUrl, FALLBACK_LOGO);
+    const sigSrc = state.settings && state.settings.focalSignatureUrl ? resolveSafeAssetUrl(state.settings.focalSignatureUrl, '') : '';
+    const photoSrc = p.avatarUrl ? resolveSafeAssetUrl(p.avatarUrl, logoSrc) : logoSrc;
+
+    const [logoImg, mascotImg, photoImg, sigImg] = await Promise.all([
+      loadCleanImg(logoSrc),
+      loadCleanImg('./mascot/Myna_Main_Page.webp'),
+      loadCleanImg(photoSrc),
+      loadCleanImg(sigSrc)
+    ]);
+
+    // If opened directly via file://, Chrome blocks local images on canvas; fall back to print/save PDF
+    if (window.location.protocol === 'file:' && !logoImg && !mascotImg) {
+      showToast('Browser blocks PNG export on local file:// URLs. Opening Print / Save as PDF instead.');
+      window.print();
+      return;
+    }
+
+    // Card white background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header background (#0a1026) clipped strictly to headerH
+    const headerH = 224;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, headerH);
+    ctx.clip();
+    ctx.fillStyle = '#0a1026';
+    ctx.fillRect(0, 0, W, headerH);
+
+    // Subtle diamond weave in header
+    ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+    ctx.lineWidth = 1.5;
+    for (let x = -40; x < W + 64; x += 64) {
+      for (let y = -40; y < headerH + 64; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x + 32, y + 4);
+        ctx.lineTo(x + 60, y + 32);
+        ctx.lineTo(x + 32, y + 60);
+        ctx.lineTo(x + 4, y + 32);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Gold bottom border of header
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, headerH - 4, W, 4);
+
+    // Department of Education top text
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 15px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DEPARTMENT OF EDUCATION', W / 2, 30);
+
+    // Official Seal (left) with white ring
+    if (logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(84, 126, 50, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.clip();
+      drawCover(logoImg, 34, 76, 100, 100);
+      ctx.restore();
+    }
+
+    // Mascot (right)
+    if (mascotImg) {
+      const mw = 104;
+      const mh = 104;
+      const aspect = (mascotImg.naturalWidth || 1) / (mascotImg.naturalHeight || 1);
+      const rw = aspect >= 1 ? mw : mh * aspect;
+      const rh = aspect >= 1 ? mw / aspect : mh;
+      ctx.drawImage(mascotImg, W - 84 - rw / 2, 126 - rh / 2, rw, rh);
+    }
+
+    // Gold lines flanking 2026
+    const gradL = ctx.createLinearGradient(W / 2 - 86, 0, W / 2 - 34, 0);
+    gradL.addColorStop(0, 'rgba(245,158,11,0)');
+    gradL.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = gradL;
+    ctx.fillRect(W / 2 - 86, 65, 50, 2.5);
+    const gradR = ctx.createLinearGradient(W / 2 + 36, 0, W / 2 + 86, 0);
+    gradR.addColorStop(0, '#f59e0b');
+    gradR.addColorStop(1, 'rgba(245,158,11,0)');
+    ctx.fillStyle = gradR;
+    ctx.fillRect(W / 2 + 36, 65, 50, 2.5);
+
+    // 2026 + RSTF + Titles (center)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 18px "Outfit", Arial, sans-serif';
+    ctx.fillText('2026', W / 2, 72);
+
+    const letters = [
+      { ch: 'R', color: '#c4b5fd' },
+      { ch: 'S', color: '#38bdf8' },
+      { ch: 'T', color: '#fb923c' },
+      { ch: 'F', color: '#4ade80' }
+    ];
+    ctx.font = '900 46px "Outfit", Arial, sans-serif';
+    const startX = W / 2 - 54;
+    letters.forEach((l, i) => {
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.ch, startX + i * 36, 120);
+    });
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '600 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Regional Science and Technology Fair', W / 2, 144);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('SOCCSKSARGEN · REGION XII', W / 2, 168);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '600 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('December 12-13, 2026', W / 2, 190);
+
+    // Step-and-repeat watermark in body
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, headerH, W, H - headerH - 54);
+    ctx.clip();
+    ctx.globalAlpha = 0.085;
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate((-22 * Math.PI) / 180);
+    for (let wx = -520; wx <= 520; wx += 110) {
+      for (let wy = -620; wy <= 620; wy += 64) {
+        if (logoImg) {
+          ctx.drawImage(logoImg, wx, wy, 24, 24);
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 9px "Outfit", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('2026', wx + 28, wy + 10);
+        ctx.font = '900 13px "Outfit", Arial, sans-serif';
+        ctx.fillStyle = '#8b5cf6'; ctx.fillText('R', wx + 28, wy + 23);
+        ctx.fillStyle = '#0284c7'; ctx.fillText('S', wx + 38, wy + 23);
+        ctx.fillStyle = '#ea580c'; ctx.fillText('T', wx + 47, wy + 23);
+        ctx.fillStyle = '#16a34a'; ctx.fillText('F', wx + 56, wy + 23);
+      }
+    }
+    ctx.restore();
+
+    // User Photo
+    const photoSize = 216;
+    const photoX = (W - photoSize) / 2;
+    const photoY = 258;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(photoX, photoY, photoSize, photoSize, 22);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+    ctx.clip();
+    if (photoImg) {
+      drawCover(photoImg, photoX, photoY, photoSize, photoSize);
+    } else if (logoImg) {
+      drawCover(logoImg, photoX, photoY, photoSize, photoSize);
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(photoX, photoY, photoSize, photoSize, 22);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0a1026';
+    ctx.stroke();
+
+    // Name & Role
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 30px "Outfit", Arial, sans-serif';
+    ctx.fillText(p.name || 'Delegate', W / 2, 518, W - 60);
+
+    const badgeText = p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || 'Guest');
+    ctx.font = '700 17px "Plus Jakarta Sans", Arial, sans-serif';
+    const pillW = Math.min(W - 80, ctx.measureText(badgeText.toUpperCase()).width + 44);
+    ctx.fillStyle = '#eff6ff';
+    ctx.strokeStyle = '#bfdbfe';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect((W - pillW) / 2, 534, pillW, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillText(badgeText.toUpperCase(), W / 2, 558);
+
+    let nextY = 594;
+    if (p.badge === 'Student Participant' && p.studentCategory) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 15px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(p.studentCategory, W / 2, nextY, W - 60);
+      nextY += 26;
+    }
+
+    // Dashed divider
+    ctx.save();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(42, nextY + 6);
+    ctx.lineTo(W - 42, nextY + 6);
+    ctx.stroke();
+    ctx.restore();
+    nextY += 24;
+
+    // SDO & School
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('SDO / DIVISION', W / 2, nextY + 8);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 19px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(p.division || 'Region XII', W / 2, nextY + 32, W - 60);
+
+    if (p.school) {
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 13px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText('SCHOOL / OFFICE', W / 2, nextY + 64);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(p.school, W / 2, nextY + 88, W - 60);
+    }
+
+    // Focal Person Signature + Name + Title
+    const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
+    const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
+    if (sigImg) {
+      const sw = 180;
+      const sh = 52;
+      const sAspect = (sigImg.naturalWidth || 1) / (sigImg.naturalHeight || 1);
+      const rw = sAspect >= sw / sh ? sw : sh * sAspect;
+      const rh = sAspect >= sw / sh ? sw / sAspect : sh;
+      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 110 - rh, rw, rh);
+    }
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 17px "Outfit", Arial, sans-serif';
+    ctx.fillText(focalName, W / 2, H - 92);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(focalTitle, W / 2, H - 72);
+
+    // Footer bar
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, H - 52, W, 52);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, H - 52, W, 2);
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('OFFICIAL DELEGATE PASS', 24, H - 20);
+    ctx.textAlign = 'right';
+    ctx.fillText('KIDAPAWAN CITY', W - 24, H - 20);
+
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `2026_RSTF_ID_${String(p.name || 'Delegate').replace(/[^A-Za-z0-9_-]+/g, '_')}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('ID Card downloaded as PNG!');
+    } catch (_) {
+      showToast('Direct PNG export was blocked by browser security. Opening Print / Save as PDF instead.');
+      window.print();
+    }
+  }
+
   function openProfileModal() {
     const statEl = document.getElementById('profile-saved-stat');
     const detailsCard = document.getElementById('profile-details-card');
@@ -2114,7 +2458,7 @@
     if (printIdBtn) {
       printIdBtn.classList.toggle('hidden', !loggedIn);
       printIdBtn.onclick = () => {
-        if (loggedIn) window.print();
+        if (loggedIn) downloadProfileIdCardAsPng();
       };
     }
 

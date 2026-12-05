@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.13.1 | December 5, 2026, 09:24 PM | [New Feature / Fix] Added portrait ID card styles with Department of Education header, Myna sticker mascot, dense step-and-repeat watermark, Focal Person signature block, flex-shrink:0 photo protection, and CR80 print layout.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Extended the diamond weave background pattern (var(--weave-pattern)) to .sidebar-top (full-bleed brand header) and .bottom-nav (mobile bottom navigation bar).
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Applied the T'boli / Bagobo diamond weave background pattern (var(--weave-pattern)) to .app-header, .chat-header, and .chat-composer to match .weave-card.
  * v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Styled purple-box .header-qr-btn, added .featured-title-row for + Submit Exhibit beside Featured Exhibits, removed obsolete .hero-cta-row styles, and centered bottom subtitle cleanly.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Styled subtle .home-credit-footnote below Participating Units & Partners card.
- * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Aligned desktop .hero-bottom-bar to keep all CTA buttons in a single bottom-right row beside Myna and the subtitle centered in its own bottom row underneath, matching mobile layout.
  * ============================================================================
  */
 
@@ -4101,7 +4101,7 @@ a {
   background: transparent;
   border: none;
   border-radius: 0;
-  filter: drop-shadow(1px 0 0 #ffffff) drop-shadow(-1px 0 0 #ffffff) drop-shadow(0 1px 0 #ffffff) drop-shadow(0 -1px 0 #ffffff);
+  filter: drop-shadow(0 0 0.6px #ffffff);
   flex-shrink: 0;
 }
 
@@ -4219,6 +4219,7 @@ a {
 .rstf-id-photo-wrap {
   width: 96px;
   height: 96px;
+  flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
   border: 2px solid #0a1026;
