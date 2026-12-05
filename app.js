@@ -2074,7 +2074,7 @@
                 </div>
               </div>
               <div class="rstf-id-body">
-                <div class="rstf-id-watermark" aria-hidden="true">${wmTile.repeat(12)}</div>
+                <div class="rstf-id-watermark" aria-hidden="true">${wmTile.repeat(30)}</div>
                 <div class="rstf-id-photo-wrap">
                   ${getAvatarMarkup(state.profile.avatarUrl, state.profile.name, 'rstf-id-photo', false, state.profile.color)}
                 </div>
