@@ -2043,6 +2043,15 @@
         const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
         const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
         const studentCat = state.profile.badge === 'Student Participant' && state.profile.studentCategory ? state.profile.studentCategory : '';
+        const wmTile = `
+          <div class="rstf-id-wm-tile">
+            <img src="${escapeHtml(logoSrc)}" alt="" class="rstf-id-wm-logo" />
+            <div class="rstf-id-wm-text">
+              <span class="rstf-id-wm-year">2026</span>
+              <span class="rstf-id-wm-letters"><span style="color:#8b5cf6">R</span><span style="color:#0284c7">S</span><span style="color:#ea580c">T</span><span style="color:#16a34a">F</span></span>
+            </div>
+          </div>
+        `;
         detailsCard.innerHTML = `
           <div class="rstf-id-card-wrap">
             <div id="printable-profile-id-card" class="rstf-id-card" role="region" aria-label="2026 RSTF Official ID Card">
@@ -2065,6 +2074,7 @@
                 </div>
               </div>
               <div class="rstf-id-body">
+                <div class="rstf-id-watermark" aria-hidden="true">${wmTile.repeat(12)}</div>
                 <div class="rstf-id-photo-wrap">
                   ${getAvatarMarkup(state.profile.avatarUrl, state.profile.name, 'rstf-id-photo', false, state.profile.color)}
                 </div>
