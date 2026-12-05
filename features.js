@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Added Secret Recovery Answer to the pre-registration review summary card so users can double-check their answer before confirming.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature] Added pre-submission registration review panel before creating an account, added 2-try account detail editing in Profile modal while keeping profile photo updates unlimited, and exposed openAttendanceModal/syncProfileEditSection hooks.
  * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-checkin listener after removing redundant CTA buttons from the Hero Banner.
- * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Locked #profile-form updates to profile photo only (removed name/badge/division/school/key edits) and removed redundant syncExhibitCategoryPreview / #exhibit-cat-input logic.
  * ============================================================================
  */
 (function () {
@@ -309,6 +309,7 @@
               <div class="reg-review-item"><span>Schools Division</span><strong>${esc(division)}</strong></div>
               <div class="reg-review-item"><span>School / Office</span><strong>${esc(school)}</strong></div>
               <div class="reg-review-item"><span>Recovery Question</span><strong>${esc(secretQuestion)}</strong></div>
+              <div class="reg-review-item"><span>Recovery Answer</span><strong>${esc(secretAnswer)}</strong></div>
               <div class="reg-review-item"><span>Profile Photo</span><strong>${avatarBase64 ? 'Custom photo ready' : 'Default 2026 RSTF logo (changeable anytime)'}</strong></div>
             </div>
           `;

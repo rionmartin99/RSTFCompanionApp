@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Scoped .reg-review-banner > strong so inline bold text ("2 times") stays on the same line inside the registration review notice.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Added compact .rstf-id-card.has-student-cat layout rules so the Focal Person signature, name, and title never clip on Student Participant ID preview cards.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Styled Myna AI clickable hyperlinks (.myna-inline-link), pre-registration review summary card, and 2-try account detail editor in Profile modal.
  * v2.13.1 | December 5, 2026, 09:24 PM | [New Feature / Fix] Added portrait ID card styles with Department of Education header, Myna sticker mascot, dense step-and-repeat watermark, Focal Person signature block, flex-shrink:0 photo protection, and CR80 print layout.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Extended the diamond weave background pattern (var(--weave-pattern)) to .sidebar-top (full-bleed brand header) and .bottom-nav (mobile bottom navigation bar).
- * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Applied the T'boli / Bagobo diamond weave background pattern (var(--weave-pattern)) to .app-header, .chat-header, and .chat-composer to match .weave-card.
  * ============================================================================
  */
 
@@ -4446,7 +4446,7 @@ a {
   padding: 10px 12px;
   margin-bottom: 10px;
 }
-.reg-review-banner strong {
+.reg-review-banner > strong {
   display: block;
   color: #fde68a;
   font-size: 0.9rem;
