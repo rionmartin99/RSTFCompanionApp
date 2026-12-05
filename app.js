@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
  * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2122 for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Made wayfinder pin label boxes adapt to exact text width via Canvas pre-measure and SVG getBBox(), removed Main App pin label toggles so visibility is controlled exclusively by Admin Map Builder showPinLabels, and bumped fallback cache bucket to rstf2026-shell-v2121.
- * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin labels visible/invisible toggle on Home Mini-Map and Maps & Navigation (respecting Admin Map Builder showPinLabels default, keeping hover tooltips, and bumping fallback cache bucket to rstf2026-shell-v2120).
  * ============================================================================
  */
 (function () {
@@ -535,7 +535,11 @@
     const localTarpRel = './Tarpaulin' + '.png';
     if (raw === localLogoRel || raw === './LOGO (WITH SEALS).png' || raw === 'LOGO (WITH SEALS).png') return FALLBACK_LOGO;
     if (raw === localTarpRel || raw === 'Tarpaulin.png') return FALLBACK_BANNER;
-    return raw;
+    if (/^(https?:\/\/|data:image\/|\.?\/)/i.test(raw)) return raw;
+    if (/^[a-zA-Z0-9_-]{20,}$/.test(raw)) {
+      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(raw)}&sz=w1600`;
+    }
+    return fallback || '';
   }
 
   function applyRemoteOrLocalPayload(payload, fromLocalOverride) {
@@ -1938,8 +1942,9 @@
       return `<img src="${escapeHtml(MYNA_AVATAR)}" alt="${escapeHtml(authorName || 'Myna AI')}" class="${className} bot-myna-avatar" />`;
     }
     const cleanUrl = String(avatarUrl || '').trim();
-    if (cleanUrl) {
-      return `<img src="${escapeHtml(resolveSafeAssetUrl(cleanUrl, FALLBACK_LOGO))}" alt="${escapeHtml(authorName)}" class="${className}" />`;
+    const resolved = cleanUrl ? resolveSafeAssetUrl(cleanUrl, '') : '';
+    if (resolved) {
+      return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(authorName)}" class="${className}" onerror="this.onerror=null;this.src='${escapeHtml(FALLBACK_LOGO)}';this.classList.add('avatar-grayscale')" />`;
     }
     return `<img src="${escapeHtml(FALLBACK_LOGO)}" alt="${escapeHtml(authorName)}" class="${className} avatar-grayscale" />`;
   }
