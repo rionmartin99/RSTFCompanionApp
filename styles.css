@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Extended the diamond weave background pattern (var(--weave-pattern)) to .sidebar-top (full-bleed brand header) and .bottom-nav (mobile bottom navigation bar).
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Applied the T'boli / Bagobo diamond weave background pattern (var(--weave-pattern)) to .app-header, .chat-header, and .chat-composer to match .weave-card.
  * v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Styled purple-box .header-qr-btn, added .featured-title-row for + Submit Exhibit beside Featured Exhibits, removed obsolete .hero-cta-row styles, and centered bottom subtitle cleanly.
  * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Styled subtle .home-credit-footnote below Participating Units & Partners card.
  * v2.9.5 | December 4, 2026, 07:49 AM | [Fix] Aligned desktop .hero-bottom-bar to keep all CTA buttons in a single bottom-right row beside Myna and the subtitle centered in its own bottom row underneath, matching mobile layout.
- * v2.9.4 | December 4, 2026, 07:42 AM | [New Feature / Fix] Repositioned hero overlay to corner/bottom grid (.hero-top-row, .hero-bottom-bar, .hero-myna-slot) with light edge scrim so banner art is visible, compacted chips & CTA buttons, and removed search-bar chat button styles.
  * ============================================================================
  */
 
@@ -281,7 +281,11 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
+  flex-shrink: 0;
+  margin: -16px -14px 0;
+  padding: 16px 14px;
+  background-color: rgba(15, 21, 56, 0.92);
+  background-image: var(--weave-pattern);
   border-bottom: 1px solid var(--border-glass);
 }
 
@@ -2459,7 +2463,8 @@ a {
   bottom: 0;
   height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   padding: 6px 8px env(safe-area-inset-bottom);
-  background: rgba(16, 22, 58, 0.94);
+  background-color: rgba(16, 22, 58, 0.94);
+  background-image: var(--weave-pattern);
   backdrop-filter: blur(18px);
   border-top: 1px solid var(--border-glass);
   display: grid;

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2122 for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Made wayfinder pin label boxes adapt to exact text width via Canvas pre-measure and SVG getBBox(), removed Main App pin label toggles so visibility is controlled exclusively by Admin Map Builder showPinLabels, and bumped fallback cache bucket to rstf2026-shell-v2121.
  * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin labels visible/invisible toggle on Home Mini-Map and Maps & Navigation (respecting Admin Map Builder showPinLabels default, keeping hover tooltips, and bumping fallback cache bucket to rstf2026-shell-v2120).
  * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Allowed custom Venue Grounds / Kidapawan Hub maps with structures, roads, or labels to load even with 0 wayfinder pins placed, guarded zero-pin route selects/details panel, included layout counts in sync fingerprint, and bumped fallback cache bucket to rstf2026-shell-v2111.
- * v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Auto-matched exhibit preview card icons by category (with Admin override & None support), removed "Locate Hall" button from Fair Info & Exhibits cards, excluded exhibit photos from Photo Gallery, and bumped fallback cache bucket to rstf2026-shell-v2110.
  * ============================================================================
  */
 (function () {
@@ -805,7 +805,7 @@
         }
         if ('caches' in window && !window.__RSTF_IS_STANDALONE__) {
           try {
-            const cache = await caches.open('rstf2026-shell-v2122');
+            const cache = await caches.open('rstf2026-shell-v2123');
             await cache.addAll(['./', './index.html', './styles.css', './data.js', './app.js', './features.js']);
           } catch (_) {}
         }
