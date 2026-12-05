@@ -3982,3 +3982,236 @@ a {
   letter-spacing: 0.02em;
   color: rgba(148, 163, 184, 0.55);
 }
+
+
+/* ============================================================================
+   PORTRAIT OFFICIAL ID CARD & STANDARD ID PRINT STYLES
+   ============================================================================ */
+.rstf-id-card-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 4px;
+}
+
+.rstf-id-card {
+  width: 248px;
+  aspect-ratio: 53.98 / 85.6;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.35);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.rstf-id-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px 10px;
+  background-color: #0a1026;
+  background-image: var(--weave-pattern);
+  background-size: 64px 64px;
+  border-bottom: 2px solid #f59e0b;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.rstf-id-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.rstf-id-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.rstf-id-wordmark .brand-year-row {
+  gap: 5px;
+  margin-bottom: 2px;
+}
+
+.rstf-id-wordmark .year-line {
+  width: 14px;
+}
+
+.rstf-id-wordmark .brand-year {
+  font-size: 0.68rem;
+}
+
+.rstf-id-wordmark .brand-letters {
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.rstf-id-wordmark .brand-sub {
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+  color: #e2e8f0;
+}
+
+.rstf-id-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 14px 10px;
+  text-align: center;
+  background: #ffffff;
+}
+
+.rstf-id-photo-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #0a1026;
+  background: #f8fafc;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+}
+
+.rstf-id-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rstf-id-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+  margin-bottom: 5px;
+  word-break: break-word;
+}
+
+.rstf-id-role {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+
+.rstf-id-meta {
+  width: 100%;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rstf-id-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rstf-id-meta-label {
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.rstf-id-meta-val {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.rstf-id-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #modal-profile,
+  #printable-profile-id-card,
+  #printable-profile-id-card * {
+    visibility: visible !important;
+  }
+
+  #modal-profile {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #modal-profile .modal-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #printable-profile-id-card {
+    width: 53.98mm !important;
+    height: 85.6mm !important;
+    aspect-ratio: auto !important;
+    border-radius: 3mm !important;
+    border: 0.35mm solid #94a3b8 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}

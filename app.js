@@ -2026,13 +2026,46 @@
 
     if (detailsCard) {
       const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
+      const logoSrc = resolveSafeAssetUrl(state.settings.logoUrl, FALLBACK_LOGO);
       detailsCard.innerHTML = `
-        <div style="display:flex;align-items:center;gap:12px">
-          ${getAvatarMarkup(state.profile.avatarUrl, state.profile.name, 'profile-avatar-preview', false, state.profile.color)}
-          <div>
-            <strong>${escapeHtml(state.profile.name)}</strong> · <span style="color:#fde68a">${escapeHtml(badgeText)}</span><br/>
-            <span>Division: ${escapeHtml(state.profile.division)} ${state.profile.school ? `· School: ${escapeHtml(state.profile.school)}` : ''}</span><br/>
-            <span>Status: ${loggedIn ? '✅ Signed In (' + escapeHtml(state.profile.email) + ')' : 'Guest Pass (Sign in or register to set up your profile)'}</span>
+        <div class="rstf-id-card-wrap">
+          <div id="printable-profile-id-card" class="rstf-id-card" role="region" aria-label="2026 RSTF Official ID Card">
+            <div class="rstf-id-header">
+              <img src="${escapeHtml(logoSrc)}" alt="2026 RSTF Official Seal" class="rstf-id-seal" />
+              <div class="brand-wordmark rstf-id-wordmark">
+                <div class="brand-year-row">
+                  <span class="year-line"></span>
+                  <span class="brand-year">2026</span>
+                  <span class="year-line"></span>
+                </div>
+                <div class="brand-letters" aria-hidden="true">
+                  <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-t">T</span><span class="letter-f">F</span>
+                </div>
+                <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
+              </div>
+            </div>
+            <div class="rstf-id-body">
+              <div class="rstf-id-photo-wrap">
+                ${getAvatarMarkup(state.profile.avatarUrl, state.profile.name, 'rstf-id-photo', false, state.profile.color)}
+              </div>
+              <div class="rstf-id-name">${escapeHtml(state.profile.name || 'Guest User')}</div>
+              <div class="rstf-id-role">${escapeHtml(badgeText)}</div>
+              <div class="rstf-id-meta">
+                <div class="rstf-id-meta-row">
+                  <span class="rstf-id-meta-label">SDO / Division</span>
+                  <span class="rstf-id-meta-val">${escapeHtml(state.profile.division || 'Region XII')}</span>
+                </div>
+                ${state.profile.school ? `
+                <div class="rstf-id-meta-row">
+                  <span class="rstf-id-meta-label">School / Office</span>
+                  <span class="rstf-id-meta-val">${escapeHtml(state.profile.school)}</span>
+                </div>` : ''}
+              </div>
+            </div>
+            <div class="rstf-id-footer">
+              <span>${loggedIn ? 'OFFICIAL DELEGATE PASS' : 'GUEST PASS'}</span>
+              <span>KIDAPAWAN CITY</span>
+            </div>
           </div>
         </div>
       `;
@@ -2041,6 +2074,13 @@
     if (signOutBtn && authBtn) {
       signOutBtn.classList.toggle('hidden', !loggedIn);
       authBtn.textContent = loggedIn ? 'Switch Account' : 'Sign In / Register Account';
+    }
+
+    const printIdBtn = document.getElementById('btn-print-profile-id');
+    if (printIdBtn) {
+      printIdBtn.onclick = () => {
+        window.print();
+      };
     }
 
     openModal('modal-profile');
