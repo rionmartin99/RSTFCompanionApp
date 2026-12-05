@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Removed Main App wayfinder pin label toggle buttons (now controlled exclusively via Admin), and bumped ?v=2.12.1 asset strings.
   v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin label visibility toggle buttons on Home Mini-Map and Maps & Navigation, and bumped ?v=2.12.0 asset strings.
   v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Bumped ?v=2.11.1 cache-busting query strings so custom Kidapawan Hub & Venue Grounds maps load even with 0 wayfinder pins placed.
   v2.11.0 | December 4, 2026, 10:28 AM | [New Feature / Fix] Bumped ?v=2.11.0 cache-busting query strings for category auto-matched exhibit icons, "Locate Hall" removal from Exhibits cards, and exclusion of exhibit photos from Photo Gallery.
   v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Added ✎ Edit My Exhibit author action buttons beside Featured Exhibits and Info Exhibits, hiding + Submit Exhibit once the account has submitted an exhibit, and bumped ?v=2.10.0 asset strings.
-  v2.9.9 | December 4, 2026, 09:45 AM | [Fix] Bumped ?v=2.9.9 cache-busting query strings for exhibit detail modal cleanup (removed Navigate to Hall button and division/school label).
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.12.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.12.1" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -325,10 +325,7 @@
                   <h2 class="widget-title">Kidapawan City &amp; Venue Map</h2>
                   <p class="widget-sub">Tap any pin to preview or get walking directions</p>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <button type="button" id="btn-home-toggle-pin-labels" class="btn-ghost-sm" aria-pressed="true" title="Show or hide wayfinder pin labels">Labels: On</button>
-                  <button type="button" class="btn-ghost-sm" data-nav="maps">Full Wayfinder</button>
-                </div>
+                <button type="button" class="btn-ghost-sm" data-nav="maps">Full Wayfinder</button>
               </div>
               <div class="mini-map-frame">
                 <svg id="home-mini-map" viewBox="0 0 900 560" class="mini-map-svg" role="img" aria-label="Interactive preview map of RSTF Venue"></svg>
@@ -483,7 +480,6 @@
                   <select id="route-to"></select>
                 </div>
                 <button type="button" id="btn-clear-route" class="btn-ghost-sm">Clear Route</button>
-                <button type="button" id="btn-toggle-pin-labels" class="btn-ghost-sm" aria-pressed="true" title="Show or hide wayfinder pin labels">Labels: On</button>
               </div>
 
               <div id="map-category-pills" class="filter-group" style="margin-top:10px">
@@ -1073,8 +1069,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.12.0"></script>
-  <script src="./app.js?v=2.12.0"></script>
-  <script src="./features.js?v=2.12.0"></script>
+  <script src="./data.js?v=2.12.1"></script>
+  <script src="./app.js?v=2.12.1"></script>
+  <script src="./features.js?v=2.12.1"></script>
 </body>
 </html>
