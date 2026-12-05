@@ -2070,7 +2070,9 @@
                     </div>
                     <span class="rstf-id-full-title">Regional Science and Technology Fair</span>
                     <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
+                    <span class="rstf-id-full-title">December 12-13, 2026</span>
                   </div>
+                  <img src="./mascot/Myna_Waving_Hand.webp" alt="Myna Mascot" class="rstf-id-mascot" />
                 </div>
               </div>
               <div class="rstf-id-body">
