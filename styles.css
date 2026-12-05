@@ -681,8 +681,18 @@ a {
   flex-shrink: 0;
 }
 
-.announcement-bar p {
+.announcement-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.announcement-bar p {
+  margin: 0;
+  line-height: 1.35;
 }
 
 .announcement-close {

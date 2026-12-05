@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
- * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2124 and ?v=2.12.4 asset URLs for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
+ * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2125 and ?v=2.12.5 asset URLs for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2122 and ?v=2.12.2 asset URLs for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2121 and ?v=2.12.1 asset URLs for adaptive wayfinder pin label boxes and Admin-only pin label visibility control.
  * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2120 and ?v=2.12.0 asset URLs for the wayfinder pin label visibility toggle.
  * v2.11.1 | December 4, 2026, 04:10 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2111 and ?v=2.11.1 asset URLs so custom Kidapawan Hub maps without wayfinder pins load cleanly.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2124';
+const CACHE_NAME = 'rstf2026-shell-v2125';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.12.4',
-  './data.js?v=2.12.4',
-  './app.js?v=2.12.4',
-  './features.js?v=2.12.4',
+  './styles.css?v=2.12.5',
+  './data.js?v=2.12.5',
+  './app.js?v=2.12.5',
+  './features.js?v=2.12.5',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
