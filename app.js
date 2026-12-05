@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
  * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
  * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
- * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2122 for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * ============================================================================
  */
 (function () {
@@ -2174,18 +2174,38 @@
     ctx.fillStyle = '#0a1026';
     ctx.fillRect(0, 0, W, headerH);
 
-    // Subtle diamond weave in header
-    ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
-    ctx.lineWidth = 1.5;
-    for (let x = -40; x < W + 64; x += 64) {
-      for (let y = -40; y < headerH + 64; y += 64) {
+    // T'boli / Bagobo double-diamond + center gold dot weave (matches CSS --weave-pattern)
+    const weaveTile = 80;
+    const wScale = weaveTile / 64;
+    for (let x = 0; x < W + weaveTile; x += weaveTile) {
+      for (let y = 0; y < headerH + weaveTile; y += weaveTile) {
+        // Outer violet diamond
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(x + 32, y + 4);
-        ctx.lineTo(x + 60, y + 32);
-        ctx.lineTo(x + 32, y + 60);
-        ctx.lineTo(x + 4, y + 32);
+        ctx.moveTo(x + 32 * wScale, y + 4 * wScale);
+        ctx.lineTo(x + 60 * wScale, y + 32 * wScale);
+        ctx.lineTo(x + 32 * wScale, y + 60 * wScale);
+        ctx.lineTo(x + 4 * wScale, y + 32 * wScale);
         ctx.closePath();
         ctx.stroke();
+
+        // Inner amber/gold diamond
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.12)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x + 32 * wScale, y + 14 * wScale);
+        ctx.lineTo(x + 50 * wScale, y + 32 * wScale);
+        ctx.lineTo(x + 32 * wScale, y + 50 * wScale);
+        ctx.lineTo(x + 14 * wScale, y + 32 * wScale);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Center gold dot
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.beginPath();
+        ctx.arc(x + 32 * wScale, y + 32 * wScale, 2.5 * wScale, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
     ctx.restore();
@@ -2458,7 +2478,7 @@
         `;
         detailsCard.innerHTML = `
           <div class="rstf-id-card-wrap">
-            <div id="printable-profile-id-card" class="rstf-id-card" role="region" aria-label="2026 RSTF Official ID Card">
+            <div id="printable-profile-id-card" class="rstf-id-card${studentCat ? ' has-student-cat' : ''}" role="region" aria-label="2026 RSTF Official ID Card">
               <div class="rstf-id-header">
                 <div class="rstf-id-deped-top">Department of Education</div>
                 <div class="rstf-id-header-main">
