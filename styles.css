@@ -4095,13 +4095,13 @@ a {
 }
 
 .rstf-id-mascot {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
   background: transparent;
   border: none;
   border-radius: 0;
-  filter: drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(1px 0 0 #ffffff) drop-shadow(-1px 0 0 #ffffff) drop-shadow(0 1px 0 #ffffff) drop-shadow(0 -1px 0 #ffffff);
   flex-shrink: 0;
 }
 
