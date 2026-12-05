@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-checkin listener after removing redundant CTA buttons from the Hero Banner.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Locked #profile-form updates to profile photo only (removed name/badge/division/school/key edits) and removed redundant syncExhibitCategoryPreview / #exhibit-cat-input logic.
  * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed pendingVerifyEmail, #auth-verify-form, #btn-resend-verify-code, and immediately signs in new accounts via applySignedInUser).
- * v2.8.0 | December 3, 2026, 02:55 PM | [New Feature / Fix] Removed Merch empty placeholder sentence, added app.withButtonLoading() spinners + toast feedback on all Main App submit/action buttons, and added My Submitted Exhibits approval status + owner-only edit flow.
  * ============================================================================
  */
 (function () {
@@ -418,7 +418,7 @@
     }
 
     function openAttendanceModal() {
-      const loggedIn = Boolean(state.profile?.loggedIn && state.profile?.email);
+      const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
       if (!loggedIn) {
         app.showToast('Please sign in or register an account before using Venue Check-In.');
         return;
