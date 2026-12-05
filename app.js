@@ -2003,6 +2003,8 @@
     document.getElementById('btn-open-submit-exhibit')?.classList.toggle('hidden', !allowNewSubmit);
     document.getElementById('btn-hero-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
     document.getElementById('btn-open-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
+    document.getElementById('btn-header-checkin')?.classList.toggle('hidden', !loggedIn);
+    document.getElementById('btn-sidebar-checkin')?.classList.toggle('hidden', !loggedIn);
 
     renderChatChannels();
   }

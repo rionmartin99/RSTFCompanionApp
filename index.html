@@ -2,7 +2,7 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
-  v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped ?v=2.12.3 cache-busting asset strings for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
+  v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped ?v=2.12.4 cache-busting asset strings for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
   v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped ?v=2.12.2 cache-busting asset strings for diamond weave pattern backgrounds on top header, chat header, and chat composer.
   v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Removed Main App wayfinder pin label toggle buttons (now controlled exclusively via Admin), and bumped ?v=2.12.1 asset strings.
   v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin label visibility toggle buttons on Home Mini-Map and Maps & Navigation, and bumped ?v=2.12.0 asset strings.
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.12.3" />
+  <link rel="stylesheet" href="./styles.css?v=2.12.4" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -82,7 +82,7 @@
 
         <div class="nav-group">
           <p class="nav-group-label">Check-In &amp; Community</p>
-          <button type="button" class="nav-item" id="btn-sidebar-checkin">
+          <button type="button" class="nav-item hidden" id="btn-sidebar-checkin">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
             <span>Venue Check-In (QR)</span>
             <span id="sidebar-arrival-badge" class="pill-badge subtle">0</span>
@@ -150,7 +150,7 @@
         </div>
 
         <div class="header-actions">
-          <button id="btn-header-checkin" class="icon-btn header-qr-btn" type="button" title="Venue QR Attendance Check-In" aria-label="Venue QR Attendance Check-In">
+          <button id="btn-header-checkin" class="icon-btn header-qr-btn hidden" type="button" title="Venue QR Attendance Check-In" aria-label="Venue QR Attendance Check-In">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
           </button>
 
@@ -182,6 +182,12 @@
       </header>
 
       <div id="announcement-bar" class="announcement-bar hidden" role="status">
+        <div class="myna-slot announcement-myna-slot">
+          <button type="button" class="myna-sticker" data-myna-id="home-hero" aria-label="Myna mascot sticker">
+            <img src="./mascot/Myna_Main_Page.webp" alt="Myna Mascot" class="myna-sticker-img" decoding="async" />
+            <span class="myna-sparkles" aria-hidden="true"></span>
+          </button>
+        </div>
         <span class="announcement-tag">ANNOUNCEMENT</span>
         <p id="announcement-bar-text"></p>
         <button id="btn-dismiss-announcement" type="button" class="announcement-close" aria-label="Dismiss announcement">×</button>
@@ -205,12 +211,6 @@
                 </div>
               </div>
               <div class="hero-bottom-bar">
-                <div class="myna-slot hero-myna-slot">
-                  <button type="button" class="myna-sticker" data-myna-id="home-hero" aria-label="Myna mascot sticker">
-                    <img src="./mascot/Myna_Main_Page.webp" alt="Myna Mascot" class="myna-sticker-img" decoding="async" />
-                    <span class="myna-sparkles" aria-hidden="true"></span>
-                  </button>
-                </div>
                 <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
               </div>
             </div>
@@ -405,8 +405,8 @@
                   <p id="info-theme-text" class="view-sub"></p>
                 </div>
               </div>
-              <div id="info-seals-grid" class="seals-mini-grid"></div>
             </div>
+            <div id="info-seals-grid" class="seals-mini-grid"></div>
           </div>
 
           <div class="info-subnav" role="tablist" aria-label="Information Sections">
@@ -1069,8 +1069,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.12.3"></script>
-  <script src="./app.js?v=2.12.3"></script>
-  <script src="./features.js?v=2.12.3"></script>
+  <script src="./data.js?v=2.12.4"></script>
+  <script src="./app.js?v=2.12.4"></script>
+  <script src="./features.js?v=2.12.4"></script>
 </body>
 </html>

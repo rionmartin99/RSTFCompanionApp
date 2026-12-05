@@ -415,6 +415,11 @@
     }
 
     function openAttendanceModal() {
+      const loggedIn = Boolean(state.profile?.loggedIn && state.profile?.email);
+      if (!loggedIn) {
+        app.showToast('Please sign in or register an account before using Venue Check-In.');
+        return;
+      }
       const cntEl = document.getElementById('attendance-total-count');
       if (cntEl) cntEl.textContent = String(state.attendanceCount || 0);
       const compBox = document.getElementById('coach-companions-box');
@@ -985,10 +990,13 @@
 
       grid.innerHTML = items.map((m) => {
         const sizes = String(m.sizes || 'Standard').split(',').map((s) => s.trim()).filter(Boolean);
-        const imgSrc = app.resolveSafeAssetUrl ? app.resolveSafeAssetUrl(m.imageUrl, app.getFallbackLogo()) : (m.imageUrl || './LOGO%20(WITH%20SEALS).webp');
+        const rawPhotos = Array.isArray(m.imageUrls) && m.imageUrls.length ? m.imageUrls.slice(0, 3) : (m.imageUrl ? [m.imageUrl] : []);
+        const photos = rawPhotos.map((u) => (app.resolveSafeAssetUrl ? app.resolveSafeAssetUrl(u, app.getFallbackLogo()) : u)).filter(Boolean);
+        const imgSrc = photos[0] || './LOGO%20(WITH%20SEALS).webp';
         return `
           <article class="glass-card merch-card">
-            <img src="${esc(imgSrc)}" alt="${esc(m.name)}" loading="lazy" />
+            <img id="merch-main-img-${esc(m.id)}" src="${esc(imgSrc)}" alt="${esc(m.name)}" loading="lazy" />
+            ${photos.length > 1 ? `<div class="merch-photo-thumbs">${photos.map((pUrl, idx) => `<button type="button" class="merch-thumb-btn${idx === 0 ? ' active' : ''}" data-merch-img-target="merch-main-img-${esc(m.id)}" data-merch-img-src="${esc(pUrl)}" aria-label="View photo ${idx + 1}"><img src="${esc(pUrl)}" alt="" loading="lazy" /></button>`).join('')}</div>` : ''}
             <div class="merch-card-body">
               <span class="eyebrow-tag" style="margin:0">${esc(m.category || 'Merch')} · Stock: ${Number(m.stock) || 0}</span>
               <h3 style="font-size:1rem">${esc(m.name)}</h3>
@@ -1055,6 +1063,14 @@
     }
 
     document.getElementById('merch-grid')?.addEventListener('click', (e) => {
+      const thumbBtn = e.target.closest('[data-merch-img-target]');
+      if (thumbBtn) {
+        const mainImg = document.getElementById(thumbBtn.dataset.merchImgTarget);
+        if (mainImg && thumbBtn.dataset.merchImgSrc) mainImg.src = thumbBtn.dataset.merchImgSrc;
+        thumbBtn.parentElement?.querySelectorAll('.merch-thumb-btn').forEach((b) => b.classList.remove('active'));
+        thumbBtn.classList.add('active');
+        return;
+      }
       const btn = e.target.closest('[data-add-cart]');
       if (!btn) return;
       const item = state.merchItems.find((m) => m.id === btn.dataset.addCart);

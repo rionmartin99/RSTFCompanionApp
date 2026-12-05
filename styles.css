@@ -660,6 +660,16 @@ a {
   color: #fef3c7;
 }
 
+.announcement-myna-slot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.announcement-myna-slot .myna-sticker-img {
+  height: 64px;
+}
+
 .announcement-tag {
   padding: 2px 7px;
   border-radius: 6px;
@@ -1600,11 +1610,12 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 16px 24px;
+  justify-content: center;
+  gap: 18px 36px;
   margin-top: 14px;
   padding: 6px 4px;
   width: 100%;
+  flex: 1 1 100%;
 }
 
 .seal-logo-item {
@@ -2773,11 +2784,34 @@ a {
   display: flex;
   flex-direction: column;
 }
-.merch-card img {
+.merch-card > img {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   background: #0a102b;
+}
+.merch-photo-thumbs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px 0;
+}
+.merch-thumb-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: rgba(15, 23, 42, 0.5);
+  cursor: pointer;
+}
+.merch-thumb-btn.active {
+  border-color: var(--accent-amber);
+}
+.merch-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .merch-card-body {
   padding: 14px;
@@ -3295,7 +3329,12 @@ a {
 
   .info-hero {
     flex-direction: row;
+    flex-wrap: wrap;
     text-align: left;
+  }
+
+  .info-hero-copy {
+    flex: 1 1 0%;
   }
 
   .maps-workspace {
