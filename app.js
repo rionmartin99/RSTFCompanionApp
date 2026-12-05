@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
  * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
  * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2123 for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped fallback cache bucket to rstf2026-shell-v2122 for diamond weave pattern backgrounds on top header, chat header, and chat composer.
- * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Made wayfinder pin label boxes adapt to exact text width via Canvas pre-measure and SVG getBBox(), removed Main App pin label toggles so visibility is controlled exclusively by Admin Map Builder showPinLabels, and bumped fallback cache bucket to rstf2026-shell-v2121.
  * ============================================================================
  */
 (function () {
@@ -111,6 +111,7 @@
   let pollTimer = null;
   let aiRestoreTimer = null;
   let lastDataFingerprint = '';
+  let lastSectionFingerprints = {};
   let lastSyncTime = '';
   let lastAutoCheckTs = '';
   let appInitialized = false;
@@ -542,8 +543,80 @@
     return fallback || '';
   }
 
+  function hashJsonSlice(val) {
+    let str = '';
+    try { str = JSON.stringify(val === undefined ? null : val); } catch (_) { str = String(val || ''); }
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36) + ':' + str.length;
+  }
+
+  function computeSectionFingerprints(p) {
+    if (!p || typeof p !== 'object') return {};
+    return {
+      settings: hashJsonSlice(p.settings || {}),
+      customMaps: hashJsonSlice(p.customMaps || (p.settings && p.settings.customMapsJson) || null),
+      schedule: hashJsonSlice(p.schedule || []),
+      exhibits: hashJsonSlice(p.exhibits || []),
+      unitLogos: hashJsonSlice(p.unitLogos || p.divisions || []),
+      gallery: hashJsonSlice(p.gallery || []),
+      venues: hashJsonSlice(p.venues || []),
+      faqs: hashJsonSlice(p.faqs || []),
+      emergency: hashJsonSlice(p.emergency || []),
+      merchItems: hashJsonSlice(p.merchItems || []),
+      chat: hashJsonSlice(p.chat || {}),
+      attendanceCount: String(p.attendanceCount || 0)
+    };
+  }
+
+  function renderChangedViews(changed) {
+    if (!changed) {
+      renderAllViews();
+      return;
+    }
+    if (changed.settings) applyMasterSwitchAndBranding();
+    if (changed.exhibits) renderFeaturedCarousel();
+    if (changed.schedule) {
+      renderHomeSchedule();
+      renderEventsView();
+    }
+    if (changed.unitLogos) renderHomeDivisions();
+    if (changed.venues || changed.customMaps) {
+      renderHomeMiniMap();
+      renderMapWorkspace();
+    }
+    if (changed.exhibits || changed.gallery || changed.unitLogos || changed.faqs || changed.emergency) {
+      renderInfoView();
+    }
+    if (changed.chat) {
+      renderChatChannels();
+      renderChatMessages();
+      syncLatestBubble();
+      renderNotifications();
+    }
+    if (changed.merchItems && window.RSTFFeatures?.renderMerchView) {
+      window.RSTFFeatures.renderMerchView();
+    }
+  }
+
   function applyRemoteOrLocalPayload(payload, fromLocalOverride) {
     if (!payload || typeof payload !== 'object') return;
+
+    const nextSections = computeSectionFingerprints(payload);
+    const isInitialApply = Object.keys(lastSectionFingerprints).length === 0;
+    const changed = {};
+    Object.keys(nextSections).forEach((k) => {
+      changed[k] = isInitialApply || lastSectionFingerprints[k] !== nextSections[k];
+    });
+    const anyChanged = Object.keys(changed).some((k) => changed[k]);
+    lastSectionFingerprints = nextSections;
+
+    if (!anyChanged) {
+      return;
+    }
 
     if (payload.settings) {
       const incoming = Object.assign({}, payload.settings);
@@ -634,12 +707,16 @@
       safeSave(STORAGE_KEYS.MESSAGES, state.messages);
     }
 
-    if (!state.userChangedRoute && state.mapMode !== 'gmaps') {
+    if ((changed.venues || changed.customMaps) && !state.userChangedRoute && state.mapMode !== 'gmaps') {
       applyDefaultRouteForMode(state.mapMode);
     }
 
-    applyMasterSwitchAndBranding();
-    renderAllViews();
+    if (changed.attendanceCount) {
+      const arrBadge = document.getElementById('sidebar-arrival-badge');
+      if (arrBadge) arrBadge.textContent = String(state.attendanceCount || 0);
+    }
+
+    renderChangedViews(changed);
     if (window.RSTFFeatures && window.RSTFFeatures.onPayloadApplied) {
       window.RSTFFeatures.onPayloadApplied();
     }
@@ -649,40 +726,8 @@
   }
 
   function computePayloadFingerprint(p) {
-    if (!p || typeof p !== 'object') return '';
-    const s = p.settings || {};
-    const c = p.chat || {};
-    const msgCount = ['general', 'help', 'exhibits', 'announcements'].reduce((sum, k) => sum + ((c[k] && c[k].length) || 0), 0);
-    const venueOrder = (p.venues || []).map((v) => v && v.id).filter(Boolean).join(',');
-    let mapsOrder = '';
-    try {
-      const cm = (p.customMaps && typeof p.customMaps === 'object')
-        ? p.customMaps
-        : (s.customMapsJson ? JSON.parse(s.customMapsJson) : null);
-      if (cm && typeof cm === 'object') {
-        const sigFor = (m) => {
-          if (!m || typeof m !== 'object') return '';
-          const nIds = Array.isArray(m.nodes) ? m.nodes.map((n) => n && n.id).join(',') : '';
-          return [
-            m.title || '',
-            (m.structures && m.structures.length) || 0,
-            (m.roads && m.roads.length) || 0,
-            (m.labels && m.labels.length) || 0,
-            (m.edges && m.edges.length) || 0,
-            m.showPinLabels !== false ? 1 : 0,
-            nIds
-          ].join(':');
-        };
-        mapsOrder = sigFor(cm.venue) + ';' + sigFor(cm.city);
-      }
-    } catch (_) {}
-    return [
-      s.appActive, s.announcementsBanner, s.customMapsJson ? s.customMapsJson.length : 0,
-      venueOrder, mapsOrder,
-      (p.schedule || []).length, (p.exhibits || []).length, (p.gallery || []).length,
-      (p.merchItems || []).length, (p.emergency || []).length, (p.faqs || []).length,
-      (p.unitLogos || []).length, p.attendanceCount || 0, msgCount
-    ].join('|');
+    const sections = computeSectionFingerprints(p);
+    return Object.keys(sections).map((k) => `${k}=${sections[k]}`).join('|');
   }
 
   async function fetchGasBootstrap(isPoll) {
@@ -696,7 +741,7 @@
           applyRemoteOrLocalPayload(overrides, true);
         }
       }
-      applyMasterSwitchAndBranding();
+      if (!isPoll) applyMasterSwitchAndBranding();
       return;
     }
     const action = isPoll ? 'poll' : 'bootstrap';
@@ -711,6 +756,9 @@
         lastDataFingerprint = nextFp;
         state.cloudConnected = true;
         lastSyncTime = formatNowTime();
+        if (isPoll && prevFp && nextFp === prevFp) {
+          return;
+        }
         applyRemoteOrLocalPayload(json, false);
         if (isPoll && prevFp && nextFp !== prevFp) {
           showToast('New 2026 RSTF updates loaded!');
@@ -1216,6 +1264,12 @@
           </div>
         </article>`;
     }).join('');
+
+    if (container.dataset.lastHtml === nextHtml) return;
+    container.dataset.lastHtml = nextHtml;
+    container.innerHTML = nextHtml;
+    if (wasNearBottom) container.scrollTop = container.scrollHeight;
+    else container.scrollTop = prevScrollTop;
   }
 
   function isGalleryPhoto(g) {
@@ -2475,6 +2529,9 @@
       authBtn.textContent = loggedIn ? 'Switch Account' : 'Sign In / Register Account';
     }
 
+    if (window.RSTFFeatures?.syncProfileEditSection) {
+      window.RSTFFeatures.syncProfileEditSection();
+    }
     openModal('modal-profile');
   }
 
@@ -2644,17 +2701,99 @@
     return found ? found.emoji : '👍';
   }
 
+  function formatChatMessageHtml(rawText) {
+    const escaped = escapeHtml(rawText || '');
+    // Convert markdown links [Label](rstf://...) or [Label](https://...) into clickable hyperlinks
+    let html = escaped.replace(/\[([^\]]{1,80})\]\((rstf:\/\/[a-zA-Z0-9/_-]+|https:\/\/[^\s)]+)\)/g, (_, label, url) => {
+      if (url.startsWith('rstf://')) {
+        return `<a href="#rstf-nav" class="myna-inline-link" data-rstf-link="${url}">${label} ↗</a>`;
+      }
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="myna-inline-link">${label} ↗</a>`;
+    });
+    // Also linkify bare rstf:// references if any
+    html = html.replace(/(^|[\s(>])(rstf:\/\/[a-zA-Z0-9/_-]+)/g, '$1<a href="#rstf-nav" class="myna-inline-link" data-rstf-link="$2">$2 ↗</a>');
+    // Highlight @Myna mentions
+    html = html.replace(/(^|\s)(@myna)\b/gi, '$1<span class="chat-mention-tag">$2</span>');
+    return html.replace(/\n/g, '<br/>');
+  }
+
+  function handleRstfDeepLink(uri) {
+    const raw = String(uri || '').trim();
+    if (!raw.startsWith('rstf://')) return;
+    const path = raw.slice('rstf://'.length).replace(/^\/+|\/+$/g, '');
+    const parts = path.split('/');
+    const head = (parts[0] || '').toLowerCase();
+    const sub = (parts[1] || '').toLowerCase();
+
+    // Close mobile/tablet chat drawer so user immediately sees destination page
+    const chatPanel = document.getElementById('chat-panel');
+    chatPanel?.classList.remove('mobile-open', 'tablet-open');
+    document.getElementById('chat-backdrop')?.classList.add('hidden');
+
+    if (head === 'home') {
+      navigateTo('home');
+    } else if (head === 'events' || head === 'schedule') {
+      if (sub === 'day1' || sub === 'day2' || sub === 'all') {
+        state.schedDay = sub;
+        document.querySelectorAll('#view-events [data-sched-day]').forEach((b) => b.classList.toggle('active', b.dataset.schedDay === sub));
+      }
+      navigateTo('events');
+      renderEventsView();
+    } else if (head === 'maps') {
+      if (sub === 'city') locateOnMap('', 'city');
+      else if (sub === 'gmaps') locateOnMap('', 'gmaps');
+      else locateOnMap('', 'venue');
+    } else if (head === 'locate' && parts[1]) {
+      locateOnMap(parts[1], 'venue');
+    } else if (head === 'info') {
+      navigateTo('info');
+      const validTabs = ['exhibits', 'gallery', 'divisions', 'faqs', 'emergency'];
+      if (validTabs.includes(sub)) activateInfoTab(sub);
+    } else if (head === 'exhibits') {
+      navigateTo('info');
+      activateInfoTab('exhibits');
+    } else if (head === 'gallery') {
+      navigateTo('info');
+      activateInfoTab('gallery');
+    } else if (head === 'divisions' || head === 'units') {
+      navigateTo('info');
+      activateInfoTab('divisions');
+    } else if (head === 'faqs') {
+      navigateTo('info');
+      activateInfoTab('faqs');
+    } else if (head === 'emergency') {
+      navigateTo('info');
+      activateInfoTab('emergency');
+    } else if (head === 'merch') {
+      navigateTo('merch');
+    } else if (head === 'profile') {
+      openProfileModal();
+    } else if (head === 'checkin') {
+      if (window.RSTFFeatures?.openAttendanceModal) window.RSTFFeatures.openAttendanceModal();
+      else document.getElementById('btn-header-checkin')?.click();
+    } else {
+      navigateTo('home');
+    }
+  }
+
   function renderChatMessages() {
     const container = document.getElementById('chat-messages');
     if (!container) return;
     const msgs = state.messages[state.activeChannel] || [];
 
     if (!msgs.length) {
-      container.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem">No messages in this channel yet.</div>`;
+      const emptyHtml = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem">No messages in this channel yet.</div>`;
+      if (container.dataset.lastHtml !== emptyHtml) {
+        container.dataset.lastHtml = emptyHtml;
+        container.innerHTML = emptyHtml;
+      }
       return;
     }
 
-    container.innerHTML = msgs.map((m) => {
+    const wasNearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 80;
+    const prevScrollTop = container.scrollTop;
+
+    const nextHtml = msgs.map((m) => {
       const isSelf = !m.isBot && m.author === state.profile.name;
       const overlay = chatDeliveryOverlay[m.id];
       const sendState = overlay ? overlay.state : '';
@@ -2687,7 +2826,7 @@
 
       const sticker = parseStickerMessage(m.text);
       const formattedTextHtml = m.text
-        ? `<div>${escapeHtml(m.text).replace(/(^|\s)(@myna)\b/gi, '$1<span class="chat-mention-tag">$2</span>')}</div>`
+        ? `<div>${formatChatMessageHtml(m.text)}</div>`
         : '';
       const bodyContentHtml = sticker
         ? `<img src="${escapeHtml(sticker.src)}" alt="${escapeHtml(sticker.label)}" class="msg-sticker-img" loading="lazy" />`
@@ -2738,6 +2877,12 @@
           </div>
         </article>`;
     }).join('');
+
+    if (container.dataset.lastHtml === nextHtml) return;
+    container.dataset.lastHtml = nextHtml;
+    container.innerHTML = nextHtml;
+    if (wasNearBottom) container.scrollTop = container.scrollHeight;
+    else container.scrollTop = prevScrollTop;
   }
 
   function scrollChatToBottom() {
@@ -2805,21 +2950,28 @@
         actions: [{ label: 'Pin Food Pavilion', action: 'locate', target: 'food-court' }]
       };
     }
-    if (q.includes('sched') || q.includes('next') || q.includes('time') || q.includes('award') || q.includes('open')) {
+    if (q.includes('sched') || q.includes('next') || q.includes('time') || q.includes('date') || q.includes('today') || q.includes('when') || q.includes('countdown') || q.includes('award') || q.includes('open')) {
+      const now = new Date();
+      const phNow = now.toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+      const fairStartMs = new Date('2026-12-12T08:00:00+08:00').getTime();
+      const diffDays = Math.ceil((fairStartMs - now.getTime()) / 86400000);
+      const timingNote = diffDays > 1
+        ? `It’s currently ${phNow} — Day 1 kicks off in ${diffDays} days (Dec 12, 2026)!`
+        : (diffDays === 1 ? `It’s ${phNow} — Day 1 starts tomorrow (Dec 12, 2026)!` : `It’s ${phNow} — 2026 RSTF is in full swing!`);
       if (state.schedule.length) {
         const preview = state.schedule.slice(0, 3).map((s) => `${s.dateLabel} ${s.time}: ${s.title}`).join(' · ');
         return {
-          text: `Gotchu on the lineup! 🗓️ Here are some posted sessions: ${preview}. Open Event Schedule for the full program!`,
+          text: `${timingNote} 🗓️ Here are upcoming sessions: ${preview}. Tap [Open Event Schedule](rstf://events) for the full lineup!`,
           actions: [{ label: 'Open Full Schedule', action: 'nav', target: 'events' }]
         };
       }
       return {
-        text: 'The official program schedule is still being finalized by the 2026 RSTF Secretariat! 🗓️ Once posted, every session and live tracker update will show up right inside Event Schedule.',
+        text: `${timingNote} 🗓️ Check [Event Schedule](rstf://events) for the official program updates!`,
         actions: [{ label: 'Open Event Schedule', action: 'nav', target: 'events' }]
       };
     }
     return {
-      text: 'Hey, I’m your 2026 RSTF Buddy! ✨ Ask me anything about the Kidapawan City venue map, exhibit halls, event schedules, hotels, ATMs, QR check-in, or merch and I’ll hook you up with the latest posted deets!',
+      text: 'Hey, I’m Myna, your 2026 RSTF Buddy! ✨ Jump straight to [Event Schedule](rstf://events), [Science Exhibits](rstf://info/exhibits), [Venue Map](rstf://maps/venue), [Merch Store](rstf://merch), or [My ID Card](rstf://profile)!',
       actions: [{ label: 'Open Maps', action: 'nav', target: 'maps' }]
     };
   }
@@ -3553,6 +3705,13 @@
         return;
       }
 
+      const rstfLink = e.target.closest('[data-rstf-link]');
+      if (rstfLink) {
+        e.preventDefault();
+        handleRstfDeepLink(rstfLink.dataset.rstfLink);
+        return;
+      }
+
       const botAction = e.target.closest('[data-bot-action]');
       if (botAction) {
         const act = botAction.dataset.botAction;
@@ -3960,6 +4119,8 @@
     setAiRateLimitCooldown,
     syncAiAvailabilityUI,
     friendlyAiError,
+    openProfileModal,
+    handleRstfDeepLink,
     syncProfileUI,
     renderAllViews,
     renderNotifications,

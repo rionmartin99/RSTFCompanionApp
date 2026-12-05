@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature] Added pre-submission registration review panel before creating an account, added 2-try account detail editing in Profile modal while keeping profile photo updates unlimited, and exposed openAttendanceModal/syncProfileEditSection hooks.
  * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
  * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-checkin listener after removing redundant CTA buttons from the Hero Banner.
  * v2.9.3 | December 3, 2026, 09:54 PM | [Fix / New Feature] Locked #profile-form updates to profile photo only (removed name/badge/division/school/key edits) and removed redundant syncExhibitCategoryPreview / #exhibit-cat-input logic.
- * v2.9.2 | December 3, 2026, 04:02 PM | [New Feature / Fix] Switched registration to Instant Activation Without Email OTP (removed pendingVerifyEmail, #auth-verify-form, #btn-resend-verify-code, and immediately signs in new accounts via applySignedInUser).
  * ============================================================================
  */
 (function () {
@@ -23,6 +23,8 @@
     let qrStream = null;
     let qrRaf = null;
     let verifiedRegKey = { key: '', allowedRole: '' };
+    let verifiedProfEditKey = { key: '', allowedRole: '' };
+    let pendingRegistration = null;
     let myExhibits = [];
     let cart = app.safeLoad(KEYS.CART, []);
     if (!Array.isArray(cart)) cart = [];
@@ -79,17 +81,19 @@
     // ==========================================================================
     // 1. ACCOUNT AUTH, EMAIL VERIFICATION, PROFILE PHOTO & FORGOT PASSWORD
     // ==========================================================================
+    function populateDivisionOptions(selectEl, selectedVal) {
+      if (!selectEl) return;
+      const list = state.unitLogos
+        .filter((u) => u.unitType !== 'official' || u.name === 'DepEd Kidapawan City')
+        .map((d) => d.name.replace('DepEd ', ''));
+      if (selectedVal && !list.includes(selectedVal)) list.unshift(selectedVal);
+      selectEl.innerHTML = list.map((clean) => `<option value="${esc(clean)}">${esc(clean)}</option>`).join('');
+      if (selectedVal) selectEl.value = selectedVal;
+    }
+
     function populateAuthSelects() {
-      const divSel = document.getElementById('reg-division');
+      populateDivisionOptions(document.getElementById('reg-division'));
       const sqSel = document.getElementById('reg-secret-q');
-      if (divSel) {
-        divSel.innerHTML = state.unitLogos
-          .filter((u) => u.unitType !== 'official' || u.name === 'DepEd Kidapawan City')
-          .map((d) => {
-            const clean = d.name.replace('DepEd ', '');
-            return `<option value="${esc(clean)}">${esc(clean)}</option>`;
-          }).join('');
-      }
       if (sqSel) {
         sqSel.innerHTML = (DATA.SECRET_QUESTIONS || []).map((q) => `<option value="${esc(q)}">${esc(q)}</option>`).join('');
       }
@@ -150,9 +154,11 @@
 
     function switchAuthTab(tab) {
       resetPasswordVisibility();
+      pendingRegistration = null;
       document.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.toggle('active', b.dataset.authTab === tab));
       document.getElementById('auth-login-form')?.classList.toggle('hidden', tab !== 'login');
       document.getElementById('auth-register-form')?.classList.toggle('hidden', tab !== 'register');
+      document.getElementById('auth-register-review-panel')?.classList.add('hidden');
       document.getElementById('auth-forgot-panel')?.classList.toggle('hidden', tab !== 'forgot');
     }
 
@@ -238,7 +244,7 @@
       app.showToast('Access key confirmed!');
     });
 
-    // Register submission
+    // Register Step 1: Validate & show review panel before final submission
     document.getElementById('auth-register-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -272,7 +278,7 @@
         return;
       }
 
-      await app.withButtonLoading(submitBtn, 'Creating Account…', async () => {
+      await app.withButtonLoading(submitBtn, 'Preparing Review…', async () => {
         let avatarBase64 = '';
         let avatarMime = '';
         if (avatarFile) {
@@ -280,17 +286,64 @@
           avatarBase64 = comp.dataUrl;
           avatarMime = comp.mimeType;
         }
-        const res = await app.postToGas({
-          action: 'registerUser',
+        pendingRegistration = {
           name, email, password, badge, otherRole, studentCategory, roleKey, division, school,
           secretQuestion, secretAnswer, avatarBase64, avatarMime
-        });
+        };
+
+        const summaryEl = document.getElementById('reg-review-summary');
+        const roleDisplay = badge === 'Other' && otherRole ? `${otherRole} (Verified)` : badge;
+        const photoPreviewSrc = avatarBase64 || './LOGO%20(WITH%20SEALS).webp';
+        if (summaryEl) {
+          summaryEl.innerHTML = `
+            <div class="reg-review-photo-row">
+              <img src="${esc(photoPreviewSrc)}" alt="Profile preview" class="reg-review-avatar${avatarBase64 ? '' : ' avatar-grayscale'}" />
+              <div>
+                <div class="reg-review-name">${esc(name)}</div>
+                <div class="reg-review-sub">${esc(email)}</div>
+              </div>
+            </div>
+            <div class="reg-review-grid">
+              <div class="reg-review-item"><span>Badge / Role</span><strong>${esc(roleDisplay)}</strong></div>
+              ${studentCategory ? `<div class="reg-review-item"><span>Student Category</span><strong>${esc(studentCategory)}</strong></div>` : ''}
+              <div class="reg-review-item"><span>Schools Division</span><strong>${esc(division)}</strong></div>
+              <div class="reg-review-item"><span>School / Office</span><strong>${esc(school)}</strong></div>
+              <div class="reg-review-item"><span>Recovery Question</span><strong>${esc(secretQuestion)}</strong></div>
+              <div class="reg-review-item"><span>Profile Photo</span><strong>${avatarBase64 ? 'Custom photo ready' : 'Default 2026 RSTF logo (changeable anytime)'}</strong></div>
+            </div>
+          `;
+        }
+        document.getElementById('auth-register-form')?.classList.add('hidden');
+        document.getElementById('auth-register-review-panel')?.classList.remove('hidden');
+      });
+    });
+
+    // Register Step 2a: Go back to edit before submitting
+    document.getElementById('btn-reg-review-back')?.addEventListener('click', () => {
+      document.getElementById('auth-register-review-panel')?.classList.add('hidden');
+      document.getElementById('auth-register-form')?.classList.remove('hidden');
+    });
+
+    // Register Step 2b: Final confirm & submit to Google Sheets
+    document.getElementById('btn-reg-review-confirm')?.addEventListener('click', async () => {
+      if (!pendingRegistration) {
+        document.getElementById('auth-register-review-panel')?.classList.add('hidden');
+        document.getElementById('auth-register-form')?.classList.remove('hidden');
+        return;
+      }
+      const confirmBtn = document.getElementById('btn-reg-review-confirm');
+      const payload = Object.assign({ action: 'registerUser' }, pendingRegistration);
+      await app.withButtonLoading(confirmBtn, 'Creating Account…', async () => {
+        const res = await app.postToGas(payload);
         if (!res || !res.ok || !res.user) {
           app.showToast((res && res.error) || 'Could not complete registration right now. Please try again.');
           return;
         }
+        pendingRegistration = null;
         verifiedRegKey = { key: '', allowedRole: '' };
-        e.target.reset();
+        document.getElementById('auth-register-form')?.reset();
+        document.getElementById('auth-register-review-panel')?.classList.add('hidden');
+        document.getElementById('auth-register-form')?.classList.remove('hidden');
         updateRegPasswordMatchHint();
         applySignedInUser(res.user);
         app.showToast(`Welcome to 2026 RSTF, ${res.user.name}! Your account is ready.`);
@@ -356,7 +409,169 @@
       });
     });
 
-    // Update Profile Form (profile photo upload only; identity fields are locked)
+    // Editable Account Details (Max 2 tries after registration; photo remains unlimited)
+    function syncProfileEditBadgeFields() {
+      const badgeVal = document.getElementById('prof-edit-badge')?.value || 'Guest';
+      const isStudent = badgeVal === 'Student Participant';
+      const isOther = badgeVal === 'Other';
+      const alreadySameOther = state.profile.badge === 'Other' && Boolean(state.profile.otherRole);
+      document.getElementById('prof-edit-student-category-wrap')?.classList.toggle('hidden', !isStudent);
+      document.getElementById('prof-edit-other-key-wrap')?.classList.toggle('hidden', !isOther || alreadySameOther);
+      document.getElementById('prof-edit-other-wrap')?.classList.toggle('hidden', !isOther || (!alreadySameOther && !verifiedProfEditKey.key));
+    }
+
+    function syncProfileEditSection() {
+      const section = document.getElementById('profile-details-edit-section');
+      const form = document.getElementById('profile-details-edit-form');
+      const toggleBtn = document.getElementById('btn-toggle-edit-details');
+      const pill = document.getElementById('profile-edits-remaining-badge');
+      const note = document.getElementById('profile-edits-lock-note');
+      if (!section) return;
+
+      const loggedIn = Boolean(state.profile && state.profile.verified && state.profile.email);
+      section.classList.toggle('hidden', !loggedIn);
+      if (!loggedIn) return;
+
+      const editsUsed = Math.max(0, Number(state.profile.profileEditsUsed) || 0);
+      const remaining = Math.max(0, 2 - editsUsed);
+      verifiedProfEditKey = { key: '', allowedRole: '' };
+
+      if (pill) {
+        pill.textContent = remaining > 0 ? `${remaining} of 2 edits left` : '0 of 2 — Details Locked';
+        pill.classList.toggle('locked', remaining === 0);
+      }
+      if (toggleBtn) {
+        toggleBtn.disabled = remaining === 0;
+        toggleBtn.classList.toggle('hidden', remaining === 0);
+        toggleBtn.textContent = 'Edit Details';
+      }
+      if (note) {
+        note.textContent = remaining > 0
+          ? `Made a typo or missed an info? You have ${remaining} ${remaining === 1 ? 'try' : 'tries'} left to edit your account details.`
+          : 'You have used all 2 allowed account detail edits. You can still change your profile photo anytime below.';
+      }
+      if (form) form.classList.add('hidden');
+
+      const nameEl = document.getElementById('prof-edit-name');
+      const badgeEl = document.getElementById('prof-edit-badge');
+      const catEl = document.getElementById('prof-edit-student-category');
+      const divEl = document.getElementById('prof-edit-division');
+      const schEl = document.getElementById('prof-edit-school');
+      const otherRoleEl = document.getElementById('prof-edit-other-role');
+      const keyEl = document.getElementById('prof-edit-other-key');
+
+      if (nameEl) nameEl.value = state.profile.name || '';
+      if (badgeEl) badgeEl.value = state.profile.badge || 'Guest';
+      if (catEl && state.profile.studentCategory) catEl.value = state.profile.studentCategory;
+      populateDivisionOptions(divEl, state.profile.division || '');
+      if (schEl) schEl.value = state.profile.school || '';
+      if (otherRoleEl && state.profile.otherRole) otherRoleEl.value = state.profile.otherRole;
+      if (keyEl) keyEl.value = '';
+      setKeyStatus(document.getElementById('prof-edit-other-key-status'), '', false);
+      syncProfileEditBadgeFields();
+    }
+
+    document.getElementById('btn-toggle-edit-details')?.addEventListener('click', () => {
+      const form = document.getElementById('profile-details-edit-form');
+      if (!form) return;
+      const willShow = form.classList.contains('hidden');
+      form.classList.toggle('hidden', !willShow);
+      const toggleBtn = document.getElementById('btn-toggle-edit-details');
+      if (toggleBtn) toggleBtn.textContent = willShow ? 'Hide Editor' : 'Edit Details';
+    });
+
+    document.getElementById('btn-cancel-edit-details')?.addEventListener('click', () => {
+      syncProfileEditSection();
+    });
+
+    document.getElementById('prof-edit-badge')?.addEventListener('change', () => {
+      verifiedProfEditKey = { key: '', allowedRole: '' };
+      const keyEl = document.getElementById('prof-edit-other-key');
+      if (keyEl) keyEl.value = '';
+      setKeyStatus(document.getElementById('prof-edit-other-key-status'), '', false);
+      syncProfileEditBadgeFields();
+    });
+
+    document.getElementById('btn-verify-prof-role-key')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-verify-prof-role-key');
+      const code = document.getElementById('prof-edit-other-key')?.value.trim();
+      const statusEl = document.getElementById('prof-edit-other-key-status');
+      const res = await app.withButtonLoading(btn, 'Checking…', () => verifyRoleKeyLocalOrCloud(code));
+      if (!res || !res.ok) {
+        verifiedProfEditKey = { key: '', allowedRole: '' };
+        document.getElementById('prof-edit-other-wrap')?.classList.add('hidden');
+        setKeyStatus(statusEl, (res && res.error) || 'Invalid access key.', false);
+        app.showToast((res && res.error) || 'Invalid access key.');
+        return;
+      }
+      verifiedProfEditKey = { key: String(code || '').trim().toUpperCase(), allowedRole: res.allowedRole || 'Any' };
+      applyAllowedRoleOptions(document.getElementById('prof-edit-other-role'), verifiedProfEditKey.allowedRole);
+      document.getElementById('prof-edit-other-wrap')?.classList.remove('hidden');
+      setKeyStatus(statusEl, `Key confirmed (${verifiedProfEditKey.allowedRole}). Select your position below.`, true);
+      app.showToast('Access key confirmed!');
+    });
+
+    document.getElementById('profile-details-edit-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.profile.verified || !state.profile.email) {
+        app.showToast('Please sign in first.');
+        return;
+      }
+      const editsUsed = Math.max(0, Number(state.profile.profileEditsUsed) || 0);
+      if (editsUsed >= 2) {
+        app.showToast('You have already used all 2 allowed account detail edits.');
+        syncProfileEditSection();
+        return;
+      }
+      const name = document.getElementById('prof-edit-name')?.value.trim() || '';
+      const badge = document.getElementById('prof-edit-badge')?.value || 'Guest';
+      const studentCategory = badge === 'Student Participant' ? (document.getElementById('prof-edit-student-category')?.value || '') : '';
+      const otherRole = badge === 'Other' ? (document.getElementById('prof-edit-other-role')?.value || '') : '';
+      const division = document.getElementById('prof-edit-division')?.value || state.profile.division || 'Kidapawan City';
+      const school = document.getElementById('prof-edit-school')?.value.trim() || '';
+      const alreadySameOther = state.profile.badge === 'Other' && state.profile.otherRole === otherRole && Boolean(otherRole);
+
+      if (!name) { app.showToast('Full name is required.'); return; }
+      if (badge === 'Other' && !alreadySameOther && !verifiedProfEditKey.key) {
+        app.showToast('Please confirm your admin access key before switching to an Other position.');
+        return;
+      }
+      if (!state.apiUrl) {
+        app.showToast('Account service is currently offline. Please try again when connected.');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-save-profile-details') || e.target.querySelector('button[type="submit"]');
+      await app.withButtonLoading(submitBtn, 'Saving Details…', async () => {
+        const res = await app.postToGas({
+          action: 'updateUserProfile',
+          updateDetails: true,
+          email: state.profile.email,
+          name,
+          badge,
+          otherRole,
+          studentCategory,
+          roleKey: badge === 'Other' && !alreadySameOther ? verifiedProfEditKey.key : '',
+          division,
+          school
+        });
+        if (!res || !res.ok || !res.user) {
+          app.showToast((res && res.error) || 'Could not update account details.');
+          return;
+        }
+        state.profile = Object.assign({}, state.profile, res.user, {
+          role: res.user.badge === 'Other' && res.user.otherRole ? res.user.otherRole : (res.user.badge || 'Guest')
+        });
+        app.safeSave(KEYS.PROFILE, state.profile);
+        app.safeSave(KEYS.USER_SESSION, state.profile);
+        app.syncProfileUI();
+        app.openProfileModal?.();
+        const left = Math.max(0, 2 - (Number(state.profile.profileEditsUsed) || 0));
+        app.showToast(`Account details updated! (${left} ${left === 1 ? 'edit' : 'edits'} remaining)`);
+      });
+    });
+
+    // Update Profile Form (unlimited profile photo upload)
     document.getElementById('profile-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.profile.verified || !state.profile.email) {
@@ -1160,6 +1375,8 @@
     // ==========================================================================
     window.RSTFFeatures = {
       openAuthModal,
+      openAttendanceModal,
+      syncProfileEditSection,
       renderGoogleMapsSpots,
       focusSpotById,
       renderMerchView,

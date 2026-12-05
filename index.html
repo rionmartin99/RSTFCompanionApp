@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added pre-submission registration review panel, 2-try account detail editor (with unlimited photo updates) in Profile modal, and bumped ?v=2.14.0 asset strings for Myna AI time-awareness/links and smooth zero-blink refresh.
   v2.13.0 | December 5, 2026, 07:38 PM | [New Feature] Added portrait standard ID card (white ink-saving body with 2026 RSTF diamond-weave header) and Print ID Card button to Profile modal.
   v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped ?v=2.13.1 cache-busting asset strings for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
   v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped ?v=2.12.2 cache-busting asset strings for diamond weave pattern backgrounds on top header, chat header, and chat composer.
   v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Removed Main App wayfinder pin label toggle buttons (now controlled exclusively via Admin), and bumped ?v=2.12.1 asset strings.
-  v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin label visibility toggle buttons on Home Mini-Map and Maps & Navigation, and bumped ?v=2.12.0 asset strings.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.13.1" />
+  <link rel="stylesheet" href="./styles.css?v=2.14.0" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -738,11 +738,83 @@
 
       <div id="profile-details-card" class="profile-details-card"></div>
 
+      <!-- Editable Account Details (Max 2 tries after registration) -->
+      <div id="profile-details-edit-section" class="profile-edit-section hidden">
+        <div class="profile-edit-header">
+          <div>
+            <strong>Account Details</strong>
+            <span id="profile-edits-remaining-badge" class="edits-remaining-pill">2 of 2 edits left</span>
+          </div>
+          <button type="button" id="btn-toggle-edit-details" class="btn-ghost-sm">Edit Details</button>
+        </div>
+        <p id="profile-edits-lock-note" class="field-hint" style="margin:4px 0 0">Made a typo or missed an info? You have up to 2 tries to edit your account details.</p>
+
+        <form id="profile-details-edit-form" class="profile-form hidden" style="margin-top:10px">
+          <div class="form-field">
+            <label for="prof-edit-name">Full Name</label>
+            <input id="prof-edit-name" type="text" required placeholder="Juan Dela Cruz" />
+          </div>
+          <div class="form-row-two">
+            <div class="form-field">
+              <label for="prof-edit-badge">Badge / Role</label>
+              <select id="prof-edit-badge">
+                <option value="Guest">Guest</option>
+                <option value="Student Participant">Student Participant</option>
+                <option value="Coach">Coach</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="prof-edit-division">Schools Division</label>
+              <select id="prof-edit-division"></select>
+            </div>
+          </div>
+          <div class="form-field hidden" id="prof-edit-student-category-wrap">
+            <label for="prof-edit-student-category">Student Category</label>
+            <select id="prof-edit-student-category">
+              <option value="Life Science - Individual (LS-I)">Life Science - Individual (LS-I)</option>
+              <option value="Life Science - Team (LS-T)">Life Science - Team (LS-T)</option>
+              <option value="Physical Science - Individual (PS-I)">Physical Science - Individual (PS-I)</option>
+              <option value="Physical Science - Team (PS-T)">Physical Science - Team (PS-T)</option>
+              <option value="Robotics and Intelligent Machines - Individual (RIM-I)">Robotics and Intelligent Machines - Individual (RIM-I)</option>
+              <option value="Robotics and Intelligent Machines - Team (RIM-T)">Robotics and Intelligent Machines - Team (RIM-T)</option>
+              <option value="Mathematics and Computational Sciences - Individual (MCS-I)">Mathematics and Computational Sciences - Individual (MCS-I)</option>
+              <option value="Mathematics and Computational Sciences - Team (MCS-T)">Mathematics and Computational Sciences - Team (MCS-T)</option>
+              <option value="Science Innovation Expo - Individual (SIE-I)">Science Innovation Expo - Individual (SIE-I)</option>
+              <option value="Science Innovation Expo - Team (SIE-T)">Science Innovation Expo - Team (SIE-T)</option>
+            </select>
+          </div>
+          <div class="form-field hidden" id="prof-edit-other-key-wrap">
+            <label for="prof-edit-other-key">Admin Access Key (Required when switching to Other position)</label>
+            <div style="display:flex;gap:8px">
+              <input id="prof-edit-other-key" type="text" maxlength="24" placeholder="Enter admin-issued key (e.g., RSTF-XXXX)" style="flex:1;min-width:0" />
+              <button type="button" id="btn-verify-prof-role-key" class="btn-ghost-sm">Confirm Key</button>
+            </div>
+            <p id="prof-edit-other-key-status" class="field-hint"></p>
+          </div>
+          <div class="form-field hidden" id="prof-edit-other-wrap">
+            <label for="prof-edit-other-role">Verified Position</label>
+            <select id="prof-edit-other-role">
+              <option value="Regional Facilitator">Regional Facilitator</option>
+              <option value="Teacher Staff">Teacher Staff</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prof-edit-school">School / Office</label>
+            <input id="prof-edit-school" type="text" required placeholder="e.g., KCNHS" />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button type="button" id="btn-cancel-edit-details" class="btn-ghost-sm">Cancel</button>
+            <button type="submit" id="btn-save-profile-details" class="btn-amber">Save Details (Uses 1 Try)</button>
+          </div>
+        </form>
+      </div>
+
       <form id="profile-form" class="profile-form">
         <div class="form-field" id="profile-photo-field">
           <label for="profile-avatar-upload">Update Profile Photo (JPG, PNG, or WebP)</label>
           <input id="profile-avatar-upload" type="file" accept="image/jpeg,image/png,image/webp" />
-          <p class="field-hint">Display Name, Badge, Division, and School/Office are locked after registration.</p>
+          <p class="field-hint">You can change your profile photo anytime — unlimited updates.</p>
         </div>
         <div class="profile-stats-box">
           <span>Saved Schedule Items: <strong id="profile-saved-stat">0</strong></span>
@@ -885,8 +957,21 @@
           <label for="reg-avatar-file">Profile Photo (optional — defaults to grayscale 2026 RSTF logo)</label>
           <input id="reg-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" />
         </div>
-        <button type="submit" class="btn-primary">Create Account &amp; Sign In</button>
+        <button type="submit" class="btn-primary">Review Account Details →</button>
       </form>
+
+      <!-- Registration Review & Confirmation Panel -->
+      <div id="auth-register-review-panel" class="profile-form auth-panel hidden">
+        <div class="reg-review-banner">
+          <strong>Review Your Account Details</strong>
+          <p>Please check every detail carefully before confirming. After registration, you can only edit your account details up to <strong>2 times</strong> (your profile photo can be changed anytime).</p>
+        </div>
+        <div id="reg-review-summary" class="reg-review-summary"></div>
+        <div class="modal-footer-btns" style="margin-top:8px">
+          <button type="button" id="btn-reg-review-back" class="btn-ghost">← Back &amp; Edit</button>
+          <button type="button" id="btn-reg-review-confirm" class="btn-primary">✓ Confirm &amp; Register</button>
+        </div>
+      </div>
 
       <!-- Forgot Password Panel -->
       <div id="auth-forgot-panel" class="profile-form auth-panel hidden">
@@ -1087,8 +1172,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.13.1"></script>
-  <script src="./app.js?v=2.13.1"></script>
-  <script src="./features.js?v=2.13.1"></script>
+  <script src="./data.js?v=2.14.0"></script>
+  <script src="./app.js?v=2.14.0"></script>
+  <script src="./features.js?v=2.14.0"></script>
 </body>
 </html>

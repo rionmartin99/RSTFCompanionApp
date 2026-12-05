@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Styled Myna AI clickable hyperlinks (.myna-inline-link), pre-registration review summary card, and 2-try account detail editor in Profile modal.
  * v2.13.1 | December 5, 2026, 09:24 PM | [New Feature / Fix] Added portrait ID card styles with Department of Education header, Myna sticker mascot, dense step-and-repeat watermark, Focal Person signature block, flex-shrink:0 photo protection, and CR80 print layout.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Extended the diamond weave background pattern (var(--weave-pattern)) to .sidebar-top (full-bleed brand header) and .bottom-nav (mobile bottom navigation bar).
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Applied the T'boli / Bagobo diamond weave background pattern (var(--weave-pattern)) to .app-header, .chat-header, and .chat-composer to match .weave-card.
  * v2.9.7 | December 4, 2026, 08:04 AM | [New Feature / Fix] Styled purple-box .header-qr-btn, added .featured-title-row for + Submit Exhibit beside Featured Exhibits, removed obsolete .hero-cta-row styles, and centered bottom subtitle cleanly.
- * v2.9.6 | December 4, 2026, 07:53 AM | [New Feature] Styled subtle .home-credit-footnote below Participating Units & Partners card.
  * ============================================================================
  */
 
@@ -4356,4 +4356,139 @@ a {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+}
+
+/* ============================================================================
+   MYNA AI CLICKABLE IN-APP HYPERLINKS
+   ============================================================================ */
+.myna-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #5eead4;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(94, 234, 212, 0.55);
+  text-underline-offset: 2px;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.34);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin: 1px 2px;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  cursor: pointer;
+}
+.myna-inline-link:hover {
+  background: rgba(20, 184, 166, 0.28);
+  border-color: rgba(94, 234, 212, 0.72);
+  color: #ccfbf1;
+}
+
+/* ============================================================================
+   REGISTRATION REVIEW PANEL & 2-TRY ACCOUNT DETAIL EDITOR
+   ============================================================================ */
+.reg-review-banner {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.reg-review-banner strong {
+  display: block;
+  color: #fde68a;
+  font-size: 0.9rem;
+  margin-bottom: 3px;
+}
+.reg-review-banner p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.reg-review-summary {
+  background: rgba(15, 23, 56, 0.72);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+  padding: 12px;
+}
+.reg-review-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(148, 163, 255, 0.22);
+}
+.reg-review-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid rgba(245, 158, 11, 0.6);
+  flex-shrink: 0;
+}
+.reg-review-name {
+  font-weight: 800;
+  color: var(--text-primary);
+  font-size: 0.96rem;
+}
+.reg-review-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.reg-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+.reg-review-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(148, 163, 255, 0.12);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+.reg-review-item span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.reg-review-item strong {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+.profile-edit-section {
+  background: rgba(17, 24, 63, 0.7);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.profile-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.edits-remaining-pill {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #6ee7b7;
+}
+.edits-remaining-pill.locked {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #fca5a5;
 }

@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2140 and ?v=2.14.0 asset URLs for Myna AI time-awareness/links, registration review, 2-try detail edits, and smooth zero-blink refresh.
  * v2.13.1 | December 5, 2026, 09:49 PM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2131 and ?v=2.13.1 asset URLs for Download ID Card SVG button, portrait ID card PNG export, and Student Participant categories.
  * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2125 and ?v=2.12.5 asset URLs for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
  * v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2122 and ?v=2.12.2 asset URLs for diamond weave pattern backgrounds on top header, chat header, and chat composer.
  * v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Bumped Service Worker cache key to rstf2026-shell-v2121 and ?v=2.12.1 asset URLs for adaptive wayfinder pin label boxes and Admin-only pin label visibility control.
- * v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2120 and ?v=2.12.0 asset URLs for the wayfinder pin label visibility toggle.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2131';
+const CACHE_NAME = 'rstf2026-shell-v2140';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.13.1',
-  './data.js?v=2.13.1',
-  './app.js?v=2.13.1',
-  './features.js?v=2.13.1',
+  './styles.css?v=2.14.0',
+  './data.js?v=2.14.0',
+  './app.js?v=2.14.0',
+  './features.js?v=2.14.0',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
