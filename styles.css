@@ -4010,16 +4010,78 @@ a {
 
 .rstf-id-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 10px 10px;
+  gap: 5px;
+  padding: 7px 10px 9px;
   background-color: #0a1026;
   background-image: var(--weave-pattern);
   background-size: 64px 64px;
   border-bottom: 2px solid #f59e0b;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+.rstf-id-deped-top {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fde68a;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.rstf-id-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rstf-id-category {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 7px;
+  margin-bottom: 6px;
+  line-height: 1.25;
+}
+
+.rstf-id-signature-block {
+  margin-top: 8px;
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.rstf-id-signature-img {
+  max-height: 26px;
+  max-width: 110px;
+  object-fit: contain;
+  margin-bottom: -3px;
+}
+
+.rstf-id-focal-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.rstf-id-focal-title {
+  font-size: 0.56rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.15;
 }
 
 .rstf-id-seal {

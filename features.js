@@ -203,7 +203,9 @@
 
     document.getElementById('reg-badge')?.addEventListener('change', (e) => {
       const isOther = e.target.value === 'Other';
+      const isStudent = e.target.value === 'Student Participant';
       verifiedRegKey = { key: '', allowedRole: '' };
+      document.getElementById('reg-student-category-wrap')?.classList.toggle('hidden', !isStudent);
       document.getElementById('reg-other-key-wrap')?.classList.toggle('hidden', !isOther);
       document.getElementById('reg-other-wrap')?.classList.add('hidden');
       const keyInput = document.getElementById('reg-other-key');
@@ -257,6 +259,7 @@
         return;
       }
       const otherRole = badge === 'Other' ? document.getElementById('reg-other-role').value : '';
+      const studentCategory = badge === 'Student Participant' ? (document.getElementById('reg-student-category')?.value || '') : '';
       const roleKey = badge === 'Other' ? verifiedRegKey.key : '';
       const division = document.getElementById('reg-division').value;
       const school = document.getElementById('reg-school').value.trim();
@@ -279,7 +282,7 @@
         }
         const res = await app.postToGas({
           action: 'registerUser',
-          name, email, password, badge, otherRole, roleKey, division, school,
+          name, email, password, badge, otherRole, studentCategory, roleKey, division, school,
           secretQuestion, secretAnswer, avatarBase64, avatarMime
         });
         if (!res || !res.ok || !res.user) {

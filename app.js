@@ -2027,21 +2027,26 @@
     if (detailsCard) {
       const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
       const logoSrc = resolveSafeAssetUrl(state.settings.logoUrl, FALLBACK_LOGO);
+      const sigSrc = state.settings && state.settings.focalSignatureUrl ? resolveSafeAssetUrl(state.settings.focalSignatureUrl, '') : '';
+      const studentCat = state.profile.badge === 'Student Participant' && state.profile.studentCategory ? state.profile.studentCategory : '';
       detailsCard.innerHTML = `
         <div class="rstf-id-card-wrap">
           <div id="printable-profile-id-card" class="rstf-id-card" role="region" aria-label="2026 RSTF Official ID Card">
             <div class="rstf-id-header">
-              <img src="${escapeHtml(logoSrc)}" alt="2026 RSTF Official Seal" class="rstf-id-seal" />
-              <div class="brand-wordmark rstf-id-wordmark">
-                <div class="brand-year-row">
-                  <span class="year-line"></span>
-                  <span class="brand-year">2026</span>
-                  <span class="year-line"></span>
+              <div class="rstf-id-deped-top">Department of Education</div>
+              <div class="rstf-id-header-main">
+                <img src="${escapeHtml(logoSrc)}" alt="2026 RSTF Official Seal" class="rstf-id-seal" />
+                <div class="brand-wordmark rstf-id-wordmark">
+                  <div class="brand-year-row">
+                    <span class="year-line"></span>
+                    <span class="brand-year">2026</span>
+                    <span class="year-line"></span>
+                  </div>
+                  <div class="brand-letters" aria-hidden="true">
+                    <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-t">T</span><span class="letter-f">F</span>
+                  </div>
+                  <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
                 </div>
-                <div class="brand-letters" aria-hidden="true">
-                  <span class="letter-r">R</span><span class="letter-s">S</span><span class="letter-t">T</span><span class="letter-f">F</span>
-                </div>
-                <span class="brand-sub">SOCCSKSARGEN · REGION XII</span>
               </div>
             </div>
             <div class="rstf-id-body">
@@ -2050,6 +2055,7 @@
               </div>
               <div class="rstf-id-name">${escapeHtml(state.profile.name || 'Guest User')}</div>
               <div class="rstf-id-role">${escapeHtml(badgeText)}</div>
+              ${studentCat ? `<div class="rstf-id-category">${escapeHtml(studentCat)}</div>` : ''}
               <div class="rstf-id-meta">
                 <div class="rstf-id-meta-row">
                   <span class="rstf-id-meta-label">SDO / Division</span>
@@ -2060,6 +2066,11 @@
                   <span class="rstf-id-meta-label">School / Office</span>
                   <span class="rstf-id-meta-val">${escapeHtml(state.profile.school)}</span>
                 </div>` : ''}
+              </div>
+              <div class="rstf-id-signature-block">
+                ${sigSrc ? `<img src="${escapeHtml(sigSrc)}" alt="Focal Person Signature" class="rstf-id-signature-img" />` : ''}
+                <div class="rstf-id-focal-name">DANTLY A. VILLANUEVA, EdD</div>
+                <div class="rstf-id-focal-title">RSTF Focal Person</div>
               </div>
             </div>
             <div class="rstf-id-footer">
