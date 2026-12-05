@@ -2028,6 +2028,8 @@
       const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
       const logoSrc = resolveSafeAssetUrl(state.settings.logoUrl, FALLBACK_LOGO);
       const sigSrc = state.settings && state.settings.focalSignatureUrl ? resolveSafeAssetUrl(state.settings.focalSignatureUrl, '') : '';
+      const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
+      const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
       const studentCat = state.profile.badge === 'Student Participant' && state.profile.studentCategory ? state.profile.studentCategory : '';
       detailsCard.innerHTML = `
         <div class="rstf-id-card-wrap">
@@ -2069,8 +2071,8 @@
               </div>
               <div class="rstf-id-signature-block">
                 ${sigSrc ? `<img src="${escapeHtml(sigSrc)}" alt="Focal Person Signature" class="rstf-id-signature-img" />` : ''}
-                <div class="rstf-id-focal-name">DANTLY A. VILLANUEVA, EdD</div>
-                <div class="rstf-id-focal-title">RSTF Focal Person</div>
+                <div class="rstf-id-focal-name">${escapeHtml(focalName)}</div>
+                <div class="rstf-id-focal-title">${escapeHtml(focalTitle)}</div>
               </div>
             </div>
             <div class="rstf-id-footer">
