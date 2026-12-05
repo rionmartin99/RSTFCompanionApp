@@ -3,7 +3,7 @@
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
   v2.13.0 | December 5, 2026, 07:38 PM | [New Feature] Added portrait standard ID card (white ink-saving body with 2026 RSTF diamond-weave header) and Print ID Card button to Profile modal.
-  v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped ?v=2.12.5 cache-busting asset strings for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
+  v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Bumped ?v=2.13.1 cache-busting asset strings for diamond weave pattern backgrounds on sidebar brand header and mobile bottom navigation bar.
   v2.12.2 | December 5, 2026, 04:10 PM | [New Feature] Bumped ?v=2.12.2 cache-busting asset strings for diamond weave pattern backgrounds on top header, chat header, and chat composer.
   v2.12.1 | December 5, 2026, 08:27 AM | [New Feature / Fix] Removed Main App wayfinder pin label toggle buttons (now controlled exclusively via Admin), and bumped ?v=2.12.1 asset strings.
   v2.12.0 | December 4, 2026, 11:05 PM | [New Feature] Added wayfinder pin label visibility toggle buttons on Home Mini-Map and Maps & Navigation, and bumped ?v=2.12.0 asset strings.
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.12.5" />
+  <link rel="stylesheet" href="./styles.css?v=2.13.1" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -750,7 +750,7 @@
         </div>
         <div class="modal-footer-btns">
           <button type="button" class="btn-ghost" data-close-modal="modal-profile">Close</button>
-          <button type="button" id="btn-print-profile-id" class="btn-ghost">🖨️ Print ID Card</button>
+          <button type="button" id="btn-print-profile-id" class="btn-ghost" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>Download ID Card</span></button>
           <button type="submit" id="btn-save-profile-photo" class="btn-primary">Update Photo</button>
         </div>
       </form>
@@ -1087,8 +1087,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.12.5"></script>
-  <script src="./app.js?v=2.12.5"></script>
-  <script src="./features.js?v=2.12.5"></script>
+  <script src="./data.js?v=2.13.1"></script>
+  <script src="./app.js?v=2.13.1"></script>
+  <script src="./features.js?v=2.13.1"></script>
 </body>
 </html>

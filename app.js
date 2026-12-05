@@ -2102,13 +2102,6 @@
       loadCleanImg(sigSrc)
     ]);
 
-    // If opened directly via file://, Chrome blocks local images on canvas; fall back to print/save PDF
-    if (window.location.protocol === 'file:' && !logoImg && !mascotImg) {
-      showToast('Browser blocks PNG export on local file:// URLs. Opening Print / Save as PDF instead.');
-      window.print();
-      return;
-    }
-
     // Card white background
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
@@ -2321,12 +2314,12 @@
     const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
     const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
     if (sigImg) {
-      const sw = 180;
-      const sh = 52;
+      const sw = 280;
+      const sh = 95;
       const sAspect = (sigImg.naturalWidth || 1) / (sigImg.naturalHeight || 1);
       const rw = sAspect >= sw / sh ? sw : sh * sAspect;
       const rh = sAspect >= sw / sh ? sw / sAspect : sh;
-      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 110 - rh, rw, rh);
+      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 96 - rh, rw, rh);
     }
     ctx.fillStyle = '#0f172a';
     ctx.font = '800 17px "Outfit", Arial, sans-serif';
@@ -2357,8 +2350,7 @@
       link.remove();
       showToast('ID Card downloaded as PNG!');
     } catch (_) {
-      showToast('Direct PNG export was blocked by browser security. Opening Print / Save as PDF instead.');
-      window.print();
+      showToast('Could not export PNG image. Please try again on the live web app URL.');
     }
   }
 
@@ -2467,7 +2459,9 @@
     if (printIdBtn) {
       printIdBtn.classList.toggle('hidden', !loggedIn);
       printIdBtn.onclick = () => {
-        if (loggedIn) downloadProfileIdCardAsPng();
+        if (loggedIn) {
+          withButtonLoading(printIdBtn, 'Preparing ID…', () => downloadProfileIdCardAsPng());
+        }
       };
     }
 
