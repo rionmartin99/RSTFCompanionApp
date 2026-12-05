@@ -2064,6 +2064,15 @@
             if (isCanvasSafe(blobImg)) return blobImg;
           }
         } catch (_) {}
+        if (state.apiUrl && typeof postToGas === 'function') {
+          try {
+            const proxied = await postToGas({ action: 'getImageDataUrl', url: src });
+            if (proxied && proxied.ok && proxied.dataUrl) {
+              const pImg = await tryLoad(proxied.dataUrl, false);
+              if (isCanvasSafe(pImg)) return pImg;
+            }
+          } catch (_) {}
+        }
         return null;
       }
 
