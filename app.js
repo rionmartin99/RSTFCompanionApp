@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Normalized Schedule dateLabel, start time, and end time from Google Sheets ISO/1899 values into human-readable dates and 12-hour times (e.g., Dec 11, 2026 · 08:00 AM – 05:00 PM) across Home, Events, Search, and Auto-Schedule Tracker.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
  * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
  * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
- * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
  * ============================================================================
  */
 (function () {
@@ -250,6 +250,61 @@
     const ampm = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
     return `${mm}/${dd}/${yyyy} ${String(h).padStart(2, '0')}:${m} ${ampm}`;
+  }
+
+  function formatScheduleDate(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const ph = new Date(d.getTime() + 8 * 3600000);
+        return `${MONTHS[ph.getUTCMonth()]} ${ph.getUTCDate()}, ${ph.getUTCFullYear()}`;
+      }
+    }
+    const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (bare) {
+      const mo = parseInt(bare[2], 10) - 1;
+      const day = parseInt(bare[3], 10);
+      if (mo >= 0 && mo < 12) return `${MONTHS[mo]} ${day}, ${bare[1]}`;
+    }
+    return s;
+  }
+
+  function formatScheduleTime(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const fmtClock = (h24, min) => {
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 || 12;
+      return `${String(h12).padStart(2, '0')}:${String(min).padStart(2, '0')} ${ampm}`;
+    };
+    const already = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(s);
+    if (already) {
+      return `${String(parseInt(already[1], 10)).padStart(2, '0')}:${already[2]} ${already[3].toUpperCase()}`;
+    }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const ph = new Date(d.getTime() + 8 * 3600000);
+        return fmtClock(ph.getUTCHours(), ph.getUTCMinutes());
+      }
+    }
+    const mil = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+    if (mil) {
+      return fmtClock(parseInt(mil[1], 10), parseInt(mil[2], 10));
+    }
+    return s;
+  }
+
+  function normalizeScheduleItem(item) {
+    if (!item || typeof item !== 'object') return item;
+    return Object.assign({}, item, {
+      dateLabel: formatScheduleDate(item.dateLabel),
+      time: formatScheduleTime(item.time),
+      endTime: formatScheduleTime(item.endTime)
+    });
   }
 
   function formatChatTimestamp(raw) {
@@ -675,7 +730,7 @@
 
     if (payload.gcashInfo) state.gcashInfo = Object.assign({}, state.gcashInfo, payload.gcashInfo);
     if (typeof payload.attendanceCount === 'number') state.attendanceCount = payload.attendanceCount;
-    if (Array.isArray(payload.schedule)) state.schedule = payload.schedule;
+    if (Array.isArray(payload.schedule)) state.schedule = payload.schedule.map(normalizeScheduleItem);
     if (Array.isArray(payload.exhibits)) {
       state.exhibits = payload.exhibits.map((ex) => Object.assign({}, ex, {
         imageUrl: resolveSafeAssetUrl(ex.imageUrl, '')
