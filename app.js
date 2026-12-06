@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Changed enforceAllChannelsCap() to enforce the 20-message rolling cap independently per chat channel (matching the separated Google Sheets channel tabs) and passed active channel on reactChat requests.
  * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Normalized Schedule accent colors against the 8 supported system presets (blue, indigo, purple, teal, emerald, amber, orange, red) so timeline dots and event cards always render with valid accent styling.
  * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Removed stray undefined container/nextHtml lines at the end of renderEventsView() that threw a ReferenceError once Schedule sessions were added and aborted rendering of Fair Info & Exhibits, Official Seals, Units, FAQs, Maps, and Merch.
  * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Removed accidental state.readNotifIds reset inside applyMasterSwitchAndBranding() so marked-read notifications stay permanently saved on the user's device across page refreshes.
- * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Filtered out deleted notices across chat sync and bell notifications, and tracked per-notification read IDs in localStorage so marked-read notifications stay dismissed and never reappear alongside new ones.
  * ============================================================================
  */
 (function () {
@@ -2717,19 +2717,12 @@
     `).join('');
   }
   function enforceAllChannelsCap(chatMap) {
-    // Keep up to 20 total messages across the database (matching Google Sheets 20-row limit)
-    const all = [];
-    Object.keys(chatMap).forEach((ch) => {
-      (chatMap[ch] || []).forEach((m) => all.push({ ch, m }));
-    });
-    if (all.length <= CHAT_CAP) return chatMap;
-
-    const keepCount = CHAT_CAP;
-    const trimmed = all.slice(-keepCount);
+    // Keep up to CHAT_CAP (20) messages per channel independently (matching separated channel sheets)
+    const src = chatMap && typeof chatMap === 'object' ? chatMap : {};
     const out = { general: [], help: [], exhibits: [], announcements: [] };
-    trimmed.forEach((item) => {
-      if (!out[item.ch]) out[item.ch] = [];
-      out[item.ch].push(item.m);
+    Object.keys(src).forEach((ch) => {
+      const list = Array.isArray(src[ch]) ? src[ch] : [];
+      out[ch] = list.length > CHAT_CAP ? list.slice(-CHAT_CAP) : list.slice();
     });
     return out;
   }
@@ -3934,7 +3927,7 @@
         }
         safeSave(STORAGE_KEYS.REACTIONS, state.userReactions);
         persistAndBroadcastMessages();
-        postToGas({ action: 'reactChat', id: msgId, emoji: rKey, delta });
+        postToGas({ action: 'reactChat', channel: state.activeChannel, id: msgId, emoji: rKey, delta });
         renderChatMessages();
         return;
       }
