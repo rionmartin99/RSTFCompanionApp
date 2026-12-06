@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip overlay with pinch-to-zoom, 4-way pan/swipe, double-tap zoom, desktop wheel/drag support, swipe-back guard, and Home/Sidebar re-open triggers.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added silent 1-minute per-user @Myna cooldown queue (queries wait quietly and send automatically with no timer) and 20-queries/day per-user quota badge shown beside Myna AI's badge only to the account it replied to.
  * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Changed enforceAllChannelsCap() to enforce the 20-message rolling cap independently per chat channel (matching the separated Google Sheets channel tabs) and passed active channel on reactChat requests.
  * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Normalized Schedule accent colors against the 8 supported system presets (blue, indigo, purple, teal, emerald, amber, orange, red) so timeline dots and event cards always render with valid accent styling.
- * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Removed stray undefined container/nextHtml lines at the end of renderEventsView() that threw a ReferenceError once Schedule sessions were added and aborted rendering of Fair Info & Exhibits, Official Seals, Units, FAQs, Maps, and Merch.
  * ============================================================================
  */
 (function () {
@@ -37,7 +37,8 @@
     LOCAL_USERS: 'rstf2026_local_users',
     LOCAL_ROLE_KEYS: 'rstf2026_local_role_keys',
     LOCAL_ATTENDANCE: 'rstf2026_local_attendance',
-    AI_COOLDOWN: 'rstf2026_ai_cooldown_until'
+    AI_COOLDOWN: 'rstf2026_ai_cooldown_until',
+    COMIC_SEEN_DATE: 'rstf2026_comic_seen_date'
   };
 
   const CHAT_CAP = 20;
@@ -1064,8 +1065,9 @@
 
     document.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
-      // Skip if modal, sidebar drawer, or maintenance overlay is open
+      // Skip if modal, comic viewer, sidebar drawer, or maintenance overlay is open
       if (document.querySelector('.modal:not(.hidden)') ||
+          !document.getElementById('daily-comic-overlay')?.classList.contains('hidden') ||
           document.getElementById('app-sidebar')?.classList.contains('open') ||
           !document.getElementById('app-inactive-screen')?.classList.contains('hidden')) {
         touchActive = false;
@@ -4414,6 +4416,313 @@
     });
   }
 
+  let openComicViewer = () => {};
+
+  function initDailyComicViewer() {
+    const overlay = document.getElementById('daily-comic-overlay');
+    const viewport = document.getElementById('comic-viewport');
+    const stage = document.getElementById('comic-stage');
+    const img = document.getElementById('comic-strip-img');
+    const closeBtn = document.getElementById('btn-close-comic');
+    const hintEl = document.getElementById('comic-gesture-hint');
+    if (!overlay || !viewport || !stage || !img) return;
+
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 4.5;
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let hintTimer = null;
+
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartTx = 0;
+    let dragStartTy = 0;
+
+    let isPinching = false;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchLocalX = 0;
+    let pinchLocalY = 0;
+
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+
+    function clampTransform() {
+      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+      if (scale <= 1.01) {
+        scale = 1;
+        tx = 0;
+        ty = 0;
+        return;
+      }
+      const vw = viewport.clientWidth || window.innerWidth;
+      const vh = viewport.clientHeight || window.innerHeight;
+      const baseW = img.offsetWidth || vw;
+      const baseH = img.offsetHeight || vh;
+      const scaledW = baseW * scale;
+      const scaledH = baseH * scale;
+      const extraPad = 24;
+      const maxTx = scaledW > vw ? (scaledW - vw) / 2 + extraPad : 0;
+      const maxTy = scaledH > vh ? (scaledH - vh) / 2 + extraPad : 0;
+      tx = Math.max(-maxTx, Math.min(maxTx, tx));
+      ty = Math.max(-maxTy, Math.min(maxTy, ty));
+    }
+
+    function applyTransform(animate = false) {
+      clampTransform();
+      stage.classList.toggle('is-animating', Boolean(animate));
+      stage.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+    }
+
+    function resetView(animate = false) {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      applyTransform(animate);
+    }
+
+    function hideHint() {
+      if (hintTimer) {
+        clearTimeout(hintTimer);
+        hintTimer = null;
+      }
+      hintEl?.classList.add('fade-out');
+    }
+
+    function showHintTemporarily() {
+      if (!hintEl) return;
+      hintEl.classList.remove('fade-out');
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        hintEl.classList.add('fade-out');
+      }, 3600);
+    }
+
+    function zoomAroundClientPoint(nextScale, clientX, clientY, animate = false) {
+      const rect = viewport.getBoundingClientRect();
+      const relX = clientX - (rect.left + rect.width / 2);
+      const relY = clientY - (rect.top + rect.height / 2);
+      const localX = (relX - tx) / scale;
+      const localY = (relY - ty) / scale;
+      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
+      if (scale <= 1.01) {
+        scale = 1;
+        tx = 0;
+        ty = 0;
+      } else {
+        tx = relX - localX * scale;
+        ty = relY - localY * scale;
+      }
+      applyTransform(animate);
+    }
+
+    function closeComic() {
+      overlay.classList.add('hidden');
+      document.body.classList.remove('comic-viewer-open');
+      isDragging = false;
+      isPinching = false;
+      viewport.classList.remove('is-dragging');
+      if (hintTimer) {
+        clearTimeout(hintTimer);
+        hintTimer = null;
+      }
+      safeSave(STORAGE_KEYS.COMIC_SEEN_DATE, getPhDateKey());
+    }
+
+    openComicViewer = (markDailySeen = true) => {
+      resetView(false);
+      overlay.classList.remove('hidden');
+      document.body.classList.add('comic-viewer-open');
+      if (markDailySeen) {
+        safeSave(STORAGE_KEYS.COMIC_SEEN_DATE, getPhDateKey());
+      }
+      showHintTemporarily();
+    };
+
+    closeBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeComic();
+    });
+
+    // Touch gestures: 2-finger pinch-to-zoom + 1-finger 4-way swipe/pan + double-tap zoom
+    viewport.addEventListener('touchstart', (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      hideHint();
+      stage.classList.remove('is-animating');
+      const touches = e.touches;
+
+      if (touches.length === 2) {
+        isPinching = true;
+        isDragging = false;
+        const t0 = touches[0];
+        const t1 = touches[1];
+        pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+        pinchStartScale = scale;
+        const rect = viewport.getBoundingClientRect();
+        const midX = (t0.clientX + t1.clientX) / 2 - (rect.left + rect.width / 2);
+        const midY = (t0.clientY + t1.clientY) / 2 - (rect.top + rect.height / 2);
+        pinchLocalX = (midX - tx) / scale;
+        pinchLocalY = (midY - ty) / scale;
+        return;
+      }
+
+      if (touches.length === 1) {
+        const t = touches[0];
+        const now = Date.now();
+        const tapDist = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
+        if (now - lastTapTime < 280 && tapDist < 30) {
+          lastTapTime = 0;
+          isDragging = false;
+          if (scale > 1.15) {
+            resetView(true);
+          } else {
+            zoomAroundClientPoint(2.25, t.clientX, t.clientY, true);
+          }
+          return;
+        }
+        lastTapTime = now;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+
+        isPinching = false;
+        isDragging = true;
+        dragStartX = t.clientX;
+        dragStartY = t.clientY;
+        dragStartTx = tx;
+        dragStartTy = ty;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      const touches = e.touches;
+      if (touches.length === 2 && isPinching) {
+        e.preventDefault();
+        const t0 = touches[0];
+        const t1 = touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+        const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, pinchStartScale * (dist / pinchStartDist)));
+        const rect = viewport.getBoundingClientRect();
+        const midX = (t0.clientX + t1.clientX) / 2 - (rect.left + rect.width / 2);
+        const midY = (t0.clientY + t1.clientY) / 2 - (rect.top + rect.height / 2);
+        scale = nextScale;
+        tx = midX - pinchLocalX * scale;
+        ty = midY - pinchLocalY * scale;
+        applyTransform(false);
+        return;
+      }
+
+      if (touches.length === 1 && isDragging) {
+        e.preventDefault();
+        const t = touches[0];
+        tx = dragStartTx + (t.clientX - dragStartX);
+        ty = dragStartTy + (t.clientY - dragStartY);
+        applyTransform(false);
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      const touches = e.touches;
+      if (touches.length === 1 && isPinching) {
+        // Seamlessly transition from pinch to 1-finger pan without jumping
+        isPinching = false;
+        isDragging = true;
+        dragStartX = touches[0].clientX;
+        dragStartY = touches[0].clientY;
+        dragStartTx = tx;
+        dragStartTy = ty;
+        return;
+      }
+      if (touches.length === 0) {
+        isPinching = false;
+        isDragging = false;
+        if (scale <= 1.04) resetView(true);
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchcancel', () => {
+      isPinching = false;
+      isDragging = false;
+      if (scale <= 1.04) resetView(true);
+    }, { passive: true });
+
+    // Desktop mouse drag, wheel zoom, and double-click zoom
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || overlay.classList.contains('hidden')) return;
+      hideHint();
+      stage.classList.remove('is-animating');
+      isDragging = true;
+      viewport.classList.add('is-dragging');
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragStartTx = tx;
+      dragStartTy = ty;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || overlay.classList.contains('hidden')) return;
+      tx = dragStartTx + (e.clientX - dragStartX);
+      ty = dragStartTy + (e.clientY - dragStartY);
+      applyTransform(false);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      viewport.classList.remove('is-dragging');
+    });
+
+    viewport.addEventListener('wheel', (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      e.preventDefault();
+      hideHint();
+      const factor = e.deltaY < 0 ? 1.16 : 0.86;
+      zoomAroundClientPoint(scale * factor, e.clientX, e.clientY, false);
+    }, { passive: false });
+
+    viewport.addEventListener('dblclick', (e) => {
+      if (overlay.classList.contains('hidden')) return;
+      hideHint();
+      if (scale > 1.15) {
+        resetView(true);
+      } else {
+        zoomAroundClientPoint(2.25, e.clientX, e.clientY, true);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        closeComic();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!overlay.classList.contains('hidden')) {
+        applyTransform(false);
+      }
+    });
+
+    // Bonus re-open triggers (Home hero pill + Sidebar Explore nav)
+    document.getElementById('btn-home-open-comic')?.addEventListener('click', () => {
+      openComicViewer(false);
+    });
+    document.getElementById('btn-sidebar-comic')?.addEventListener('click', () => {
+      closeMobileDrawer();
+      openComicViewer(false);
+    });
+
+    // Auto-open on the very first visit of the day (Philippine time)
+    const todayKey = getPhDateKey();
+    const lastSeenKey = String(safeLoad(STORAGE_KEYS.COMIC_SEEN_DATE, '') || '');
+    if (lastSeenKey !== todayKey && state.settings.appActive !== false) {
+      openComicViewer(true);
+    }
+  }
+
   function init() {
     hydrateState();
     initBroadcastSync();
@@ -4432,6 +4741,7 @@
     initPwaInstall();
     initSwipeBackNavigation();
     initMynaStickers();
+    initDailyComicViewer();
     startCloudPolling();
     hydrateFromIndexedDb();
 
@@ -4475,6 +4785,7 @@
     syncAiAvailabilityUI,
     friendlyAiError,
     openProfileModal,
+    openComicViewer: () => openComicViewer(false),
     handleRstfDeepLink,
     syncProfileUI,
     renderAllViews,

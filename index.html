@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip viewer overlay with pinch/pan gestures and top-right pulsing close button, added re-open triggers on Home and Sidebar, made the footer credit link to Facebook, and bumped ?v=2.14.19 asset strings.
   v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Bumped ?v=2.14.18 asset strings for per-user 1-minute silent @Myna cooldown queue and 20/day quota pill beside Myna AI's badge.
   v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Bumped ?v=2.14.16 asset strings for separated per-channel chat storage and independent 20-message channel limits.
   v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Bumped ?v=2.14.14 asset strings for automatic Grounds/City Hub map routing from linked Schedule, Exhibit, and Emergency map pins.
   v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Bumped ?v=2.14.13 asset strings for the 8-color Schedule accent preset system across Admin, Companion App, and Google Apps Script.
-  v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Bumped ?v=2.14.12 asset strings after fixing the renderEventsView() ReferenceError that prevented Fair Info & Exhibits, Units, FAQs, and Maps from rendering when Schedule sessions exist.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.14.18" />
+  <link rel="stylesheet" href="./styles.css?v=2.14.19" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -77,6 +77,10 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
             <span>Merch</span>
             <span id="sidebar-cart-badge" class="pill-badge hidden">0</span>
+          </button>
+          <button type="button" class="nav-item" id="btn-sidebar-comic">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>RSTF Comic Strip</span>
           </button>
         </div>
 
@@ -211,6 +215,10 @@
                   <span class="chip chip-glass">Kidapawan City, Cotabato</span>
                   <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
                 </div>
+                <button type="button" id="btn-home-open-comic" class="hero-comic-pill" aria-label="Read RSTF Inspiration Comic Strip">
+                  <span aria-hidden="true">📖</span>
+                  <span>RSTF Comic</span>
+                </button>
               </div>
               <div class="hero-bottom-bar">
                 <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
@@ -349,7 +357,7 @@
             </div>
             <div id="home-divisions-list" class="divisions-strip"></div>
           </section>
-          <footer class="home-credit-footnote">Developed by Robotics and Innovations-Oriented Nexus</footer>
+          <footer class="home-credit-footnote">Developed by <a href="https://web.facebook.com/rionmartin99" target="_blank" rel="noopener noreferrer" class="home-credit-link" title="Visit Robotics and Innovations-Oriented Nexus on Facebook">Robotics and Innovations-Oriented Nexus</a></footer>
         </section>
 
         <!-- ======================== VIEW: EVENTS ======================== -->
@@ -1196,14 +1204,27 @@
     </div>
   </div>
 
+  <!-- FULL-SCREEN DAILY COMIC STRIP VIEWER -->
+  <div id="daily-comic-overlay" class="comic-overlay hidden" role="dialog" aria-modal="true" aria-label="RSTF &amp; NSTF: The Biggest Science Stage Comic Strip">
+    <div id="comic-viewport" class="comic-viewport">
+      <div id="comic-stage" class="comic-stage">
+        <img id="comic-strip-img" src="./rstf-comic.webp" alt="RSTF &amp; NSTF: The Biggest Science Stage — Inspiration Comic Strip" class="comic-strip-img" draggable="false" decoding="async" />
+      </div>
+    </div>
+    <button type="button" id="btn-close-comic" class="comic-close-btn" aria-label="Close comic strip" title="Close comic strip">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div id="comic-gesture-hint" class="comic-gesture-hint" aria-hidden="true">Pinch or double-tap to zoom · Drag to read</div>
+  </div>
+
   <!-- Swipe-to-Go-Back Gesture Feedback Pill -->
   <div id="swipe-back-pill" class="swipe-back-pill" aria-hidden="true">← Back</div>
 
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.14.18"></script>
-  <script src="./app.js?v=2.14.18"></script>
-  <script src="./features.js?v=2.14.18"></script>
+  <script src="./data.js?v=2.14.19"></script>
+  <script src="./app.js?v=2.14.19"></script>
+  <script src="./features.js?v=2.14.19"></script>
 </body>
 </html>
