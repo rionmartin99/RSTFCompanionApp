@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed the RSTF Comic button from the Home hero banner (kept in Sidebar) and bumped ?v=2.14.20 asset strings for the date-aware Automatic Schedule Tracker fix.
   v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip viewer overlay with pinch/pan gestures and top-right pulsing close button, added re-open triggers on Home and Sidebar, made the footer credit link to Facebook, and bumped ?v=2.14.19 asset strings.
   v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Bumped ?v=2.14.18 asset strings for per-user 1-minute silent @Myna cooldown queue and 20/day quota pill beside Myna AI's badge.
   v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Bumped ?v=2.14.16 asset strings for separated per-channel chat storage and independent 20-message channel limits.
   v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Bumped ?v=2.14.14 asset strings for automatic Grounds/City Hub map routing from linked Schedule, Exhibit, and Emergency map pins.
-  v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Bumped ?v=2.14.13 asset strings for the 8-color Schedule accent preset system across Admin, Companion App, and Google Apps Script.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.14.19" />
+  <link rel="stylesheet" href="./styles.css?v=2.14.20" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -215,10 +215,6 @@
                   <span class="chip chip-glass">Kidapawan City, Cotabato</span>
                   <span class="chip chip-emerald">8 SOCCSKSARGEN Divisions</span>
                 </div>
-                <button type="button" id="btn-home-open-comic" class="hero-comic-pill" aria-label="Read RSTF Inspiration Comic Strip">
-                  <span aria-hidden="true">📖</span>
-                  <span>RSTF Comic</span>
-                </button>
               </div>
               <div class="hero-bottom-bar">
                 <p class="hero-subtitle">Official companion hub for fair information, indoor/city navigation, and SOCCSKSARGEN public chat.</p>
@@ -1223,8 +1219,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.14.19"></script>
-  <script src="./app.js?v=2.14.19"></script>
-  <script src="./features.js?v=2.14.19"></script>
+  <script src="./data.js?v=2.14.20"></script>
+  <script src="./app.js?v=2.14.20"></script>
+  <script src="./features.js?v=2.14.20"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused hero banner RSTF Comic button click listener while preserving the Sidebar RSTF Comic Strip trigger and daily first-open comic overlay.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip overlay with pinch-to-zoom, 4-way pan/swipe, double-tap zoom, desktop wheel/drag support, swipe-back guard, and Home/Sidebar re-open triggers.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added silent 1-minute per-user @Myna cooldown queue (queries wait quietly and send automatically with no timer) and 20-queries/day per-user quota badge shown beside Myna AI's badge only to the account it replied to.
  * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Changed enforceAllChannelsCap() to enforce the 20-message rolling cap independently per chat channel (matching the separated Google Sheets channel tabs) and passed active channel on reactChat requests.
  * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
- * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Normalized Schedule accent colors against the 8 supported system presets (blue, indigo, purple, teal, emerald, amber, orange, red) so timeline dots and event cards always render with valid accent styling.
  * ============================================================================
  */
 (function () {
@@ -4706,10 +4706,7 @@
       }
     });
 
-    // Bonus re-open triggers (Home hero pill + Sidebar Explore nav)
-    document.getElementById('btn-home-open-comic')?.addEventListener('click', () => {
-      openComicViewer(false);
-    });
+    // Re-open trigger (Sidebar Explore nav)
     document.getElementById('btn-sidebar-comic')?.addEventListener('click', () => {
       closeMobileDrawer();
       openComicViewer(false);

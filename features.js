@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Fixed Automatic Schedule Tracker to validate full Philippine Time (UTC+8) session dates and times instead of matching time-of-day only, preventing future events from showing as Ongoing Now.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Renamed Regional Facilitator to Regional Technical Working Group in role access key options and normalized legacy Regional Facilitator role values seamlessly.
  * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Added Secret Recovery Answer to the pre-registration review summary card so users can double-check their answer before confirming.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature] Added pre-submission registration review panel before creating an account, added 2-try account detail editing in Profile modal while keeping profile photo updates unlimited, and exposed openAttendanceModal/syncProfileEditSection hooks.
  * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
- * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
  * ============================================================================
  */
 (function () {
@@ -1122,15 +1122,70 @@
     // ==========================================================================
     // 5. AUTOMATIC SCHEDULE TRACKER
     // ==========================================================================
+    const PH_OFFSET_MS = 8 * 60 * 60 * 1000;
+    const SCHEDULE_MONTH_MAP = {
+      jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+      jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+    };
+
     function parseTimeToMinutes(timeStr) {
-      const m = String(timeStr || '').match(/(\d+):(\d+)\s*(AM|PM)/i);
-      if (!m) return 0;
-      let h = Number(m[1]);
-      const min = Number(m[2]);
-      const ampm = m[3].toUpperCase();
-      if (ampm === 'PM' && h !== 12) h += 12;
-      if (ampm === 'AM' && h === 12) h = 0;
-      return h * 60 + min;
+      const raw = String(timeStr || '').trim();
+      if (!raw) return null;
+      const m12 = raw.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (m12) {
+        let h = Number(m12[1]);
+        const min = Number(m12[2]);
+        const ampm = m12[3].toUpperCase();
+        if (ampm === 'PM' && h !== 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+      }
+      const m24 = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      if (m24) {
+        return Number(m24[1]) * 60 + Number(m24[2]);
+      }
+      return null;
+    }
+
+    function parseScheduleDateParts(session) {
+      const label = String(session && session.dateLabel || '').trim();
+      if (label) {
+        const iso = label.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (iso) {
+          return { year: Number(iso[1]), month: Number(iso[2]), day: Number(iso[3]) };
+        }
+        const named = label.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/);
+        if (named) {
+          const month = SCHEDULE_MONTH_MAP[named[1].slice(0, 3).toLowerCase()];
+          if (month) {
+            return {
+              year: named[3] ? Number(named[3]) : 2026,
+              month,
+              day: Number(named[2])
+            };
+          }
+        }
+        const slash = label.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+        if (slash) {
+          return { year: Number(slash[3]), month: Number(slash[1]), day: Number(slash[2]) };
+        }
+      }
+      const dayKey = String(session && session.day || '').trim().toLowerCase();
+      if (dayKey === 'day0') return { year: 2026, month: 12, day: 11 };
+      if (dayKey === 'day1') return { year: 2026, month: 12, day: 12 };
+      if (dayKey === 'day2') return { year: 2026, month: 12, day: 13 };
+      return null;
+    }
+
+    function toPhEpochMs(year, month, day, minsFromMidnight) {
+      return Date.UTC(year, month - 1, day, 0, minsFromMidnight || 0, 0, 0) - PH_OFFSET_MS;
+    }
+
+    function setTrackerBadge(badgeEl, text, toneClass) {
+      if (!badgeEl) return;
+      badgeEl.textContent = text;
+      badgeEl.classList.remove('chip-emerald', 'chip-amber', 'chip-glass');
+      badgeEl.classList.add(toneClass || 'chip-glass');
     }
 
     function updateAutoScheduleTracker() {
@@ -1142,50 +1197,105 @@
       if (!state.schedule.length) {
         titleEl.textContent = 'Official Program Schedule Coming Soon';
         if (subEl) subEl.textContent = 'Live automatic session tracking will activate once the 2026 RSTF Secretariat posts the schedule.';
-        if (badgeEl) badgeEl.textContent = 'AWAITING POST';
+        setTrackerBadge(badgeEl, 'AWAITING POST', 'chip-glass');
         return;
       }
 
-      const now = new Date();
-      const monthDay = `${now.getMonth() + 1}-${now.getDate()}`;
-      const activeDay = (monthDay === '12-13') ? 'day2' : 'day1';
-      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nowMs = Date.now();
+      const timedSessions = [];
 
-      const daySessions = state.schedule.filter((s) => s.day === activeDay);
-      let current = null;
-      let next = null;
-
-      daySessions.forEach((s) => {
-        const start = parseTimeToMinutes(s.time);
-        const end = parseTimeToMinutes(s.endTime);
-        if (nowMins >= start && nowMins <= end) current = s;
-        else if (!next && start > nowMins) next = s;
+      state.schedule.forEach((s) => {
+        const parts = parseScheduleDateParts(s);
+        const startMins = parseTimeToMinutes(s.time);
+        if (!parts || startMins === null) return;
+        const parsedEnd = parseTimeToMinutes(s.endTime);
+        const endMins = (parsedEnd !== null && parsedEnd >= startMins) ? parsedEnd : (startMins + 60);
+        const startMs = toPhEpochMs(parts.year, parts.month, parts.day, startMins);
+        const endMs = toPhEpochMs(parts.year, parts.month, parts.day, endMins);
+        timedSessions.push({ session: s, parts, startMs, endMs });
       });
 
-      if (current) {
-        titleEl.textContent = `Ongoing Now: ${current.title}`;
-        subEl.textContent = `${current.dateLabel} · ${current.time}–${current.endTime} at ${current.venueName}`;
-        badgeEl.textContent = 'HAPPENING NOW';
-      } else if (next) {
-        const diff = parseTimeToMinutes(next.time) - nowMins;
-        titleEl.textContent = `Up Next: ${next.title}`;
-        subEl.textContent = `${next.dateLabel} · Starts at ${next.time} (${diff} mins) · ${next.venueName}`;
-        badgeEl.textContent = diff <= 30 ? 'STARTING SOON' : 'UPCOMING';
-        if (diff <= 30 && !state.autoAdvisories.some((a) => a.id === next.id)) {
-          state.autoAdvisories.unshift({
-            id: next.id,
-            time: next.time,
-            text: `Auto-Reminder: "${next.title}" starts in ${diff} mins at ${next.venueName}.`
-          });
-          state.notifRead = false;
-          app.renderNotifications();
-        }
-      } else {
-        const fallback = daySessions[0] || state.schedule[0];
-        titleEl.textContent = `Next Featured: ${fallback.title}`;
-        subEl.textContent = `${fallback.dateLabel} · ${fallback.time} at ${fallback.venueName}`;
-        badgeEl.textContent = 'SCHEDULED';
+      timedSessions.sort((a, b) => (a.startMs - b.startMs) || (a.endMs - b.endMs));
+
+      if (!timedSessions.length) {
+        const fallback = state.schedule[0];
+        titleEl.textContent = `Upcoming: ${fallback.title}`;
+        if (subEl) subEl.textContent = `${fallback.dateLabel} · ${fallback.time} at ${fallback.venueName}`;
+        setTrackerBadge(badgeEl, 'SCHEDULED', 'chip-glass');
+        return;
       }
+
+      let currentItem = null;
+      let nextItem = null;
+
+      for (let i = 0; i < timedSessions.length; i += 1) {
+        const item = timedSessions[i];
+        if (nowMs >= item.startMs && nowMs <= item.endMs) {
+          currentItem = item;
+          break;
+        }
+        if (!nextItem && item.startMs > nowMs) {
+          nextItem = item;
+        }
+      }
+
+      if (currentItem) {
+        const current = currentItem.session;
+        titleEl.textContent = `Ongoing Now: ${current.title}`;
+        if (subEl) {
+          const timeRange = current.endTime ? `${current.time}–${current.endTime}` : current.time;
+          subEl.textContent = `${current.dateLabel} · ${timeRange} at ${current.venueName}`;
+        }
+        setTrackerBadge(badgeEl, 'HAPPENING NOW', 'chip-emerald');
+        return;
+      }
+
+      if (nextItem) {
+        const next = nextItem.session;
+        const diffMs = nextItem.startMs - nowMs;
+        const diffMins = Math.max(1, Math.ceil(diffMs / 60000));
+
+        if (diffMins <= 30) {
+          titleEl.textContent = `Up Next: ${next.title}`;
+          if (subEl) subEl.textContent = `${next.dateLabel} · Starts at ${next.time} (in ${diffMins} min${diffMins === 1 ? '' : 's'}) · ${next.venueName}`;
+          setTrackerBadge(badgeEl, 'STARTING SOON', 'chip-amber');
+          if (!state.autoAdvisories.some((a) => a.id === next.id)) {
+            state.autoAdvisories.unshift({
+              id: next.id,
+              time: next.time,
+              text: `Auto-Reminder: "${next.title}" starts in ${diffMins} mins at ${next.venueName}.`
+            });
+            state.notifRead = false;
+            app.renderNotifications();
+          }
+        } else if (diffMins < 60) {
+          titleEl.textContent = `Up Next: ${next.title}`;
+          if (subEl) subEl.textContent = `${next.dateLabel} · Starts at ${next.time} (in ${diffMins} mins) · ${next.venueName}`;
+          setTrackerBadge(badgeEl, 'UPCOMING', 'chip-glass');
+        } else if (diffMins < 24 * 60) {
+          const hrs = Math.floor(diffMins / 60);
+          const remMins = diffMins % 60;
+          const countdown = remMins > 0 ? `${hrs}h ${remMins}m` : `${hrs} hr${hrs === 1 ? '' : 's'}`;
+          titleEl.textContent = `Up Next: ${next.title}`;
+          if (subEl) subEl.textContent = `${next.dateLabel} · Starts at ${next.time} (in ${countdown}) · ${next.venueName}`;
+          setTrackerBadge(badgeEl, 'UPCOMING', 'chip-glass');
+        } else {
+          const nowPh = new Date(nowMs + PH_OFFSET_MS);
+          const todayMidnightUtc = Date.UTC(nowPh.getUTCFullYear(), nowPh.getUTCMonth(), nowPh.getUTCDate());
+          const nextMidnightUtc = Date.UTC(nextItem.parts.year, nextItem.parts.month - 1, nextItem.parts.day);
+          const dayDiff = Math.max(1, Math.round((nextMidnightUtc - todayMidnightUtc) / 86400000));
+          const dayLabel = dayDiff === 1 ? 'Tomorrow' : `in ${dayDiff} days`;
+          const timeRange = next.endTime ? `${next.time}–${next.endTime}` : next.time;
+          titleEl.textContent = `Upcoming: ${next.title}`;
+          if (subEl) subEl.textContent = `${next.dateLabel} · ${timeRange} (${dayLabel}) · ${next.venueName}`;
+          setTrackerBadge(badgeEl, 'SCHEDULED', 'chip-glass');
+        }
+        return;
+      }
+
+      titleEl.textContent = '2026 RSTF Program Concluded';
+      if (subEl) subEl.textContent = 'All scheduled sessions for the 2026 Regional Science & Technology Fair have concluded. Thank you for participating!';
+      setTrackerBadge(badgeEl, 'COMPLETED', 'chip-glass');
     }
 
     // ==========================================================================

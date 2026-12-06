@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused .hero-comic-pill styles after removing the RSTF Comic button from the Home hero banner.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added full-screen daily comic strip viewer styles with fixed top-right subtly pulsing red close button, hero RSTF Comic pill, and subtle clickable Facebook footer credit link.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added .msg-ai-quota-tag pill styling shown beside Myna AI's badge for the replied user's daily 20-query quota.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Added full 8-color Schedule accent preset support (blue, indigo, purple, teal, emerald, amber, orange, red) and fallback styling for .tl-dot and .event-card.cat-* classes.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Shifted the Focal Person signature underlay downward and tightened top padding so the signature's horizontal line sits directly near the Focal Person's name on ID preview cards.
- * v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Added responsive .ride-app-card styles for the Movsikel Kidapawan City ride-hailing banner on Maps & Navigation.
  * ============================================================================
  */
 
@@ -4683,41 +4683,8 @@ a {
 }
 
 /* ============================================================================
-   DAILY INSPIRATION COMIC STRIP VIEWER & HERO TRIGGER
+   DAILY INSPIRATION COMIC STRIP VIEWER
    ============================================================================ */
-.hero-comic-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #fef3c7;
-  background: rgba(245, 158, 11, 0.26);
-  border: 1px solid rgba(251, 191, 36, 0.52);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
-}
-
-.hero-comic-pill:hover,
-.hero-comic-pill:focus-visible {
-  background: rgba(245, 158, 11, 0.42);
-  border-color: rgba(253, 224, 71, 0.8);
-  transform: translateY(-1px);
-  outline: none;
-}
-
-.hero-comic-pill:active {
-  transform: scale(0.96);
-}
-
 .comic-overlay {
   position: fixed;
   inset: 0;
