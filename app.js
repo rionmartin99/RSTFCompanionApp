@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
  * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
  * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
- * v2.13.1 | December 5, 2026, 09:24 PM | [Fix / New Feature] Fixed PNG ID card export taint/CORS issues, matched canvas layout to preview (seal, mascot, gold lines, dashed divider, cover-cropped photo, signature), preserved focalSignatureUrl on sync, and gated ID card to registered users.
  * ============================================================================
  */
 (function () {
@@ -348,13 +348,20 @@
     return (window.RSTF_CONFIG && window.RSTF_CONFIG.apiUrl) || '';
   }
 
+  function normalizeRoleLabel(role) {
+    const r = String(role || '').trim();
+    return r === 'Regional Facilitator' ? 'Regional Technical Working Group' : r;
+  }
+
   function hydrateState() {
     state.apiUrl = resolveApiUrl();
 
     const sessionUser = safeLoad(STORAGE_KEYS.USER_SESSION, null);
     if (sessionUser && sessionUser.email) {
+      const normOther = normalizeRoleLabel(sessionUser.otherRole);
       state.profile = Object.assign({}, state.profile, sessionUser, {
-        role: sessionUser.badge === 'Other' && sessionUser.otherRole ? sessionUser.otherRole : (sessionUser.badge || 'Guest')
+        otherRole: normOther,
+        role: sessionUser.badge === 'Other' && normOther ? normOther : (sessionUser.badge || 'Guest')
       });
     } else {
       const savedProfile = safeLoad(STORAGE_KEYS.PROFILE, null);
@@ -2051,7 +2058,7 @@
 
     if (headerName) headerName.textContent = loggedIn ? p.name.split(' ')[0] : 'Sign In';
 
-    const badgeDisplay = p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || p.role || 'Guest');
+    const badgeDisplay = normalizeRoleLabel(p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || p.role || 'Guest'));
     if (chatLabel) {
       chatLabel.textContent = loggedIn
         ? `${p.name} · ${badgeDisplay} (${p.division})`
@@ -2341,9 +2348,10 @@
     ctx.font = '800 30px "Outfit", Arial, sans-serif';
     ctx.fillText(p.name || 'Delegate', W / 2, 518, W - 60);
 
-    const badgeText = p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || 'Guest');
+    const badgeText = normalizeRoleLabel(p.badge === 'Other' && p.otherRole ? p.otherRole : (p.badge || 'Guest'));
     ctx.font = '700 17px "Plus Jakarta Sans", Arial, sans-serif';
-    const pillW = Math.min(W - 80, ctx.measureText(badgeText.toUpperCase()).width + 44);
+    const maxPillTextW = W - 104;
+    const pillW = Math.min(W - 60, Math.min(ctx.measureText(badgeText.toUpperCase()).width, maxPillTextW) + 44);
     ctx.fillStyle = '#eff6ff';
     ctx.strokeStyle = '#bfdbfe';
     ctx.lineWidth = 2;
@@ -2352,7 +2360,7 @@
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#1d4ed8';
-    ctx.fillText(badgeText.toUpperCase(), W / 2, 558);
+    ctx.fillText(badgeText.toUpperCase(), W / 2, 558, maxPillTextW);
 
     let nextY = 594;
     if (p.badge === 'Student Participant' && p.studentCategory) {
@@ -2391,23 +2399,35 @@
       ctx.fillText(p.school, W / 2, nextY + 88, W - 60);
     }
 
-    // Focal Person Signature + Name + Title
+    // Focal Person Signature (enlarged underlay with allocated upper space) + Name + Title
     const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
     const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
     if (sigImg) {
-      const sw = 280;
-      const sh = 95;
+      const sw = 420;
+      const sh = 155;
       const sAspect = (sigImg.naturalWidth || 1) / (sigImg.naturalHeight || 1);
       const rw = sAspect >= sw / sh ? sw : sh * sAspect;
       const rh = sAspect >= sw / sh ? sw / sAspect : sh;
-      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 96 - rh, rw, rh);
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 64 - rh, rw, rh);
+      ctx.restore();
     }
-    ctx.fillStyle = '#0f172a';
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = 4;
     ctx.font = '800 17px "Outfit", Arial, sans-serif';
+    ctx.strokeText(focalName, W / 2, H - 92);
+    ctx.fillStyle = '#0f172a';
     ctx.fillText(focalName, W / 2, H - 92);
-    ctx.fillStyle = '#475569';
     ctx.font = '600 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeText(focalTitle, W / 2, H - 72);
+    ctx.fillStyle = '#475569';
     ctx.fillText(focalTitle, W / 2, H - 72);
+    ctx.restore();
 
     // Footer bar
     ctx.fillStyle = '#f8fafc';
@@ -2451,7 +2471,7 @@
     if (savePhotoBtn) savePhotoBtn.classList.toggle('hidden', !loggedIn);
 
     if (detailsCard) {
-      const badgeText = state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest');
+      const badgeText = normalizeRoleLabel(state.profile.badge === 'Other' && state.profile.otherRole ? state.profile.otherRole : (state.profile.badge || 'Guest'));
       if (!loggedIn) {
         detailsCard.innerHTML = `
           <div style="display:flex;align-items:center;gap:12px">
@@ -3189,9 +3209,9 @@
       safeSave(STORAGE_KEYS.CHANNEL, 'general');
     }
 
-    const badgeDisplay = state.profile.badge === 'Other' && state.profile.otherRole
+    const badgeDisplay = normalizeRoleLabel(state.profile.badge === 'Other' && state.profile.otherRole
       ? state.profile.otherRole
-      : (state.profile.badge || state.profile.role || 'Guest');
+      : (state.profile.badge || state.profile.role || 'Guest'));
 
     const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const msg = {

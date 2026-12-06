@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Renamed Regional Facilitator to Regional Technical Working Group in role access key options and normalized legacy Regional Facilitator role values seamlessly.
  * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Added Secret Recovery Answer to the pre-registration review summary card so users can double-check their answer before confirming.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature] Added pre-submission registration review panel before creating an account, added 2-try account detail editing in Profile modal while keeping profile photo updates unlimited, and exposed openAttendanceModal/syncProfileEditSection hooks.
  * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
  * v2.10.0 | December 4, 2026, 10:08 AM | [New Feature / Fix] Synced state.myExhibits to hide + Submit Exhibit after submission, wired ✎ Edit My Exhibit triggers (Home, Info, Detail Modal), and auto-redirected already-submitted accounts to edit mode for Admin re-approval.
- * v2.9.7 | December 4, 2026, 08:04 AM | [Fix] Removed #btn-hero-checkin listener after removing redundant CTA buttons from the Hero Banner.
  * ============================================================================
  */
 (function () {
@@ -29,12 +29,18 @@
     let cart = app.safeLoad(KEYS.CART, []);
     if (!Array.isArray(cart)) cart = [];
 
+    function normalizeRoleLabel(role) {
+      const r = String(role || '').trim();
+      return r === 'Regional Facilitator' ? 'Regional Technical Working Group' : r;
+    }
+
     function applyAllowedRoleOptions(selectEl, allowedRole) {
       if (!selectEl) return;
-      const allRoles = ['Regional Facilitator', 'Teacher Staff'];
-      const filtered = (!allowedRole || allowedRole === 'Any')
+      const allRoles = ['Regional Technical Working Group', 'Teacher Staff'];
+      const normAllowed = normalizeRoleLabel(allowedRole);
+      const filtered = (!normAllowed || normAllowed === 'Any')
         ? allRoles
-        : allRoles.filter((r) => r === allowedRole);
+        : allRoles.filter((r) => r === normAllowed);
       selectEl.innerHTML = filtered.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
     }
 
@@ -466,7 +472,7 @@
       if (catEl && state.profile.studentCategory) catEl.value = state.profile.studentCategory;
       populateDivisionOptions(divEl, state.profile.division || '');
       if (schEl) schEl.value = state.profile.school || '';
-      if (otherRoleEl && state.profile.otherRole) otherRoleEl.value = state.profile.otherRole;
+      if (otherRoleEl && state.profile.otherRole) otherRoleEl.value = normalizeRoleLabel(state.profile.otherRole);
       if (keyEl) keyEl.value = '';
       setKeyStatus(document.getElementById('prof-edit-other-key-status'), '', false);
       syncProfileEditBadgeFields();
@@ -530,7 +536,7 @@
       const otherRole = badge === 'Other' ? (document.getElementById('prof-edit-other-role')?.value || '') : '';
       const division = document.getElementById('prof-edit-division')?.value || state.profile.division || 'Kidapawan City';
       const school = document.getElementById('prof-edit-school')?.value.trim() || '';
-      const alreadySameOther = state.profile.badge === 'Other' && state.profile.otherRole === otherRole && Boolean(otherRole);
+      const alreadySameOther = state.profile.badge === 'Other' && normalizeRoleLabel(state.profile.otherRole) === normalizeRoleLabel(otherRole) && Boolean(otherRole);
 
       if (!name) { app.showToast('Full name is required.'); return; }
       if (badge === 'Other' && !alreadySameOther && !verifiedProfEditKey.key) {

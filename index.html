@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Added Movsikel (Kidapawan City ride-hailing app) download card with app icon and Google Play Store link to Maps & Navigation, and bumped ?v=2.14.5 asset strings.
+  v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Renamed Regional Facilitator to Regional Technical Working Group in registration/profile role dropdowns and bumped ?v=2.14.4 asset strings for the larger underlay Focal Person signature on ID cards.
   v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Bumped ?v=2.14.3 asset strings for persistent bell read-state digest across page refreshes.
   v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Bumped ?v=2.14.2 asset strings for displaying Recovery Answer in registration review and inline banner text formatting.
   v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Bumped ?v=2.14.1 asset strings for matching ID header double-diamond weave pattern and Student Participant preview Focal Person spacing fix.
-  v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added pre-submission registration review panel, 2-try account detail editor (with unlimited photo updates) in Profile modal, and bumped ?v=2.14.0 asset strings for Myna AI time-awareness/links and smooth zero-blink refresh.
-  v2.13.0 | December 5, 2026, 07:38 PM | [New Feature] Added portrait standard ID card (white ink-saving body with 2026 RSTF diamond-weave header) and Print ID Card button to Profile modal.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.14.3" />
+  <link rel="stylesheet" href="./styles.css?v=2.14.5" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -556,6 +556,36 @@
               </aside>
             </div>
           </div>
+
+          <!-- Local Ride-Hailing App Partner (Kidapawan City) -->
+          <div class="glass-card ride-app-card" role="region" aria-label="Kidapawan City Ride-Hailing App">
+            <div class="ride-app-info">
+              <img
+                src="https://play-lh.googleusercontent.com/qByXBAj5uQyhsfHjRYPVJ2QOD7QpQ-WQapn8h8ZejoG1PxdjLLNoGAq-pcv3TnGtiZ5uCdguM5icuHgmnnEr=w480-h960-rw"
+                alt="Movsikel App Icon"
+                class="ride-app-icon"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+              <div class="ride-app-copy">
+                <span class="eyebrow-tag">Kidapawan City Ride-Hailing · Android</span>
+                <h3 class="ride-app-title">Movsikel — Safe Local Rides in Kidapawan City</h3>
+                <p class="ride-app-desc">Need a ride between venues, billeting quarters, or local spots? Download Movsikel, Kidapawan City's local ride-hailing app for convenient and safe city travel.</p>
+              </div>
+            </div>
+            <div class="ride-app-actions">
+              <a
+                href="https://play.google.com/store/apps/details?id=com.movsikel.passenger"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-amber ride-app-btn"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3A1.5 1.5 0 0 0 3 3.5v17a1.5 1.5 0 0 0 .6 1.2l9.7-9.7L3.6 2.3zm11.1 11.1 2.7 2.7 3.1-1.8a1.5 1.5 0 0 0 0-2.6l-3.1-1.8-2.7 2.7zm-1.4-1.4L5.2 3.9l10.8 6.2-2.7 2.7zm0 0 2.7 2.7-10.8 6.2 8.1-8.9z"/></svg>
+                Download on Google Play ↗
+              </a>
+            </div>
+          </div>
         </section>
 
         <!-- ======================== VIEW: MERCH ======================== -->
@@ -795,7 +825,7 @@
           <div class="form-field hidden" id="prof-edit-other-wrap">
             <label for="prof-edit-other-role">Verified Position</label>
             <select id="prof-edit-other-role">
-              <option value="Regional Facilitator">Regional Facilitator</option>
+              <option value="Regional Technical Working Group">Regional Technical Working Group</option>
               <option value="Teacher Staff">Teacher Staff</option>
             </select>
           </div>
@@ -929,7 +959,7 @@
         <div class="form-field hidden" id="reg-other-wrap">
           <label for="reg-other-role">Select Verified Position</label>
           <select id="reg-other-role">
-            <option value="Regional Facilitator">Regional Facilitator</option>
+            <option value="Regional Technical Working Group">Regional Technical Working Group</option>
             <option value="Teacher Staff">Teacher Staff</option>
           </select>
         </div>
@@ -1172,8 +1202,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.14.3"></script>
-  <script src="./app.js?v=2.14.3"></script>
-  <script src="./features.js?v=2.14.3"></script>
+  <script src="./data.js?v=2.14.5"></script>
+  <script src="./app.js?v=2.14.5"></script>
+  <script src="./features.js?v=2.14.5"></script>
 </body>
 </html>

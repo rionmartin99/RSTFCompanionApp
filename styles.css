@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Added responsive .ride-app-card styles for the Movsikel Kidapawan City ride-hailing banner on Maps & Navigation.
+ * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Enlarged the Focal Person signature on ID preview cards as an underlay behind the name/title while allocating dedicated top space so it remains clearly recognizable without clipping, and ensured long role titles wrap cleanly.
  * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Scoped .reg-review-banner > strong so inline bold text ("2 times") stays on the same line inside the registration review notice.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Added compact .rstf-id-card.has-student-cat layout rules so the Focal Person signature, name, and title never clip on Student Participant ID preview cards.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Styled Myna AI clickable hyperlinks (.myna-inline-link), pre-registration review summary card, and 2-try account detail editor in Profile modal.
- * v2.13.1 | December 5, 2026, 09:24 PM | [New Feature / Fix] Added portrait ID card styles with Department of Education header, Myna sticker mascot, dense step-and-repeat watermark, Focal Person signature block, flex-shrink:0 photo protection, and CR80 print layout.
- * v2.12.3 | December 5, 2026, 04:18 PM | [New Feature] Extended the diamond weave background pattern (var(--weave-pattern)) to .sidebar-top (full-bleed brand header) and .bottom-nav (mobile bottom navigation bar).
  * ============================================================================
  */
 
@@ -4053,13 +4053,16 @@ a {
 }
 
 .rstf-id-signature-block {
-  margin-top: 3px;
-  padding-top: 0;
+  position: relative;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   flex-shrink: 0;
+  isolation: isolate;
 }
 
 .rstf-id-card.has-student-cat .rstf-id-body {
@@ -4099,10 +4102,13 @@ a {
 }
 .rstf-id-card.has-student-cat .rstf-id-signature-block {
   margin-top: 2px;
+  padding-top: 18px;
 }
 .rstf-id-card.has-student-cat .rstf-id-signature-img {
-  max-height: 24px;
-  margin-bottom: -4px;
+  height: 46px;
+  max-height: 46px;
+  max-width: 175px;
+  bottom: 1px;
 }
 .rstf-id-card.has-student-cat .rstf-id-focal-name {
   font-size: 0.6rem;
@@ -4114,26 +4120,41 @@ a {
 }
 
 .rstf-id-signature-img {
-  max-height: 34px;
-  max-width: 150px;
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  height: 56px;
+  max-height: 56px;
+  max-width: 195px;
+  width: auto;
   object-fit: contain;
-  margin-bottom: -5px;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
 }
 
 .rstf-id-focal-name {
+  position: relative;
+  z-index: 1;
   font-family: 'Outfit', sans-serif;
   font-size: 0.66rem;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: 0.02em;
   line-height: 1.15;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.92);
 }
 
 .rstf-id-focal-title {
+  position: relative;
+  z-index: 1;
   font-size: 0.56rem;
   font-weight: 600;
   color: #475569;
   line-height: 1.15;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.92);
 }
 
 .rstf-id-seal {
@@ -4299,6 +4320,7 @@ a {
 
 .rstf-id-role {
   display: inline-block;
+  max-width: 100%;
   padding: 2px 10px;
   border-radius: 999px;
   background: #eff6ff;
@@ -4306,6 +4328,7 @@ a {
   border: 1px solid #bfdbfe;
   font-size: 0.65rem;
   font-weight: 700;
+  line-height: 1.2;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 5px;
@@ -4543,4 +4566,82 @@ a {
   background: rgba(239, 68, 68, 0.16);
   border-color: rgba(239, 68, 68, 0.42);
   color: #fca5a5;
+}
+
+/* Kidapawan City Local Ride-Hailing Partner Card (Maps & Navigation) */
+.ride-app-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-color: rgba(245, 158, 11, 0.32);
+  background: linear-gradient(135deg, rgba(17, 24, 63, 0.88), rgba(245, 158, 11, 0.1));
+}
+.ride-app-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.ride-app-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 20px rgba(3, 6, 20, 0.38);
+}
+.ride-app-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ride-app-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.25;
+}
+.ride-app-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.45;
+}
+.ride-app-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.ride-app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .ride-app-card {
+    padding: 14px;
+    gap: 12px;
+  }
+  .ride-app-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+  }
+  .ride-app-actions,
+  .ride-app-btn {
+    width: 100%;
+  }
 }
