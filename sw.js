@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2147 and ?v=2.14.7 asset URLs for Focal Person signature alignment closer to the name.
  * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2146 and ?v=2.14.6 asset URLs for live Focal Person signature sync.
  * v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2145 and ?v=2.14.5 asset URLs for Movsikel ride-hailing card in Maps & Navigation.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Bumped Service Worker cache key to rstf2026-shell-v2144 and ?v=2.14.4 asset URLs for Regional Technical Working Group label update and larger underlay Focal Person signature.
  * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2143 and ?v=2.14.3 asset URLs for persistent notification read-state digest.
- * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2142 and ?v=2.14.2 asset URLs for Recovery Answer display in registration review.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2146';
+const CACHE_NAME = 'rstf2026-shell-v2147';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.14.6',
-  './data.js?v=2.14.6',
-  './app.js?v=2.14.6',
-  './features.js?v=2.14.6',
+  './styles.css?v=2.14.7',
+  './data.js?v=2.14.7',
+  './app.js?v=2.14.7',
+  './features.js?v=2.14.7',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
  * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
  * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
- * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
  * ============================================================================
  */
 (function () {
@@ -2405,7 +2405,7 @@
       ctx.fillText(p.school, W / 2, nextY + 88, W - 60);
     }
 
-    // Focal Person Signature (enlarged underlay with allocated upper space) + Name + Title
+    // Focal Person Signature (enlarged underlay aligned close to name) + Name + Title
     const focalName = (state.settings && state.settings.focalPersonName) || 'DANTLY A. VILLANUEVA, EdD';
     const focalTitle = (state.settings && state.settings.focalPersonTitle) || 'RSTF Focal Person';
     if (sigImg) {
@@ -2415,9 +2415,12 @@
       const rw = sAspect >= sw / sh ? sw : sh * sAspect;
       const rh = sAspect >= sw / sh ? sw / sAspect : sh;
       ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H - 52);
+      ctx.clip();
       ctx.globalAlpha = 0.92;
       ctx.globalCompositeOperation = 'multiply';
-      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 64 - rh, rw, rh);
+      ctx.drawImage(sigImg, W / 2 - rw / 2, H - 42 - rh, rw, rh);
       ctx.restore();
     }
     ctx.save();
@@ -2425,14 +2428,14 @@
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.lineWidth = 4;
     ctx.font = '800 17px "Outfit", Arial, sans-serif';
-    ctx.strokeText(focalName, W / 2, H - 92);
+    ctx.strokeText(focalName, W / 2, H - 96);
     ctx.fillStyle = '#0f172a';
-    ctx.fillText(focalName, W / 2, H - 92);
+    ctx.fillText(focalName, W / 2, H - 96);
     ctx.font = '600 14px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.lineWidth = 3;
-    ctx.strokeText(focalTitle, W / 2, H - 72);
+    ctx.strokeText(focalTitle, W / 2, H - 76);
     ctx.fillStyle = '#475569';
-    ctx.fillText(focalTitle, W / 2, H - 72);
+    ctx.fillText(focalTitle, W / 2, H - 76);
     ctx.restore();
 
     // Footer bar
