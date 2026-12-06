@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Removed stray undefined container/nextHtml lines at the end of renderEventsView() that threw a ReferenceError once Schedule sessions were added and aborted rendering of Fair Info & Exhibits, Official Seals, Units, FAQs, Maps, and Merch.
  * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Removed accidental state.readNotifIds reset inside applyMasterSwitchAndBranding() so marked-read notifications stay permanently saved on the user's device across page refreshes.
  * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Filtered out deleted notices across chat sync and bell notifications, and tracked per-notification read IDs in localStorage so marked-read notifications stay dismissed and never reappear alongside new ones.
  * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Normalized Schedule dateLabel, start time, and end time from Google Sheets ISO/1899 values into human-readable dates and 12-hour times (e.g., Dec 11, 2026 · 08:00 AM – 05:00 PM) across Home, Events, Search, and Auto-Schedule Tracker.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
- * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
  * ============================================================================
  */
 (function () {
@@ -1336,12 +1336,6 @@
           </div>
         </article>`;
     }).join('');
-
-    if (container.dataset.lastHtml === nextHtml) return;
-    container.dataset.lastHtml = nextHtml;
-    container.innerHTML = nextHtml;
-    if (wasNearBottom) container.scrollTop = container.scrollHeight;
-    else container.scrollTop = prevScrollTop;
   }
 
   function isGalleryPhoto(g) {

@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21412 and ?v=2.14.12 asset URLs after fixing the renderEventsView() crash that blocked Fair Info & Exhibits rendering.
  * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21411 and ?v=2.14.11 asset URLs so marked-read notifications persist across page refreshes.
  * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21410 and ?v=2.14.10 asset URLs for deleted notice filtering and per-notification read tracking.
  * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2148 and ?v=2.14.8 asset URLs for human-readable Schedule date and time formatting.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2147 and ?v=2.14.7 asset URLs for Focal Person signature alignment closer to the name.
- * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2146 and ?v=2.14.6 asset URLs for live Focal Person signature sync.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v21411';
+const CACHE_NAME = 'rstf2026-shell-v21412';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.14.11',
-  './data.js?v=2.14.11',
-  './app.js?v=2.14.11',
-  './features.js?v=2.14.11',
+  './styles.css?v=2.14.12',
+  './data.js?v=2.14.12',
+  './app.js?v=2.14.12',
+  './features.js?v=2.14.12',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
