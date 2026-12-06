@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
  * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
  * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Matched downloaded PNG ID card header weave pattern (double diamond + center gold dot) to the preview and added has-student-cat class on Student Participant ID preview cards so the Focal Person title is never clipped.
  * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature / Fix] Added clickable rstf:// in-app hyperlinks & time-aware fallback for Myna AI, eliminated refresh/poll page blinking via per-section content fingerprinting and selective DOM updates, and synced 2-try profile detail editing in openProfileModal().
- * v2.13.2 | December 5, 2026, 11:05 PM | [Fix] Normalized Drive file IDs and invalid avatar URLs in resolveSafeAssetUrl and added onerror fallback to getAvatarMarkup so chat sender photos never render broken.
  * ============================================================================
  */
 (function () {
@@ -592,7 +592,13 @@
       renderAllViews();
       return;
     }
-    if (changed.settings) applyMasterSwitchAndBranding();
+    if (changed.settings) {
+      applyMasterSwitchAndBranding();
+      const profModal = document.getElementById('modal-profile');
+      if (profModal && !profModal.classList.contains('hidden')) {
+        openProfileModal();
+      }
+    }
     if (changed.exhibits) renderFeaturedCarousel();
     if (changed.schedule) {
       renderHomeSchedule();
