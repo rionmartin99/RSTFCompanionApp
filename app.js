@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Removed accidental state.readNotifIds reset inside applyMasterSwitchAndBranding() so marked-read notifications stay permanently saved on the user's device across page refreshes.
  * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Filtered out deleted notices across chat sync and bell notifications, and tracked per-notification read IDs in localStorage so marked-read notifications stay dismissed and never reappear alongside new ones.
  * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Normalized Schedule dateLabel, start time, and end time from Google Sheets ISO/1899 values into human-readable dates and 12-hour times (e.g., Dec 11, 2026 · 08:00 AM – 05:00 PM) across Home, Events, Search, and Auto-Schedule Tracker.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
  * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
- * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
  * ============================================================================
  */
 (function () {
@@ -553,10 +553,6 @@
     const bannerMsg = String(s.announcementsBanner || '').trim();
     if (bannerMsg && bannerMsg !== state.lastAnnouncementText) {
       state.announcementDismissed = false;
-      state.notifRead = false;
-      state.notifReadDigest = '';
-      state.readNotifIds = [];
-      safeSave(STORAGE_KEYS.NOTIF_READ, false);
       state.lastAnnouncementText = bannerMsg;
       safeSave(STORAGE_KEYS.LAST_BANNER, bannerMsg);
       showToast('New Official Advisory posted!');
