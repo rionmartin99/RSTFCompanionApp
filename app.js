@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
+ * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Normalized Schedule accent colors against the 8 supported system presets (blue, indigo, purple, teal, emerald, amber, orange, red) so timeline dots and event cards always render with valid accent styling.
  * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Removed stray undefined container/nextHtml lines at the end of renderEventsView() that threw a ReferenceError once Schedule sessions were added and aborted rendering of Fair Info & Exhibits, Official Seals, Units, FAQs, Maps, and Merch.
  * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Removed accidental state.readNotifIds reset inside applyMasterSwitchAndBranding() so marked-read notifications stay permanently saved on the user's device across page refreshes.
  * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Filtered out deleted notices across chat sync and bell notifications, and tracked per-notification read IDs in localStorage so marked-read notifications stay dismissed and never reappear alongside new ones.
- * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Normalized Schedule dateLabel, start time, and end time from Google Sheets ISO/1899 values into human-readable dates and 12-hour times (e.g., Dec 11, 2026 · 08:00 AM – 05:00 PM) across Home, Events, Search, and Auto-Schedule Tracker.
- * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
  * ============================================================================
  */
 (function () {
@@ -300,12 +300,28 @@
     return s;
   }
 
+  const SUPPORTED_ACCENT_COLORS = ['blue', 'indigo', 'purple', 'teal', 'emerald', 'amber', 'orange', 'red'];
+
+  function normalizeAccentColor(raw) {
+    const key = String(raw || '').trim().toLowerCase();
+    if (SUPPORTED_ACCENT_COLORS.includes(key)) return key;
+    const aliases = {
+      sky: 'blue', 'sky blue': 'blue', cyan: 'blue',
+      violet: 'purple', magenta: 'purple', pink: 'purple',
+      green: 'emerald', lime: 'emerald',
+      yellow: 'amber', gold: 'amber',
+      crimson: 'red', rose: 'red', live: 'red', danger: 'red'
+    };
+    return aliases[key] || 'blue';
+  }
+
   function normalizeScheduleItem(item) {
     if (!item || typeof item !== 'object') return item;
     return Object.assign({}, item, {
       dateLabel: formatScheduleDate(item.dateLabel),
       time: formatScheduleTime(item.time),
-      endTime: formatScheduleTime(item.endTime)
+      endTime: formatScheduleTime(item.endTime),
+      color: normalizeAccentColor(item.color)
     });
   }
 
@@ -1268,12 +1284,12 @@
           <strong>${escapeHtml(item.dateLabel)}</strong>
           <span>${escapeHtml(item.time)}</span>
         </div>
-        <div class="tl-axis"><span class="tl-dot ${escapeHtml(item.color || 'blue')}"></span></div>
+        <div class="tl-axis"><span class="tl-dot ${escapeHtml(normalizeAccentColor(item.color))}"></span></div>
         <div class="tl-info">
           <h4>${escapeHtml(item.title)}</h4>
           <p>${escapeHtml(item.venueName)}</p>
         </div>
-        <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(item.venueId)}">Map</button>
+        ${String(item.venueId || '').trim() ? `<button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(item.venueId)}">Map</button>` : ''}
       </div>
     `).join('');
   }
@@ -1321,7 +1337,7 @@
     grid.innerHTML = filtered.map((s) => {
       const isSaved = state.savedEvents.includes(s.id);
       return `
-        <article class="glass-card event-card cat-${escapeHtml(s.color || 'blue')}">
+        <article class="glass-card event-card cat-${escapeHtml(normalizeAccentColor(s.color))}">
           <div class="event-card-top">
             <span class="event-time-badge">${escapeHtml(s.dateLabel)} · ${escapeHtml(s.time)} – ${escapeHtml(s.endTime)}</span>
             <button type="button" class="bookmark-btn ${isSaved ? 'saved' : ''}" data-toggle-save="${escapeHtml(s.id)}">
@@ -1332,7 +1348,7 @@
           <p>${escapeHtml(s.description)}</p>
           <div class="event-card-footer">
             <span>📍 ${escapeHtml(s.venueName)}</span>
-            <button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(s.venueId)}">Locate on Map →</button>
+            ${String(s.venueId || '').trim() ? `<button type="button" class="tl-locate-btn" data-locate-venue="${escapeHtml(s.venueId)}">Locate on Map →</button>` : ''}
           </div>
         </article>`;
     }).join('');
@@ -1987,26 +2003,42 @@
   }
 
   function locateOnMap(venueId, mode) {
-    const targetMode = mode || 'venue';
+    let targetMode = mode || 'venue';
+    const cleanId = String(venueId || '').trim();
+    if (cleanId) {
+      const primaryDs = getActiveMapDataset(targetMode);
+      const foundInPrimary = primaryDs && Array.isArray(primaryDs.nodes) && primaryDs.nodes.some((n) => n.id === cleanId);
+      if (!foundInPrimary) {
+        const altMode = targetMode === 'city' ? 'venue' : 'city';
+        const altDs = getActiveMapDataset(altMode);
+        if (altDs && Array.isArray(altDs.nodes) && altDs.nodes.some((n) => n.id === cleanId)) {
+          targetMode = altMode;
+        }
+      }
+    }
     state.mapMode = targetMode;
     document.querySelectorAll('[data-map-mode]').forEach((b) => {
       b.classList.toggle('active', b.dataset.mapMode === targetMode);
     });
     const dataset = getActiveMapDataset(targetMode);
     if (dataset) {
-      state.userChangedRoute = Boolean(venueId);
+      const matchedNode = cleanId && Array.isArray(dataset.nodes) ? dataset.nodes.find((n) => n.id === cleanId) : null;
+      state.userChangedRoute = Boolean(matchedNode);
       const firstId = (dataset.nodes[0] && dataset.nodes[0].id) || dataset.defaultFrom || '';
       const defaultDest = (dataset.nodes[1] && dataset.nodes[1].id) || firstId;
       state.fromId = firstId;
-      state.toId = venueId || defaultDest;
-      state.selectedNodeId = venueId || defaultDest;
+      state.toId = (matchedNode && matchedNode.id) || defaultDest;
+      state.selectedNodeId = (matchedNode && matchedNode.id) || defaultDest;
     }
     state.mapZoom = 1;
     state.mapPanX = 0;
     state.mapPanY = 0;
     navigateTo('maps');
     renderMapWorkspace();
-    if (dataset && venueId) showToast(`Mapped route to ${dataset.nodes.find((n) => n.id === venueId)?.shortName || 'venue'}`);
+    if (dataset && cleanId) {
+      const matched = dataset.nodes.find((n) => n.id === cleanId);
+      showToast(matched ? `Mapped route to ${matched.shortName || matched.name}` : 'Opened map view (pin not linked yet)');
+    }
   }
 
   // ============================================================================

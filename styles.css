@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Added full 8-color Schedule accent preset support (blue, indigo, purple, teal, emerald, amber, orange, red) and fallback styling for .tl-dot and .event-card.cat-* classes.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Shifted the Focal Person signature underlay downward and tightened top padding so the signature's horizontal line sits directly near the Focal Person's name on ID preview cards.
  * v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Added responsive .ride-app-card styles for the Movsikel Kidapawan City ride-hailing banner on Maps & Navigation.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Enlarged the Focal Person signature on ID preview cards as an underlay behind the name/title while allocating dedicated top space so it remains clearly recognizable without clipping, and ensured long role titles wrap cleanly.
  * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Scoped .reg-review-banner > strong so inline bold text ("2 times") stays on the same line inside the registration review notice.
- * v2.14.1 | December 6, 2026, 01:26 AM | [Fix] Added compact .rstf-id-card.has-student-cat layout rules so the Focal Person signature, name, and title never clip on Student Participant ID preview cards.
  * ============================================================================
  */
 
@@ -32,6 +32,7 @@
   --accent-orange: #f97316;
   --accent-emerald: #10b981;
   --accent-teal: #14b8a6;
+  --accent-red: #ef4444;
   --accent-live: #ef4444;
 
   --radius-sm: 10px;
@@ -1352,15 +1353,19 @@ a {
   width: 11px;
   height: 11px;
   border-radius: 50%;
+  background: var(--accent-blue);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
   z-index: 1;
 }
 
-.tl-dot.amber { background: var(--accent-amber); }
+.tl-dot.blue { background: var(--accent-blue); }
+.tl-dot.indigo { background: var(--accent-indigo); }
 .tl-dot.purple { background: var(--accent-purple); }
 .tl-dot.teal { background: var(--accent-teal); }
-.tl-dot.blue { background: var(--accent-blue); }
 .tl-dot.emerald { background: var(--accent-emerald); }
+.tl-dot.amber { background: var(--accent-amber); }
+.tl-dot.orange { background: var(--accent-orange); }
+.tl-dot.red { background: var(--accent-red); }
 
 .tl-axis::after {
   content: "";
@@ -1534,11 +1539,14 @@ a {
   border-left: 4px solid var(--accent-indigo);
 }
 
-.event-card.cat-amber { border-left-color: var(--accent-amber); }
+.event-card.cat-blue { border-left-color: var(--accent-blue); }
+.event-card.cat-indigo { border-left-color: var(--accent-indigo); }
 .event-card.cat-purple { border-left-color: var(--accent-purple); }
 .event-card.cat-teal { border-left-color: var(--accent-teal); }
-.event-card.cat-blue { border-left-color: var(--accent-blue); }
 .event-card.cat-emerald { border-left-color: var(--accent-emerald); }
+.event-card.cat-amber { border-left-color: var(--accent-amber); }
+.event-card.cat-orange { border-left-color: var(--accent-orange); }
+.event-card.cat-red { border-left-color: var(--accent-red); }
 
 .event-card-top {
   display: flex;
