@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.10 | December 6, 2026, 06:43 PM | [Fix] Filtered out deleted notices across chat sync and bell notifications, and tracked per-notification read IDs in localStorage so marked-read notifications stay dismissed and never reappear alongside new ones.
  * v2.14.8 | December 6, 2026, 06:10 PM | [Fix] Normalized Schedule dateLabel, start time, and end time from Google Sheets ISO/1899 values into human-readable dates and 12-hour times (e.g., Dec 11, 2026 · 08:00 AM – 05:00 PM) across Home, Events, Search, and Auto-Schedule Tracker.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Lowered the Focal Person signature underlay and slightly raised the name/title on downloaded PNG ID cards (clipped above the footer bar) so the signature's horizontal line aligns closely with the name.
  * v2.14.6 | December 6, 2026, 02:06 PM | [Fix] Auto-refreshed the open Profile ID card modal when settings (such as Focal Person name, title, or signature) update during background sync.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Normalized legacy Regional Facilitator role labels to Regional Technical Working Group across UI/ID cards and enlarged the Focal Person signature as an underlay behind the name/title on downloaded PNG ID cards while keeping dedicated breathing space.
- * v2.14.3 | December 6, 2026, 01:56 AM | [Fix] Persisted notification read digest and last seen advisory banner in localStorage so marking the bell as read stays read across page refreshes and only re-alerts when a genuinely new notice or banner is posted.
  * ============================================================================
  */
 (function () {
@@ -26,6 +26,7 @@
     CHANNEL: 'rstf2026_active_channel',
     NOTIF_READ: 'rstf2026_notif_read',
     NOTIF_READ_DIGEST: 'rstf2026_notif_read_digest',
+    NOTIF_READ_IDS: 'rstf2026_notif_read_ids',
     LAST_BANNER: 'rstf2026_last_banner',
     GAS_URL: 'rstf2026_gas_url',
     ADMIN_OVERRIDES: 'rstf2026_admin_overrides',
@@ -105,7 +106,8 @@
     messages: clone(DATA.SEED_MESSAGES),
     userReactions: {},
     notifRead: false,
-    notifReadDigest: ''
+    notifReadDigest: '',
+    readNotifIds: []
   };
 
   let broadcastChannel = null;
@@ -439,6 +441,8 @@
 
     state.notifRead = Boolean(safeLoad(STORAGE_KEYS.NOTIF_READ, false));
     state.notifReadDigest = String(safeLoad(STORAGE_KEYS.NOTIF_READ_DIGEST, '') || '');
+    const savedReadIds = safeLoad(STORAGE_KEYS.NOTIF_READ_IDS, []);
+    state.readNotifIds = Array.isArray(savedReadIds) ? savedReadIds.map(String) : [];
     state.lastAnnouncementText = String(safeLoad(STORAGE_KEYS.LAST_BANNER, state.settings.announcementsBanner || '') || '');
 
     const localAtt = safeLoad(STORAGE_KEYS.LOCAL_ATTENDANCE, []);
@@ -550,6 +554,8 @@
     if (bannerMsg && bannerMsg !== state.lastAnnouncementText) {
       state.announcementDismissed = false;
       state.notifRead = false;
+      state.notifReadDigest = '';
+      state.readNotifIds = [];
       safeSave(STORAGE_KEYS.NOTIF_READ, false);
       state.lastAnnouncementText = bannerMsg;
       safeSave(STORAGE_KEYS.LAST_BANNER, bannerMsg);
@@ -2655,7 +2661,13 @@
   }
 
   function mergePendingChatOverlay(serverChat) {
-    const cloned = clone(serverChat || { general: [], help: [], exhibits: [], announcements: [] });
+    const raw = clone(serverChat || { general: [], help: [], exhibits: [], announcements: [] });
+    const cloned = { general: [], help: [], exhibits: [], announcements: [] };
+    Object.keys(raw).forEach((ch) => {
+      cloned[ch] = Array.isArray(raw[ch])
+        ? raw[ch].filter((m) => m && !m.deleted && String(m.deleted).toLowerCase() !== 'true')
+        : [];
+    });
     const pendingEntries = Object.keys(chatDeliveryOverlay)
       .map((id) => chatDeliveryOverlay[id])
       .filter((entry) => entry && (entry.state === 'sending' || entry.state === 'failed' || entry.state === 'sent'));
@@ -3346,48 +3358,72 @@
   // ============================================================================
   // GLOBAL INSTANT SEARCH & GLOWING NOTIFICATIONS
   // ============================================================================
+  function getActiveNotifications() {
+    const notices = (state.messages.announcements || [])
+      .filter((n) => n && !n.deleted && String(n.deleted).toLowerCase() !== 'true')
+      .slice()
+      .reverse()
+      .map((n) => ({
+        _key: `notice:${String(n.id || n.text || '').trim()}`,
+        author: n.author || '2026 RSTF Secretariat',
+        timestamp: n.timestamp,
+        text: n.text || ''
+      }));
+    const autos = (state.autoAdvisories || []).map((a) => ({
+      _key: `auto:${String(a.id || a.text || '').trim()}`,
+      author: 'Auto Schedule Tracker',
+      timestamp: a.time,
+      text: a.text || ''
+    }));
+    return [...autos, ...notices].filter((n) => n.text);
+  }
+
   function getCurrentNotifDigest() {
-    const notices = state.messages.announcements || [];
-    const noticeIds = notices.map((n) => String(n.id || n.text || '')).join(',');
-    const autoKeys = (state.autoAdvisories || []).map((a) => String(a.text || '')).join('|');
+    const active = getActiveNotifications();
+    const keys = active.map((n) => n._key).join(',');
     const banner = String((state.settings && state.settings.announcementsBanner) || '').trim();
-    return `${banner}||${noticeIds}||${autoKeys}`;
+    return `${banner}||${keys}`;
   }
 
   function markNotificationsRead() {
+    const active = getActiveNotifications();
+    const readSet = new Set(Array.isArray(state.readNotifIds) ? state.readNotifIds : []);
+    active.forEach((n) => readSet.add(n._key));
+    state.readNotifIds = Array.from(readSet).slice(-120);
     const digest = getCurrentNotifDigest();
     state.notifRead = true;
     state.notifReadDigest = digest;
     safeSave(STORAGE_KEYS.NOTIF_READ, true);
     safeSave(STORAGE_KEYS.NOTIF_READ_DIGEST, digest);
+    safeSave(STORAGE_KEYS.NOTIF_READ_IDS, state.readNotifIds);
     renderNotifications();
   }
 
   function renderNotifications() {
     const list = document.getElementById('notifications-list');
     const badge = document.getElementById('notif-badge');
-    const notices = state.messages.announcements || DATA.SEED_MESSAGES.announcements || [];
-    const totalCount = notices.length + state.autoAdvisories.length;
-    const currentDigest = getCurrentNotifDigest();
-    const isReadNow = Boolean(state.notifReadDigest && state.notifReadDigest === currentDigest) || (state.notifRead && !state.notifReadDigest);
+    const active = getActiveNotifications();
+    const readSet = new Set(Array.isArray(state.readNotifIds) ? state.readNotifIds : []);
+    const unread = active.filter((n) => !readSet.has(n._key));
+    const unreadCount = unread.length;
 
     if (badge) {
-      badge.textContent = String(totalCount);
-      const shouldGlow = !isReadNow && totalCount > 0;
-      badge.classList.toggle('hidden', isReadNow || totalCount === 0);
+      badge.textContent = String(unreadCount);
+      const shouldGlow = unreadCount > 0;
+      badge.classList.toggle('hidden', unreadCount === 0);
       badge.classList.toggle('glowing', shouldGlow);
     }
     if (!list) return;
 
-    const combined = [
-      ...state.autoAdvisories.map((a) => ({ author: 'Auto Schedule Tracker', timestamp: a.time, text: a.text })),
-      ...notices
-    ];
-    if (!combined.length) {
-      list.innerHTML = `<div class="popover-item"><strong>No Advisories Posted Yet</strong><span>Official announcements from the 2026 RSTF Secretariat will appear here in real time.</span></div>`;
+    if (!unread.length) {
+      const emptyTitle = active.length ? 'All Caught Up' : 'No Advisories Posted Yet';
+      const emptySub = active.length
+        ? 'No unread notifications. View past announcements anytime in #Notices.'
+        : 'Official announcements from the 2026 RSTF Secretariat will appear here in real time.';
+      list.innerHTML = `<div class="popover-item"><strong>${emptyTitle}</strong><span>${emptySub}</span></div>`;
       return;
     }
-    list.innerHTML = combined.slice(0, 5).map((n) => `
+    list.innerHTML = unread.slice(0, 8).map((n) => `
       <div class="popover-item">
         <strong>${escapeHtml(n.author)} · ${escapeHtml(formatChatTimestamp(n.timestamp))}</strong>
         <span>${escapeHtml(n.text)}</span>
@@ -3932,6 +3968,8 @@
       state.savedEvents = [];
       state.userReactions = {};
       state.notifRead = false;
+      state.notifReadDigest = '';
+      state.readNotifIds = [];
       state.settings = clone(DATA.DEFAULT_SETTINGS);
       state.schedule = clone(DATA.SCHEDULE);
       state.exhibits = clone(DATA.EXHIBITS);
@@ -4014,7 +4052,7 @@
       const pop = document.getElementById('notifications-popover');
       pop?.classList.toggle('hidden');
       if (pop && !pop.classList.contains('hidden')) {
-        markNotificationsRead();
+        renderNotifications();
       }
     });
 
