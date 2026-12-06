@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added .msg-ai-quota-tag pill styling shown beside Myna AI's badge for the replied user's daily 20-query quota.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Added full 8-color Schedule accent preset support (blue, indigo, purple, teal, emerald, amber, orange, red) and fallback styling for .tl-dot and .event-card.cat-* classes.
  * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Shifted the Focal Person signature underlay downward and tightened top padding so the signature's horizontal line sits directly near the Focal Person's name on ID preview cards.
  * v2.14.5 | December 6, 2026, 01:49 PM | [New Feature] Added responsive .ride-app-card styles for the Movsikel Kidapawan City ride-hailing banner on Maps & Navigation.
  * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Enlarged the Focal Person signature on ID preview cards as an underlay behind the name/title while allocating dedicated top space so it remains clearly recognizable without clipping, and ensured long role titles wrap cleanly.
- * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Scoped .reg-review-banner > strong so inline bold text ("2 times") stays on the same line inside the registration review notice.
  * ============================================================================
  */
 
@@ -2309,6 +2309,17 @@ a {
 .msg-role-tag.bot {
   background: rgba(20, 184, 166, 0.22);
   color: #5eead4;
+}
+
+.msg-ai-quota-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+  font-size: 0.63rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .msg-bubble {

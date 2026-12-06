@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21418 and ?v=2.14.18 asset URLs for per-user 1-minute silent @Myna cooldown queue and 20/day quota badge.
  * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21416 and ?v=2.14.16 asset URLs for separated per-channel chat storage and independent 20-message channel limits.
  * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21414 and ?v=2.14.14 asset URLs for automatic Grounds/City Hub map routing from linked map pins.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21413 and ?v=2.14.13 asset URLs for the 8-color Schedule accent preset system.
  * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21412 and ?v=2.14.12 asset URLs after fixing the renderEventsView() crash that blocked Fair Info & Exhibits rendering.
- * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21411 and ?v=2.14.11 asset URLs so marked-read notifications persist across page refreshes.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v21416';
+const CACHE_NAME = 'rstf2026-shell-v21418';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.14.16',
-  './data.js?v=2.14.16',
-  './app.js?v=2.14.16',
-  './features.js?v=2.14.16',
+  './styles.css?v=2.14.18',
+  './data.js?v=2.14.18',
+  './app.js?v=2.14.18',
+  './features.js?v=2.14.18',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',

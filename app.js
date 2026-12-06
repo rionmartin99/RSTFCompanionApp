@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added silent 1-minute per-user @Myna cooldown queue (queries wait quietly and send automatically with no timer) and 20-queries/day per-user quota badge shown beside Myna AI's badge only to the account it replied to.
  * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Changed enforceAllChannelsCap() to enforce the 20-message rolling cap independently per chat channel (matching the separated Google Sheets channel tabs) and passed active channel on reactChat requests.
  * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Normalized Schedule accent colors against the 8 supported system presets (blue, indigo, purple, teal, emerald, amber, orange, red) so timeline dots and event cards always render with valid accent styling.
  * v2.14.12 | December 6, 2026, 07:16 PM | [Fix] Removed stray undefined container/nextHtml lines at the end of renderEventsView() that threw a ReferenceError once Schedule sessions were added and aborted rendering of Fair Info & Exhibits, Official Seals, Units, FAQs, Maps, and Merch.
- * v2.14.11 | December 6, 2026, 07:05 PM | [Fix] Removed accidental state.readNotifIds reset inside applyMasterSwitchAndBranding() so marked-read notifications stay permanently saved on the user's device across page refreshes.
  * ============================================================================
  */
 (function () {
@@ -28,6 +28,7 @@
     NOTIF_READ_DIGEST: 'rstf2026_notif_read_digest',
     NOTIF_READ_IDS: 'rstf2026_notif_read_ids',
     LAST_BANNER: 'rstf2026_last_banner',
+    AI_USER_QUOTA: 'rstf2026_ai_user_quota',
     GAS_URL: 'rstf2026_gas_url',
     ADMIN_OVERRIDES: 'rstf2026_admin_overrides',
     USER_SESSION: 'rstf2026_user_session',
@@ -40,6 +41,11 @@
   };
 
   const CHAT_CAP = 20;
+  const AI_USER_COOLDOWN_MS = 60 * 1000;
+  const AI_USER_DAILY_LIMIT = 20;
+  const mynaQueryQueue = [];
+  let mynaQueueRunning = false;
+  let mynaQueueTimer = null;
 
   window.RSTF_CHAT_TRANSPORT = window.RSTF_CHAT_TRANSPORT || null;
 
@@ -2980,6 +2986,23 @@
 
       const metaDetails = [m.badge || m.role, m.division, m.school].filter(Boolean).join(' · ');
 
+      let aiQuotaBadgeHtml = '';
+      if (m.isBot && m.author === 'Myna AI' && isLoggedInUser()) {
+        const quota = loadUserAiQuota();
+        const replyTarget = m.replyTo && m.replyTo.author ? String(m.replyTo.author).trim() : '';
+        const myName = String(state.profile.name || '').trim();
+        const recorded = quota.msgQuotaMap && quota.msgQuotaMap[m.id];
+        const isRepliedToMe = Boolean(recorded) || (replyTarget && myName && replyTarget.toLowerCase() === myName.toLowerCase());
+        if (isRepliedToMe) {
+          const usedVal = recorded ? Number(recorded.used) : Number(quota.used);
+          const limVal = (recorded && Number(recorded.limit)) || Number(quota.limit) || AI_USER_DAILY_LIMIT;
+          if (usedVal > 0) {
+            const leftVal = Math.max(0, limVal - usedVal);
+            aiQuotaBadgeHtml = `<span class="msg-ai-quota-tag" title="${leftVal} of ${limVal} @Myna queries left today">${usedVal}/${limVal} today</span>`;
+          }
+        }
+      }
+
       return `
         <article class="chat-msg ${isSelf ? 'self' : ''} ${sendState === 'failed' ? 'send-failed' : ''}">
           ${getAvatarMarkup(m.avatarUrl, m.author, 'msg-avatar-img', m.isBot, m.avatarColor)}
@@ -2987,6 +3010,7 @@
             <div class="msg-meta">
               <span class="msg-author">${escapeHtml(m.author)}</span>
               <span class="msg-role-tag ${m.isBot ? 'bot' : ''}">${escapeHtml(metaDetails)}</span>
+              ${aiQuotaBadgeHtml}
               <span>${escapeHtml(formatChatTimestamp(m.timestamp))}</span>
             </div>
             <div class="msg-bubble-row">
@@ -3132,6 +3156,219 @@
     syncLatestBubble();
   }
 
+  function getPhDateKey() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date()).replace(/-/g, '');
+    } catch (_) {
+      const d = new Date();
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  function getAiQuotaAccountKey() {
+    return String(state.profile.email || state.profile.name || 'guest').trim().toLowerCase();
+  }
+
+  function loadUserAiQuota() {
+    const today = getPhDateKey();
+    const acct = getAiQuotaAccountKey();
+    const all = safeLoad(STORAGE_KEYS.AI_USER_QUOTA, {});
+    const rec = (all && typeof all === 'object' && all[acct]) ? all[acct] : null;
+    if (!rec || rec.dateKey !== today) {
+      return {
+        dateKey: today,
+        used: 0,
+        limit: AI_USER_DAILY_LIMIT,
+        lastQueryAt: rec ? (Number(rec.lastQueryAt) || 0) : 0,
+        msgQuotaMap: {}
+      };
+    }
+    return {
+      dateKey: today,
+      used: Math.max(0, Number(rec.used) || 0),
+      limit: Number(rec.limit) || AI_USER_DAILY_LIMIT,
+      lastQueryAt: Number(rec.lastQueryAt) || 0,
+      msgQuotaMap: (rec.msgQuotaMap && typeof rec.msgQuotaMap === 'object') ? rec.msgQuotaMap : {}
+    };
+  }
+
+  function saveUserAiQuota(quota) {
+    const acct = getAiQuotaAccountKey();
+    const all = safeLoad(STORAGE_KEYS.AI_USER_QUOTA, {});
+    const next = (all && typeof all === 'object') ? all : {};
+    next[acct] = {
+      dateKey: quota.dateKey || getPhDateKey(),
+      used: Math.max(0, Number(quota.used) || 0),
+      limit: Number(quota.limit) || AI_USER_DAILY_LIMIT,
+      lastQueryAt: Number(quota.lastQueryAt) || 0,
+      msgQuotaMap: (quota.msgQuotaMap && typeof quota.msgQuotaMap === 'object') ? quota.msgQuotaMap : {}
+    };
+    safeSave(STORAGE_KEYS.AI_USER_QUOTA, next);
+  }
+
+  function scheduleMynaQueueProcessing(delayMs) {
+    if (mynaQueueTimer) {
+      clearTimeout(mynaQueueTimer);
+      mynaQueueTimer = null;
+    }
+    const ms = Math.max(0, Number(delayMs) || 0);
+    mynaQueueTimer = setTimeout(() => {
+      mynaQueueTimer = null;
+      processMynaQueryQueue();
+    }, ms);
+  }
+
+  async function processMynaQueryQueue() {
+    if (mynaQueueRunning || !mynaQueryQueue.length) return;
+
+    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    if (!botAllowed) {
+      mynaQueryQueue.length = 0;
+      document.getElementById('chat-typing')?.classList.add('hidden');
+      showToast('Myna AI is currently paused by Admin.');
+      syncAiAvailabilityUI();
+      return;
+    }
+
+    const quota = loadUserAiQuota();
+    if (quota.used >= (quota.limit || AI_USER_DAILY_LIMIT)) {
+      mynaQueryQueue.length = 0;
+      document.getElementById('chat-typing')?.classList.add('hidden');
+      showToast(`You have reached your ${quota.limit || AI_USER_DAILY_LIMIT} daily @Myna queries for today. Resets at midnight (PH time).`);
+      return;
+    }
+
+    const waitMs = Math.max(0, (quota.lastQueryAt + AI_USER_COOLDOWN_MS) - Date.now());
+    if (waitMs > 0) {
+      // Silently wait until the 1-minute cooldown finishes (no timer displayed)
+      document.getElementById('chat-typing')?.classList.remove('hidden');
+      scheduleMynaQueueProcessing(waitMs + 150);
+      return;
+    }
+
+    mynaQueueRunning = true;
+    const item = mynaQueryQueue[0];
+    const typing = document.getElementById('chat-typing');
+    typing?.classList.remove('hidden');
+    scrollChatToBottom();
+
+    try {
+      const cleanQuery = String(item.rawText || '').replace(/@myna\b/gi, '').trim() || 'Hi Myna!';
+      const aiRes = await postToGas({
+        action: 'chatWithAI',
+        query: cleanQuery,
+        channel: item.channelId,
+        senderEmail: state.profile.email || '',
+        replyAuthor: item.userMsg ? item.userMsg.author : (state.profile.name || ''),
+        replySnippet: String(item.rawText || '').slice(0, 70)
+      });
+
+      // Server-side 1-minute cooldown guard (e.g. across tabs/devices): wait silently and retry
+      if (aiRes && aiRes.userCooldown) {
+        const retryMs = Math.max(1000, Number(aiRes.retryAfterMs) || AI_USER_COOLDOWN_MS);
+        const q = loadUserAiQuota();
+        q.lastQueryAt = Date.now() - Math.max(0, AI_USER_COOLDOWN_MS - retryMs);
+        if (aiRes.dailyUsed !== undefined) q.used = Number(aiRes.dailyUsed) || 0;
+        if (aiRes.dailyLimit) q.limit = Number(aiRes.dailyLimit) || AI_USER_DAILY_LIMIT;
+        saveUserAiQuota(q);
+        mynaQueueRunning = false;
+        scheduleMynaQueueProcessing(retryMs + 250);
+        return;
+      }
+
+      // Remove current item from queue now that it has a final response
+      mynaQueryQueue.shift();
+
+      if (aiRes && aiRes.dailyLimitReached) {
+        const q = loadUserAiQuota();
+        q.used = Number(aiRes.dailyUsed) || (Number(aiRes.dailyLimit) || AI_USER_DAILY_LIMIT);
+        q.limit = Number(aiRes.dailyLimit) || AI_USER_DAILY_LIMIT;
+        saveUserAiQuota(q);
+        mynaQueryQueue.length = 0;
+        typing?.classList.add('hidden');
+        showToast(aiRes.error || `You have reached your ${AI_USER_DAILY_LIMIT} daily @Myna queries for today.`);
+        return;
+      }
+
+      if (aiRes && (aiRes.rateLimited || isAiRateLimitText(aiRes.error))) {
+        mynaQueryQueue.length = 0;
+        typing?.classList.add('hidden');
+        setAiRateLimitCooldown(aiRes.aiCooldownUntil);
+        showToast(friendlyAiError(aiRes.error, true));
+        return;
+      }
+
+      if (aiRes && aiRes.ok) {
+        const q = loadUserAiQuota();
+        q.lastQueryAt = Date.now();
+        if (aiRes.dailyUsed !== undefined) q.used = Math.max(0, Number(aiRes.dailyUsed) || 0);
+        if (aiRes.dailyLimit) q.limit = Number(aiRes.dailyLimit) || AI_USER_DAILY_LIMIT;
+        const botMsgId = aiRes.message && aiRes.message.id ? aiRes.message.id : '';
+        if (botMsgId && q.used > 0) {
+          q.msgQuotaMap[botMsgId] = { used: q.used, limit: q.limit };
+        }
+        saveUserAiQuota(q);
+
+        if (aiRes.chat) {
+          state.messages = enforceAllChannelsCap(mergePendingChatOverlay(aiRes.chat));
+          persistAndBroadcastMessages();
+          renderChatChannels();
+          renderChatMessages();
+          scrollChatToBottom();
+        } else if (aiRes.message) {
+          appendChatMessage(item.channelId, aiRes.message);
+        } else if (aiRes.reply) {
+          appendChatMessage(item.channelId, {
+            id: `bot-${Date.now()}`,
+            author: 'Myna AI',
+            role: 'RSTF AI Buddy',
+            badge: 'AI Buddy',
+            division: 'Kidapawan City',
+            avatarColor: '#14b8a6',
+            isBot: true,
+            timestamp: formatNowTime(),
+            text: aiRes.reply,
+            replyTo: item.userMsg ? { author: item.userMsg.author, snippet: String(item.rawText || '').slice(0, 70) } : undefined,
+            reactions: {}
+          });
+        }
+      } else {
+        const fallback = generateBotReply(cleanQuery);
+        if (fallback.actions && fallback.actions.length) {
+          appendChatMessage(item.channelId, {
+            id: `bot-${Date.now()}`,
+            author: 'Myna AI',
+            role: 'RSTF AI Buddy',
+            badge: 'AI Buddy',
+            division: 'Kidapawan City',
+            avatarColor: '#14b8a6',
+            isBot: true,
+            timestamp: formatNowTime(),
+            text: fallback.text,
+            actions: fallback.actions,
+            reactions: {}
+          });
+        } else {
+          showToast(friendlyAiError(aiRes && aiRes.error, false));
+        }
+      }
+    } finally {
+      mynaQueueRunning = false;
+      if (mynaQueryQueue.length > 0) {
+        const qNext = loadUserAiQuota();
+        const nextWait = Math.max(0, (qNext.lastQueryAt + AI_USER_COOLDOWN_MS) - Date.now());
+        scheduleMynaQueueProcessing(nextWait + 150);
+      } else {
+        typing?.classList.add('hidden');
+      }
+    }
+  }
+
   async function triggerMynaAiReply(channelId, rawText, userMsg) {
     const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
     if (!botAllowed) {
@@ -3145,70 +3382,14 @@
       return;
     }
 
-    const cleanQuery = String(rawText || '').replace(/@myna\b/gi, '').trim() || 'Hi Myna!';
-    const typing = document.getElementById('chat-typing');
-    typing?.classList.remove('hidden');
-    scrollChatToBottom();
-
-    const aiRes = await postToGas({
-      action: 'chatWithAI',
-      query: cleanQuery,
-      channel: channelId,
-      replyAuthor: userMsg ? userMsg.author : '',
-      replySnippet: String(rawText || '').slice(0, 70)
-    });
-    typing?.classList.add('hidden');
-
-    if (aiRes && (aiRes.rateLimited || isAiRateLimitText(aiRes.error))) {
-      setAiRateLimitCooldown(aiRes.aiCooldownUntil);
-      showToast(friendlyAiError(aiRes.error, true));
+    const quota = loadUserAiQuota();
+    if (quota.used >= (quota.limit || AI_USER_DAILY_LIMIT)) {
+      showToast(`You have reached your ${quota.limit || AI_USER_DAILY_LIMIT} daily @Myna queries for today. Resets at midnight (PH time).`);
       return;
     }
 
-    if (aiRes && aiRes.ok) {
-      if (aiRes.chat) {
-        state.messages = enforceAllChannelsCap(mergePendingChatOverlay(aiRes.chat));
-        persistAndBroadcastMessages();
-        renderChatChannels();
-        renderChatMessages();
-        scrollChatToBottom();
-      } else if (aiRes.message) {
-        appendChatMessage(channelId, aiRes.message);
-      } else if (aiRes.reply) {
-        appendChatMessage(channelId, {
-          id: `bot-${Date.now()}`,
-          author: 'Myna AI',
-          role: 'RSTF AI Buddy',
-          badge: 'AI Buddy',
-          division: 'Kidapawan City',
-          avatarColor: '#14b8a6',
-          isBot: true,
-          timestamp: formatNowTime(),
-          text: aiRes.reply,
-          reactions: {}
-        });
-      }
-      return;
-    }
-
-    const fallback = generateBotReply(cleanQuery);
-    if (fallback.actions && fallback.actions.length) {
-      appendChatMessage(channelId, {
-        id: `bot-${Date.now()}`,
-        author: 'Myna AI',
-        role: 'RSTF AI Buddy',
-        badge: 'AI Buddy',
-        division: 'Kidapawan City',
-        avatarColor: '#14b8a6',
-        isBot: true,
-        timestamp: formatNowTime(),
-        text: fallback.text,
-        actions: fallback.actions,
-        reactions: {}
-      });
-    } else {
-      showToast(friendlyAiError(aiRes && aiRes.error, false));
-    }
+    mynaQueryQueue.push({ channelId, rawText, userMsg });
+    processMynaQueryQueue();
   }
 
   async function deliverChatMessageWithRetries(msgId) {
