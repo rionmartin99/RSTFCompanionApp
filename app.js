@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Enforced chatAiActive and abstractAiActive server flags across Myna chat UI, mention popover, query queue, and PDF abstract button, and blocked local generateBotReply fallback when AI is paused or server returns ok:false.
  * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Replaced Issue #4 comic strip image with updated high-res rstf-comic-4.webp?v=2.14.22 so cached clients load the revised artwork immediately.
  * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added 6-issue RSTF Comic Strip thumbnail library picker triggered from the Sidebar button while keeping Issue #1 as the sole daily first-open comic, plus multi-issue reader and swipe-back guard.
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused hero banner RSTF Comic button click listener while preserving the Sidebar RSTF Comic Strip trigger and daily first-open comic overlay.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip overlay with pinch-to-zoom, 4-way pan/swipe, double-tap zoom, desktop wheel/drag support, swipe-back guard, and Home/Sidebar re-open triggers.
- * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added silent 1-minute per-user @Myna cooldown queue (queries wait quietly and send automatically with no timer) and 20-queries/day per-user quota badge shown beside Myna AI's badge only to the account it replied to.
  * ============================================================================
  */
 (function () {
@@ -541,8 +541,15 @@
     scheduleAiAutoRestore(target);
   }
 
+  function isMynaBotAllowed() {
+    const masterOn = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    const providerOn = state.settings.chatAiActive !== false && String(state.settings.chatAiActive).toLowerCase() !== 'false';
+    return masterOn && providerOn;
+  }
+
   function syncAiAvailabilityUI() {
-    const adminAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    const adminAllowed = isMynaBotAllowed();
+    const abstractAllowed = state.settings.abstractAiActive !== false && String(state.settings.abstractAiActive).toLowerCase() !== 'false';
     const until = getAiCooldownUntil();
     const limited = until > Date.now();
     if (!limited && safeLoad(STORAGE_KEYS.AI_COOLDOWN, 0)) {
@@ -557,7 +564,7 @@
     }
     const abstractBtn = document.getElementById('btn-generate-abstract-ai');
     if (abstractBtn) {
-      abstractBtn.classList.toggle('hidden', limited);
+      abstractBtn.classList.toggle('hidden', !abstractAllowed || limited);
     }
   }
 
@@ -3229,7 +3236,7 @@
   async function processMynaQueryQueue() {
     if (mynaQueueRunning || !mynaQueryQueue.length) return;
 
-    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    const botAllowed = isMynaBotAllowed();
     if (!botAllowed) {
       mynaQueryQueue.length = 0;
       document.getElementById('chat-typing')?.classList.add('hidden');
@@ -3287,6 +3294,15 @@
       // Remove current item from queue now that it has a final response
       mynaQueryQueue.shift();
 
+      if (aiRes && aiRes.aiDisabled) {
+        state.settings.chatAiActive = false;
+        mynaQueryQueue.length = 0;
+        typing?.classList.add('hidden');
+        syncAiAvailabilityUI();
+        showToast(aiRes.error || 'Myna AI is currently paused by Admin.');
+        return;
+      }
+
       if (aiRes && aiRes.dailyLimitReached) {
         const q = loadUserAiQuota();
         q.used = Number(aiRes.dailyUsed) || (Number(aiRes.dailyLimit) || AI_USER_DAILY_LIMIT);
@@ -3340,6 +3356,8 @@
             reactions: {}
           });
         }
+      } else if (aiRes && aiRes.ok === false) {
+        showToast(friendlyAiError(aiRes.error, false));
       } else {
         const fallback = generateBotReply(cleanQuery);
         if (fallback.actions && fallback.actions.length) {
@@ -3373,7 +3391,7 @@
   }
 
   async function triggerMynaAiReply(channelId, rawText, userMsg) {
-    const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+    const botAllowed = isMynaBotAllowed();
     if (!botAllowed) {
       showToast('Myna AI is currently paused by Admin.');
       syncAiAvailabilityUI();
@@ -3916,7 +3934,7 @@
 
     function updateMynaMentionPopover() {
       if (!chatInputEl || !mentionPopoverEl) return;
-      const botAllowed = state.settings.chatBotEnabled !== false && String(state.settings.chatBotEnabled).toLowerCase() !== 'false';
+      const botAllowed = isMynaBotAllowed();
       if (!botAllowed || isAiRateLimited()) {
         mentionPopoverEl.classList.add('hidden');
         return;
