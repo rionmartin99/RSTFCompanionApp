@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added RSTF Comic Strip thumbnail library overlay styles (.comic-library-overlay, responsive thumbnail grid cards, and back-to-comics reader button).
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused .hero-comic-pill styles after removing the RSTF Comic button from the Home hero banner.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added full-screen daily comic strip viewer styles with fixed top-right subtly pulsing red close button, hero RSTF Comic pill, and subtle clickable Facebook footer credit link.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added .msg-ai-quota-tag pill styling shown beside Myna AI's badge for the replied user's daily 20-query quota.
  * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Added full 8-color Schedule accent preset support (blue, indigo, purple, teal, emerald, amber, orange, red) and fallback styling for .tl-dot and .event-card.cat-* classes.
- * v2.14.7 | December 6, 2026, 04:38 PM | [Fix] Shifted the Focal Person signature underlay downward and tightened top padding so the signature's horizontal line sits directly near the Focal Person's name on ID preview cards.
  * ============================================================================
  */
 
@@ -4820,4 +4820,218 @@ a {
 
 body.comic-viewer-open {
   overflow: hidden !important;
+}
+
+/* ============================================================================
+   RSTF COMIC STRIP LIBRARY PICKER
+   ============================================================================ */
+.comic-library-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2450;
+  background: rgba(5, 8, 22, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  animation: comicOverlayFadeIn 0.2s ease-out;
+}
+
+.comic-library-overlay.hidden {
+  display: none !important;
+}
+
+.comic-library-shell {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.comic-library-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(148, 163, 255, 0.16);
+}
+
+.comic-library-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+
+.comic-library-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+
+.comic-library-sub {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.comic-library-close-btn {
+  position: sticky;
+  top: 0;
+  right: auto;
+  flex-shrink: 0;
+  animation: none;
+}
+
+.comic-library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .comic-library-overlay {
+    padding: 28px 28px 40px;
+  }
+
+  .comic-library-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+.comic-thumb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(18, 25, 62, 0.88);
+  border: 1px solid rgba(148, 163, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.comic-thumb-card:hover,
+.comic-thumb-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: rgba(91, 99, 246, 0.72);
+  box-shadow: 0 16px 34px rgba(5, 8, 22, 0.6), 0 0 0 2px rgba(91, 99, 246, 0.28);
+  outline: none;
+}
+
+.comic-thumb-card:active {
+  transform: scale(0.98);
+}
+
+.comic-thumb-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1792 / 2400;
+  background: #0b1029;
+  overflow: hidden;
+}
+
+.comic-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.28s ease;
+}
+
+.comic-thumb-card:hover .comic-thumb-img {
+  transform: scale(1.03);
+}
+
+.comic-thumb-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(8, 12, 33, 0.86);
+  border: 1px solid rgba(148, 163, 255, 0.38);
+  color: #f8fafc;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.comic-thumb-meta {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.comic-thumb-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.comic-thumb-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.3;
+}
+
+.comic-back-btn {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  z-index: 2510;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 255, 0.34);
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.comic-back-btn.hidden {
+  display: none !important;
+}
+
+.comic-back-btn:hover,
+.comic-back-btn:focus-visible {
+  background: rgba(30, 41, 82, 0.94);
+  border-color: rgba(148, 163, 255, 0.6);
+  outline: none;
+}
+
+.comic-back-btn:active {
+  transform: scale(0.95);
 }

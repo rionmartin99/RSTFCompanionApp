@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Bumped ?v=2.14.22 asset strings for the updated Issue #4 RSTF comic strip (rstf-comic-4.webp).
+  v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added RSTF Comic Strip thumbnail library overlay for all 6 issues (1–6 in numbered order), added back-to-library navigation in the full-screen comic reader, and bumped ?v=2.14.21 asset strings.
   v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed the RSTF Comic button from the Home hero banner (kept in Sidebar) and bumped ?v=2.14.20 asset strings for the date-aware Automatic Schedule Tracker fix.
   v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip viewer overlay with pinch/pan gestures and top-right pulsing close button, added re-open triggers on Home and Sidebar, made the footer credit link to Facebook, and bumped ?v=2.14.19 asset strings.
   v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Bumped ?v=2.14.18 asset strings for per-user 1-minute silent @Myna cooldown queue and 20/day quota pill beside Myna AI's badge.
-  v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Bumped ?v=2.14.16 asset strings for separated per-channel chat storage and independent 20-message channel limits.
-  v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Bumped ?v=2.14.14 asset strings for automatic Grounds/City Hub map routing from linked Schedule, Exhibit, and Emergency map pins.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.14.20" />
+  <link rel="stylesheet" href="./styles.css?v=2.14.22" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -1200,6 +1200,23 @@
     </div>
   </div>
 
+  <!-- RSTF COMIC STRIP LIBRARY PICKER -->
+  <div id="comic-library-overlay" class="comic-library-overlay hidden" role="dialog" aria-modal="true" aria-label="RSTF Comic Strip Collection">
+    <div class="comic-library-shell">
+      <div class="comic-library-header">
+        <div class="comic-library-title-wrap">
+          <div class="comic-library-kicker">2026 RSTF SOCCSKSARGEN</div>
+          <h2 class="comic-library-title">RSTF Comic Strips</h2>
+          <p class="comic-library-sub">Tap or click any issue below to open and read full-screen.</p>
+        </div>
+        <button type="button" id="btn-close-comic-library" class="comic-close-btn comic-library-close-btn" aria-label="Close comic strip library" title="Close comic strip library">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="comic-library-grid" class="comic-library-grid" role="list"></div>
+    </div>
+  </div>
+
   <!-- FULL-SCREEN DAILY COMIC STRIP VIEWER -->
   <div id="daily-comic-overlay" class="comic-overlay hidden" role="dialog" aria-modal="true" aria-label="RSTF &amp; NSTF: The Biggest Science Stage Comic Strip">
     <div id="comic-viewport" class="comic-viewport">
@@ -1207,6 +1224,10 @@
         <img id="comic-strip-img" src="./rstf-comic.webp" alt="RSTF &amp; NSTF: The Biggest Science Stage — Inspiration Comic Strip" class="comic-strip-img" draggable="false" decoding="async" />
       </div>
     </div>
+    <button type="button" id="btn-comic-back-library" class="comic-back-btn hidden" aria-label="Back to comic strip list" title="All Comics">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <span>All Comics</span>
+    </button>
     <button type="button" id="btn-close-comic" class="comic-close-btn" aria-label="Close comic strip" title="Close comic strip">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
@@ -1219,8 +1240,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.14.20"></script>
-  <script src="./app.js?v=2.14.20"></script>
-  <script src="./features.js?v=2.14.20"></script>
+  <script src="./data.js?v=2.14.22"></script>
+  <script src="./app.js?v=2.14.22"></script>
+  <script src="./features.js?v=2.14.22"></script>
 </body>
 </html>

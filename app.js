@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Replaced Issue #4 comic strip image with updated high-res rstf-comic-4.webp?v=2.14.22 so cached clients load the revised artwork immediately.
+ * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added 6-issue RSTF Comic Strip thumbnail library picker triggered from the Sidebar button while keeping Issue #1 as the sole daily first-open comic, plus multi-issue reader and swipe-back guard.
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused hero banner RSTF Comic button click listener while preserving the Sidebar RSTF Comic Strip trigger and daily first-open comic overlay.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip overlay with pinch-to-zoom, 4-way pan/swipe, double-tap zoom, desktop wheel/drag support, swipe-back guard, and Home/Sidebar re-open triggers.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added silent 1-minute per-user @Myna cooldown queue (queries wait quietly and send automatically with no timer) and 20-queries/day per-user quota badge shown beside Myna AI's badge only to the account it replied to.
- * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Changed enforceAllChannelsCap() to enforce the 20-message rolling cap independently per chat channel (matching the separated Google Sheets channel tabs) and passed active channel on reactChat requests.
- * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Made locateOnMap() auto-detect whether a linked Schedule/Exhibit/Emergency pin belongs to Venue Grounds or Kidapawan City Hub, and hid the Map button when a session has no linked map pin.
  * ============================================================================
  */
 (function () {
@@ -1065,9 +1065,10 @@
 
     document.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
-      // Skip if modal, comic viewer, sidebar drawer, or maintenance overlay is open
+      // Skip if modal, comic viewer/library, sidebar drawer, or maintenance overlay is open
       if (document.querySelector('.modal:not(.hidden)') ||
           !document.getElementById('daily-comic-overlay')?.classList.contains('hidden') ||
+          !document.getElementById('comic-library-overlay')?.classList.contains('hidden') ||
           document.getElementById('app-sidebar')?.classList.contains('open') ||
           !document.getElementById('app-inactive-screen')?.classList.contains('hidden')) {
         touchActive = false;
@@ -4416,7 +4417,47 @@
     });
   }
 
+  const COMIC_STRIPS = [
+    {
+      num: 1,
+      src: './rstf-comic.webp',
+      title: 'RSTF & NSTF: The Biggest Science Stage',
+      subtitle: 'Issue 1 · What It Is & The Climb'
+    },
+    {
+      num: 2,
+      src: './rstf-comic-2.webp',
+      title: 'The Journey to RSTF',
+      subtitle: 'Issue 2 · What It Takes to Get There'
+    },
+    {
+      num: 3,
+      src: './rstf-comic-3.webp',
+      title: 'ISEF Rules & Guidelines',
+      subtitle: 'Issue 3 · Official Playbook'
+    },
+    {
+      num: 4,
+      src: './rstf-comic-4.webp?v=2.14.22',
+      title: 'What to Expect & Enjoy at ISEF!',
+      subtitle: 'Issue 4 · The Grandest Science Stage'
+    },
+    {
+      num: 5,
+      src: './rstf-comic-5.webp',
+      title: 'Your Ideas Matter, and They Matter Now!',
+      subtitle: 'Issue 5 · Start Early, Be ISEF Ready'
+    },
+    {
+      num: 6,
+      src: './rstf-comic-6.webp',
+      title: 'You Are the One! We Need You!',
+      subtitle: 'Issue 6 · Start Your Science Journey'
+    }
+  ];
+
   let openComicViewer = () => {};
+  let openComicLibrary = () => {};
 
   function initDailyComicViewer() {
     const overlay = document.getElementById('daily-comic-overlay');
@@ -4424,7 +4465,11 @@
     const stage = document.getElementById('comic-stage');
     const img = document.getElementById('comic-strip-img');
     const closeBtn = document.getElementById('btn-close-comic');
+    const backBtn = document.getElementById('btn-comic-back-library');
     const hintEl = document.getElementById('comic-gesture-hint');
+    const libraryOverlay = document.getElementById('comic-library-overlay');
+    const libraryGrid = document.getElementById('comic-library-grid');
+    const closeLibraryBtn = document.getElementById('btn-close-comic-library');
     if (!overlay || !viewport || !stage || !img) return;
 
     const MIN_SCALE = 1;
@@ -4433,6 +4478,7 @@
     let tx = 0;
     let ty = 0;
     let hintTimer = null;
+    let openedFromLibrary = false;
 
     let isDragging = false;
     let dragStartX = 0;
@@ -4519,9 +4565,20 @@
       applyTransform(animate);
     }
 
-    function closeComic() {
+    function syncBodyScrollLock() {
+      const anyOpen = !overlay.classList.contains('hidden') ||
+        (libraryOverlay && !libraryOverlay.classList.contains('hidden'));
+      document.body.classList.toggle('comic-viewer-open', Boolean(anyOpen));
+    }
+
+    function closeLibrary() {
+      if (!libraryOverlay) return;
+      libraryOverlay.classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
+    function closeComic(returnToLibrary = false) {
       overlay.classList.add('hidden');
-      document.body.classList.remove('comic-viewer-open');
       isDragging = false;
       isPinching = false;
       viewport.classList.remove('is-dragging');
@@ -4529,22 +4586,90 @@
         clearTimeout(hintTimer);
         hintTimer = null;
       }
+      if (!returnToLibrary && libraryOverlay) {
+        libraryOverlay.classList.add('hidden');
+      }
+      if (!returnToLibrary) {
+        openedFromLibrary = false;
+      }
+      syncBodyScrollLock();
       safeSave(STORAGE_KEYS.COMIC_SEEN_DATE, getPhDateKey());
     }
 
-    openComicViewer = (markDailySeen = true) => {
+    function renderComicLibrary() {
+      if (!libraryGrid || libraryGrid.childElementCount > 0) return;
+      libraryGrid.innerHTML = COMIC_STRIPS.map((comic, idx) => `
+        <button type="button" class="comic-thumb-card" role="listitem" data-comic-idx="${idx}" aria-label="Read Issue ${comic.num}: ${escapeHtml(comic.title)}">
+          <div class="comic-thumb-media">
+            <span class="comic-thumb-num">#${comic.num}</span>
+            <img src="${comic.src}" alt="Issue ${comic.num}: ${escapeHtml(comic.title)}" class="comic-thumb-img" loading="lazy" decoding="async" />
+          </div>
+          <div class="comic-thumb-meta">
+            <span class="comic-thumb-title">${escapeHtml(comic.title)}</span>
+            <span class="comic-thumb-sub">${escapeHtml(comic.subtitle)}</span>
+          </div>
+        </button>
+      `).join('');
+
+      libraryGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('.comic-thumb-card');
+        if (!card) return;
+        const idx = Number(card.dataset.comicIdx);
+        if (Number.isInteger(idx) && COMIC_STRIPS[idx]) {
+          openComicViewer(false, idx, { fromLibrary: true });
+        }
+      });
+    }
+
+    openComicLibrary = () => {
+      if (!libraryOverlay) {
+        openComicViewer(false, 0, { fromLibrary: false });
+        return;
+      }
+      renderComicLibrary();
+      libraryOverlay.classList.remove('hidden');
+      libraryOverlay.scrollTop = 0;
+      syncBodyScrollLock();
+    };
+
+    openComicViewer = (markDailySeen = true, comicIndex = 0, opts = {}) => {
+      const safeIdx = Number.isInteger(comicIndex) && COMIC_STRIPS[comicIndex] ? comicIndex : 0;
+      const comic = COMIC_STRIPS[safeIdx];
+      openedFromLibrary = Boolean(opts && opts.fromLibrary);
+      if (img.getAttribute('src') !== comic.src) {
+        img.setAttribute('src', comic.src);
+      }
+      img.setAttribute('alt', `${comic.title} — RSTF Comic Strip #${comic.num}`);
+      overlay.setAttribute('aria-label', `${comic.title} Comic Strip`);
+      backBtn?.classList.toggle('hidden', !openedFromLibrary);
       resetView(false);
       overlay.classList.remove('hidden');
-      document.body.classList.add('comic-viewer-open');
+      syncBodyScrollLock();
       if (markDailySeen) {
         safeSave(STORAGE_KEYS.COMIC_SEEN_DATE, getPhDateKey());
       }
       showHintTemporarily();
     };
 
+    backBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeComic(true);
+    });
+
     closeBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      closeComic();
+      closeComic(false);
+    });
+
+    closeLibraryBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLibrary();
+    });
+
+    libraryOverlay?.addEventListener('click', (e) => {
+      if (e.target === libraryOverlay) {
+        closeLibrary();
+      }
     });
 
     // Touch gestures: 2-finger pinch-to-zoom + 1-finger 4-way swipe/pan + double-tap zoom
@@ -4695,8 +4820,12 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
-        closeComic();
+      if (e.key === 'Escape') {
+        if (!overlay.classList.contains('hidden')) {
+          closeComic(openedFromLibrary);
+        } else if (libraryOverlay && !libraryOverlay.classList.contains('hidden')) {
+          closeLibrary();
+        }
       }
     });
 
@@ -4706,17 +4835,17 @@
       }
     });
 
-    // Re-open trigger (Sidebar Explore nav)
+    // Sidebar Explore nav opens the full comic strip thumbnail library
     document.getElementById('btn-sidebar-comic')?.addEventListener('click', () => {
       closeMobileDrawer();
-      openComicViewer(false);
+      openComicLibrary();
     });
 
-    // Auto-open on the very first visit of the day (Philippine time)
+    // Auto-open ONLY the first comic strip on the very first visit of the day (Philippine time)
     const todayKey = getPhDateKey();
     const lastSeenKey = String(safeLoad(STORAGE_KEYS.COMIC_SEEN_DATE, '') || '');
     if (lastSeenKey !== todayKey && state.settings.appActive !== false) {
-      openComicViewer(true);
+      openComicViewer(true, 0, { fromLibrary: false });
     }
   }
 
@@ -4782,7 +4911,8 @@
     syncAiAvailabilityUI,
     friendlyAiError,
     openProfileModal,
-    openComicViewer: () => openComicViewer(false),
+    openComicViewer: (idx = 0) => openComicViewer(false, idx, { fromLibrary: false }),
+    openComicLibrary: () => openComicLibrary(),
     handleRstfDeepLink,
     syncProfileUI,
     renderAllViews,

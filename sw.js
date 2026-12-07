@@ -1,21 +1,21 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21422 and ?v=2.14.22 asset URLs for the updated Issue #4 comic strip (rstf-comic-4.webp).
+ * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21421, ?v=2.14.21 asset URLs, and added ./rstf-comic-2.webp through ./rstf-comic-6.webp to FULL_OFFLINE_URLS for offline comic library viewing.
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v21420 and ?v=2.14.20 asset URLs for date-aware Automatic Schedule Tracker and hero banner cleanup.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21419, ?v=2.14.19 asset URLs, and precached ./rstf-comic.webp for instant offline-ready daily comic strip viewing.
  * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21418 and ?v=2.14.18 asset URLs for per-user 1-minute silent @Myna cooldown queue and 20/day quota badge.
- * v2.14.16 | December 6, 2026, 09:37 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21416 and ?v=2.14.16 asset URLs for separated per-channel chat storage and independent 20-message channel limits.
- * v2.14.14 | December 6, 2026, 07:38 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v21414 and ?v=2.14.14 asset URLs for automatic Grounds/City Hub map routing from linked map pins.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v21420';
+const CACHE_NAME = 'rstf2026-shell-v21422';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.14.20',
-  './data.js?v=2.14.20',
-  './app.js?v=2.14.20',
-  './features.js?v=2.14.20',
+  './styles.css?v=2.14.22',
+  './data.js?v=2.14.22',
+  './app.js?v=2.14.22',
+  './features.js?v=2.14.22',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',
   './Tarpaulin.webp',
@@ -27,6 +27,11 @@ const CORE_PRECACHE_URLS = [
 
 const FULL_OFFLINE_URLS = [
   ...CORE_PRECACHE_URLS,
+  './rstf-comic-2.webp',
+  './rstf-comic-3.webp',
+  './rstf-comic-4.webp?v=2.14.22',
+  './rstf-comic-5.webp',
+  './rstf-comic-6.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './mascot/Myna_Happy.webp',
