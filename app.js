@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Added warm, apologetic Myna AI chat reply bubble with quick in-app links whenever Myna is offline (both Gemini and Local AI toggled OFF or unavailable) instead of a plain pause toast.
  * v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Enforced chatAiActive and abstractAiActive server flags across Myna chat UI, mention popover, query queue, and PDF abstract button, and blocked local generateBotReply fallback when AI is paused or server returns ok:false.
  * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Replaced Issue #4 comic strip image with updated high-res rstf-comic-4.webp?v=2.14.22 so cached clients load the revised artwork immediately.
  * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added 6-issue RSTF Comic Strip thumbnail library picker triggered from the Sidebar button while keeping Issue #1 as the sole daily first-open comic, plus multi-issue reader and swipe-back guard.
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused hero banner RSTF Comic button click listener while preserving the Sidebar RSTF Comic Strip trigger and daily first-open comic overlay.
- * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added daily first-open RSTF comic strip overlay with pinch-to-zoom, 4-way pan/swipe, double-tap zoom, desktop wheel/drag support, swipe-back guard, and Home/Sidebar re-open triggers.
  * ============================================================================
  */
 (function () {
@@ -3233,14 +3233,35 @@
     }, ms);
   }
 
+  const MYNA_OFFLINE_APOLOGY = 'Aww, sorry about that! 💛 I’m currently offline and can’t answer questions right now. In the meantime, feel free to check the [Event Schedule](rstf://events), [Fair Info & Exhibits](rstf://info), or [Maps & Navigation](rstf://map)—or ask fellow delegates here in Public Chat!';
+
+  function appendMynaOfflineApology(channelId, rawText, userMsg, customText) {
+    appendChatMessage(channelId, {
+      id: `bot-offline-${Date.now()}`,
+      author: 'Myna AI',
+      role: 'RSTF AI Buddy',
+      badge: 'AI Buddy',
+      division: 'Kidapawan City',
+      avatarColor: '#14b8a6',
+      isBot: true,
+      timestamp: formatNowTime(),
+      text: customText || MYNA_OFFLINE_APOLOGY,
+      replyTo: userMsg ? { author: userMsg.author, snippet: String(rawText || '').slice(0, 70) } : undefined,
+      reactions: {}
+    });
+  }
+
   async function processMynaQueryQueue() {
     if (mynaQueueRunning || !mynaQueryQueue.length) return;
 
     const botAllowed = isMynaBotAllowed();
     if (!botAllowed) {
+      const pausedItem = mynaQueryQueue[0];
       mynaQueryQueue.length = 0;
       document.getElementById('chat-typing')?.classList.add('hidden');
-      showToast('Myna AI is currently paused by Admin.');
+      if (pausedItem) {
+        appendMynaOfflineApology(pausedItem.channelId, pausedItem.rawText, pausedItem.userMsg);
+      }
       syncAiAvailabilityUI();
       return;
     }
@@ -3299,7 +3320,7 @@
         mynaQueryQueue.length = 0;
         typing?.classList.add('hidden');
         syncAiAvailabilityUI();
-        showToast(aiRes.error || 'Myna AI is currently paused by Admin.');
+        appendMynaOfflineApology(item.channelId, item.rawText, item.userMsg, aiRes.error);
         return;
       }
 
@@ -3393,7 +3414,7 @@
   async function triggerMynaAiReply(channelId, rawText, userMsg) {
     const botAllowed = isMynaBotAllowed();
     if (!botAllowed) {
-      showToast('Myna AI is currently paused by Admin.');
+      appendMynaOfflineApology(channelId, rawText, userMsg);
       syncAiAvailabilityUI();
       return;
     }
