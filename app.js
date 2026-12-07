@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Preserved local Myna AI offline apology bubbles in mergePendingChatOverlay() so background Google Sheets chat polls never wipe them out after appearing.
  * v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Added warm, apologetic Myna AI chat reply bubble with quick in-app links whenever Myna is offline (both Gemini and Local AI toggled OFF or unavailable) instead of a plain pause toast.
  * v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Enforced chatAiActive and abstractAiActive server flags across Myna chat UI, mention popover, query queue, and PDF abstract button, and blocked local generateBotReply fallback when AI is paused or server returns ok:false.
  * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Replaced Issue #4 comic strip image with updated high-res rstf-comic-4.webp?v=2.14.22 so cached clients load the revised artwork immediately.
  * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added 6-issue RSTF Comic Strip thumbnail library picker triggered from the Sidebar button while keeping Issue #1 as the sole daily first-open comic, plus multi-issue reader and swipe-back guard.
- * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused hero banner RSTF Comic button click listener while preserving the Sidebar RSTF Comic Strip trigger and daily first-open comic overlay.
  * ============================================================================
  */
 (function () {
@@ -2689,6 +2689,7 @@
   // PUBLIC CHAT (20-MESSAGE CAP, MASCOT STICKERS, OPTIMISTIC SEND + RETRY, @MYNA)
   // ============================================================================
   const chatDeliveryOverlay = {};
+  const localBotMessages = [];
   const CHAT_STICKER_RE = /^\s*\[sticker:([A-Za-z0-9_-]+)\]\s*$/;
 
   function parseStickerMessage(text) {
@@ -2715,6 +2716,20 @@
       if (!Array.isArray(cloned[ch])) cloned[ch] = [];
       const exists = cloned[ch].some((m) => m.id === entry.msg.id);
       if (!exists && (entry.state === 'sending' || entry.state === 'failed')) {
+        cloned[ch].push(clone(entry.msg));
+      }
+    });
+    localBotMessages.forEach((entry) => {
+      if (!entry || !entry.msg) return;
+      const ch = entry.channelId || 'general';
+      if (!Array.isArray(cloned[ch])) cloned[ch] = [];
+      if (cloned[ch].some((m) => m.id === entry.msg.id)) return;
+      const anchorIdx = entry.afterMsgId
+        ? cloned[ch].findIndex((m) => m.id === entry.afterMsgId)
+        : -1;
+      if (anchorIdx >= 0) {
+        cloned[ch].splice(anchorIdx + 1, 0, clone(entry.msg));
+      } else {
         cloned[ch].push(clone(entry.msg));
       }
     });
@@ -3236,7 +3251,7 @@
   const MYNA_OFFLINE_APOLOGY = 'Aww, sorry about that! 💛 I’m currently offline and can’t answer questions right now. In the meantime, feel free to check the [Event Schedule](rstf://events), [Fair Info & Exhibits](rstf://info), or [Maps & Navigation](rstf://map)—or ask fellow delegates here in Public Chat!';
 
   function appendMynaOfflineApology(channelId, rawText, userMsg, customText) {
-    appendChatMessage(channelId, {
+    const botMsg = {
       id: `bot-offline-${Date.now()}`,
       author: 'Myna AI',
       role: 'RSTF AI Buddy',
@@ -3248,7 +3263,16 @@
       text: customText || MYNA_OFFLINE_APOLOGY,
       replyTo: userMsg ? { author: userMsg.author, snippet: String(rawText || '').slice(0, 70) } : undefined,
       reactions: {}
+    };
+    localBotMessages.push({
+      channelId: channelId || 'general',
+      afterMsgId: userMsg && userMsg.id ? userMsg.id : '',
+      msg: botMsg
     });
+    if (localBotMessages.length > 8) {
+      localBotMessages.splice(0, localBotMessages.length - 8);
+    }
+    appendChatMessage(channelId, botMsg);
   }
 
   async function processMynaQueryQueue() {
