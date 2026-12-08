@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.15.6 | December 8, 2026, 01:42 PM | [New Feature] Added Vercel Web Analytics script (/_vercel/insights/script.js) to <head> for zero-overhead live and daily traffic tracking.
   v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed all mentions of the 10% win odds from the user-facing Raffle modal copy and bumped features.js?v=2.15.5.
   v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hid attendance-raffle-hint by default so Raffle remains completely hidden until complete Day 1 & Day 2 attendance is confirmed by the server; bumped app.js & features.js to ?v=2.15.4.
   v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Bumped styles.css?v=2.15.3 and features.js?v=2.15.3 for the comic-book styled Raffle Spin Wheel.
   v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Bumped features.js?v=2.15.2 for crisp white-with-black-outline Raffle Wheel slice labels.
-  v2.15.1 | December 8, 2026, 12:57 PM | [Fix] Updated Raffle modal copy so winners are not told a specific merch item in advance and bumped features.js?v=2.15.1.
   ============================================================================
 -->
 <html lang="en">
@@ -27,6 +27,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="./styles.css?v=2.15.3" />
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div id="app-shell" class="app-shell">
