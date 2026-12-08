@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.0 | December 8, 2026, 07:20 PM | [New Feature] Added interactive 1–5 star Exhibit Rating widget styles (.exhibit-rating-box, .exhibit-stars-row, .exhibit-star-btn) and Merch ordering eligibility banner styles (.merch-eligibility-banner).
  * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added responsive styles for the Discover Kidapawan City website portal card and clickable Blissful Beginnings banner in the Maps & Navigation view.
  * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added responsive styles for the Local Delivery & Errand Services section, logo cards, and direct Messenger action buttons at the bottom of the Merch view.
  * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Styled Raffle Wheel container, pointer, and spin button with hard comic-book black ink borders and offset pop-art shadows.
  * v2.15.0 | December 8, 2026, 12:48 PM | [New Feature] Added daily Day 1–Day 2 attendance progress pills and Merch Booth Raffle modal, animated prize wheel, and winner claim ticket styles.
- * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added RSTF Comic Strip thumbnail library overlay styles (.comic-library-overlay, responsive thumbnail grid cards, and back-to-comics reader button).
  * ============================================================================
  */
 
@@ -5541,4 +5541,168 @@ body.comic-viewer-open {
   .btn-kidapawan-portal {
     width: 100%;
   }
+}
+
+/* ============================================================================
+   EXHIBIT AVERAGED 1–5 STAR RATING WIDGET
+   ============================================================================ */
+.exhibit-rating-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 56, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-top: 4px;
+}
+
+.exhibit-rating-box.compact {
+  padding: 8px 10px;
+}
+
+.exhibit-rating-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exhibit-stars-row {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 2px;
+}
+
+.exhibit-star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: rgba(203, 213, 225, 0.34);
+  transition: transform 0.14s ease, color 0.14s ease, filter 0.14s ease;
+  line-height: 1;
+}
+
+.exhibit-star-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  display: block;
+}
+
+.exhibit-rating-box.compact .exhibit-star-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.exhibit-star-btn.filled {
+  color: #f59e0b;
+  filter: drop-shadow(0 1px 4px rgba(245, 158, 11, 0.35));
+}
+
+/* On hover, show live 1..N star selection preview */
+.exhibit-stars-row:hover .exhibit-star-btn {
+  color: rgba(203, 213, 225, 0.34);
+  filter: none;
+}
+
+.exhibit-stars-row:hover .exhibit-star-btn:hover,
+.exhibit-stars-row:hover .exhibit-star-btn:hover ~ .exhibit-star-btn {
+  color: #fbbf24;
+  transform: scale(1.14);
+  filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.55));
+}
+
+.exhibit-star-btn:active {
+  transform: scale(0.95);
+}
+
+.exhibit-rating-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.exhibit-rating-avg {
+  color: #fde68a;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.exhibit-rating-count {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.exhibit-rating-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+}
+
+.exhibit-rate-hint {
+  color: var(--text-muted);
+}
+
+.exhibit-my-rating {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* ============================================================================
+   MERCH ORDERING ELIGIBILITY BANNER
+   ============================================================================ */
+.merch-eligibility-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 56, 0.72));
+}
+
+.merch-eligibility-banner.unlocked {
+  border-color: rgba(16, 185, 129, 0.38);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 56, 0.65));
+}
+
+.merch-eligibility-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 240px;
+}
+
+.merch-eligibility-copy strong {
+  font-size: 0.88rem;
+  color: #fef3c7;
+}
+
+.merch-eligibility-banner.unlocked .merch-eligibility-copy strong {
+  color: #a7f3d0;
+}
+
+.merch-eligibility-copy span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.merch-card .btn-primary.merch-locked-btn {
+  opacity: 0.86;
+  background: linear-gradient(135deg, #475569, #334155);
+  box-shadow: none;
 }

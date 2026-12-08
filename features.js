@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.0 | December 8, 2026, 07:21 PM | [New Feature] Enforced registered-account and venue-attendance requirement on Merch ordering with live eligibility banner, guided Sign-In / Venue Check-In prompts, and userId verification on placeMerchOrder.
  * v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed win probability percentage display from openRaffleModal() so attendees never see the 10% odds.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Kept Raffle completely hidden (including hiding the attendance unlock hint and removing localStorage pre-hydration) until live server confirmation of complete Day 1 & Day 2 attendance.
  * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Redesigned the Raffle Spin Wheel with a bold comic-book pop-art aesthetic: vibrant comic colors, Ben-Day halftone dots, thick black ink borders, rim rivets, starburst center hub, and bold white-with-black-outline comic lettering.
  * v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Styled Raffle Wheel slice labels in crisp white text with a black outline (strokeText + fillText) for maximum readability across all slices.
- * v2.15.1 | December 8, 2026, 12:57 PM | [Fix] Updated Raffle modal copy and winner ticket so the app never declares a specific merch item; winners simply present their Claim Code at the Merch Booth.
  * ============================================================================
  */
 (function () {
@@ -704,6 +704,7 @@
         });
       }
       renderAttendanceDailyTracker();
+      if (typeof renderMerchView === 'function') renderMerchView();
       if (app.syncProfileUI) app.syncProfileUI();
     }
 
@@ -712,6 +713,7 @@
       if (!loggedIn || !state.apiUrl) {
         state.raffleStatus = null;
         renderAttendanceDailyTracker();
+        if (typeof renderMerchView === 'function') renderMerchView();
         if (app.syncProfileUI) app.syncProfileUI();
         return null;
       }
@@ -726,6 +728,7 @@
       }
       state.raffleStatus = null;
       renderAttendanceDailyTracker();
+      if (typeof renderMerchView === 'function') renderMerchView();
       if (app.syncProfileUI) app.syncProfileUI();
       return null;
     }
@@ -1851,10 +1854,75 @@
       }
     }
 
+    function getMerchEligibility() {
+      const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
+      const attendanceDays = Array.isArray(state.raffleStatus?.attendanceDays)
+        ? state.raffleStatus.attendanceDays
+        : [];
+      const hasAttendance = loggedIn && attendanceDays.length > 0;
+      return {
+        loggedIn,
+        hasAttendance,
+        attendanceDays,
+        canOrder: loggedIn && hasAttendance
+      };
+    }
+
+    async function ensureMerchOrderAccess() {
+      let elig = getMerchEligibility();
+      if (!elig.loggedIn) {
+        app.showToast('Only registered RSTF accounts can order merch. Please sign in or register first.');
+        openAuthModal('login');
+        return false;
+      }
+      if (!elig.hasAttendance && state.apiUrl) {
+        await fetchMyRaffleStatus();
+        elig = getMerchEligibility();
+      }
+      if (!elig.hasAttendance) {
+        app.showToast('Venue attendance check-in is required before ordering merch. Please check in at the venue first.');
+        openAttendanceModal();
+        return false;
+      }
+      return true;
+    }
+
     function renderMerchView() {
       updateCartBadges();
       const grid = document.getElementById('merch-grid');
       if (!grid) return;
+
+      const elig = getMerchEligibility();
+      const banner = document.getElementById('merch-eligibility-banner');
+      if (banner) {
+        banner.classList.remove('hidden', 'unlocked');
+        if (!elig.loggedIn) {
+          banner.innerHTML = `
+            <div class="merch-eligibility-copy">
+              <strong>🔒 Registered Attendees Only</strong>
+              <span>You can browse official 2026 RSTF merch anytime, but only registered accounts with verified venue attendance can place orders.</span>
+            </div>
+            <button type="button" class="btn-amber" data-merch-action="auth">Sign In / Register</button>
+          `;
+        } else if (!elig.hasAttendance) {
+          banner.innerHTML = `
+            <div class="merch-eligibility-copy">
+              <strong>📍 Venue Check-In Required to Order</strong>
+              <span>Your account is signed in, but venue attendance is required before ordering merch. Scan the Venue Check-In QR at the venue to unlock ordering.</span>
+            </div>
+            <button type="button" class="btn-amber" data-merch-action="checkin">Check In at Venue</button>
+          `;
+        } else {
+          banner.classList.add('unlocked');
+          const daysLabel = elig.attendanceDays.map((d) => (d === 'day2' ? 'Day 2' : 'Day 1')).join(' & ');
+          banner.innerHTML = `
+            <div class="merch-eligibility-copy">
+              <strong>✓ Verified Attendee — Merch Ordering Unlocked</strong>
+              <span>Checked in (${esc(daysLabel)}). Add items to your cart and pay via GCash or Cash on Delivery to your billeting quarter.</span>
+            </div>
+          `;
+        }
+      }
 
       const items = state.merchItems.filter((m) => String(m.available).toLowerCase() !== 'false');
       if (!items.length) {
@@ -1867,6 +1935,9 @@
         const rawPhotos = Array.isArray(m.imageUrls) && m.imageUrls.length ? m.imageUrls.slice(0, 3) : (m.imageUrl ? [m.imageUrl] : []);
         const photos = rawPhotos.map((u) => (app.resolveSafeAssetUrl ? app.resolveSafeAssetUrl(u, app.getFallbackLogo()) : u)).filter(Boolean);
         const imgSrc = photos[0] || './LOGO%20(WITH%20SEALS).webp';
+        const btnLabel = elig.canOrder
+          ? 'Add to Cart'
+          : (!elig.loggedIn ? '🔒 Sign In to Order' : '📍 Check In to Order');
         return `
           <article class="glass-card merch-card">
             <img id="merch-main-img-${esc(m.id)}" src="${esc(imgSrc)}" alt="${esc(m.name)}" loading="lazy" />
@@ -1880,7 +1951,7 @@
                 <select id="merch-size-${esc(m.id)}">
                   ${sizes.map((sz) => `<option value="${esc(sz)}">${esc(sz)}</option>`).join('')}
                 </select>
-                <button type="button" class="btn-primary" style="flex:1;padding:8px 12px;font-size:0.78rem" data-add-cart="${esc(m.id)}">Add to Cart</button>
+                <button type="button" class="btn-primary${elig.canOrder ? '' : ' merch-locked-btn'}" style="flex:1;padding:8px 12px;font-size:0.78rem" data-add-cart="${esc(m.id)}">${btnLabel}</button>
               </div>
             </div>
           </article>`;
@@ -1936,7 +2007,14 @@
       app.openModal('modal-cart');
     }
 
-    document.getElementById('merch-grid')?.addEventListener('click', (e) => {
+    document.getElementById('merch-eligibility-banner')?.addEventListener('click', (e) => {
+      const actBtn = e.target.closest('[data-merch-action]');
+      if (!actBtn) return;
+      if (actBtn.dataset.merchAction === 'auth') openAuthModal('login');
+      else if (actBtn.dataset.merchAction === 'checkin') openAttendanceModal();
+    });
+
+    document.getElementById('merch-grid')?.addEventListener('click', async (e) => {
       const thumbBtn = e.target.closest('[data-merch-img-target]');
       if (thumbBtn) {
         const mainImg = document.getElementById(thumbBtn.dataset.merchImgTarget);
@@ -1947,6 +2025,7 @@
       }
       const btn = e.target.closest('[data-add-cart]');
       if (!btn) return;
+      if (!(await ensureMerchOrderAccess())) return;
       const item = state.merchItems.find((m) => m.id === btn.dataset.addCart);
       if (!item) return;
       const sizeSel = document.getElementById(`merch-size-${item.id}`);
@@ -1959,7 +2038,10 @@
       app.showToast(`Added ${item.name} (${size}) to cart!`);
     });
 
-    document.getElementById('btn-open-cart')?.addEventListener('click', renderCartModal);
+    document.getElementById('btn-open-cart')?.addEventListener('click', async () => {
+      if (!(await ensureMerchOrderAccess())) return;
+      renderCartModal();
+    });
     document.getElementById('cart-items-list')?.addEventListener('click', (e) => {
       const rem = e.target.closest('[data-remove-cart]');
       if (!rem) return;
@@ -1975,6 +2057,7 @@
 
     document.getElementById('checkout-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!(await ensureMerchOrderAccess())) return;
       if (!cart.length) { app.showToast('Your cart is empty.'); return; }
 
       const buyerName = document.getElementById('checkout-name').value.trim();
@@ -1992,6 +2075,7 @@
       const totalAmount = cart.reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 1), 0);
       const orderPayload = {
         action: 'placeMerchOrder',
+        userId: state.profile.id || '',
         buyerName,
         buyerEmail: state.profile.email || '',
         contactNumber,
@@ -2011,7 +2095,17 @@
       const submitBtn = e.target.querySelector('button[type="submit"]');
       await app.withButtonLoading(submitBtn, 'Placing Order…', async () => {
         const res = await app.postToGas(orderPayload);
-        if (!res || !res.ok) { app.showToast((res && res.error) || 'Order failed'); return; }
+        if (!res || !res.ok) {
+          app.showToast((res && res.error) || 'Order failed');
+          if (res && res.code === 'AUTH_REQUIRED') {
+            app.closeModal('modal-cart');
+            openAuthModal('login');
+          } else if (res && res.code === 'ATTENDANCE_REQUIRED') {
+            app.closeModal('modal-cart');
+            openAttendanceModal();
+          }
+          return;
+        }
         const savedOrder = res.order;
 
         const myOrders = app.safeLoad(KEYS.ORDERS, []);

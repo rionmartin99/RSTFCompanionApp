@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.0 | December 8, 2026, 07:19 PM | [New Feature] Added public averaged 1–5 star rating widget on Exhibit cards and detail modal so all visitors (including non-registered guests) can rate exhibits and view live average scores.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hardened syncProfileUI() so the hidden Raffle sidebar item only appears when server-verified completeAttendance (both day1 and day2) and raffleUnlocked are all true.
  * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added raffleStatus state and RAFFLE_STATUS storage key, and updated syncProfileUI() to reveal the hidden Raffle sidebar item when a registered account completes Day 1 & Day 2 attendance.
  * v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Preserved local Myna AI offline apology bubbles in mergePendingChatOverlay() so background Google Sheets chat polls never wipe them out after appearing.
  * v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Added warm, apologetic Myna AI chat reply bubble with quick in-app links whenever Myna is offline (both Gemini and Local AI toggled OFF or unavailable) instead of a plain pause toast.
- * v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Enforced chatAiActive and abstractAiActive server flags across Myna chat UI, mention popover, query queue, and PDF abstract button, and blocked local generateBotReply fallback when AI is paused or server returns ok:false.
  * ============================================================================
  */
 (function () {
@@ -23,6 +23,7 @@
     SAVED: 'rstf2026_saved_events',
     MESSAGES: 'rstf2026_chat_messages',
     REACTIONS: 'rstf2026_user_reactions',
+    EXHIBIT_RATINGS: 'rstf2026_exhibit_ratings',
     CHANNEL: 'rstf2026_active_channel',
     NOTIF_READ: 'rstf2026_notif_read',
     NOTIF_READ_DIGEST: 'rstf2026_notif_read_digest',
@@ -114,6 +115,7 @@
     navHistory: [],
     messages: clone(DATA.SEED_MESSAGES),
     userReactions: {},
+    userExhibitRatings: {},
     notifRead: false,
     notifReadDigest: '',
     readNotifIds: []
@@ -458,6 +460,9 @@
 
     const savedReactions = safeLoad(STORAGE_KEYS.REACTIONS, null);
     if (savedReactions && typeof savedReactions === 'object') state.userReactions = savedReactions;
+
+    const savedExRatings = safeLoad(STORAGE_KEYS.EXHIBIT_RATINGS, null);
+    if (savedExRatings && typeof savedExRatings === 'object') state.userExhibitRatings = savedExRatings;
 
     const savedChannel = safeLoad(STORAGE_KEYS.CHANNEL, null);
     if (savedChannel && DATA.CHANNELS.some((c) => c.id === savedChannel)) {
@@ -1456,6 +1461,7 @@
             <h3>${escapeHtml(ex.title)}</h3>
             <p style="font-size:0.74rem;color:var(--accent-blue);font-weight:600">${escapeHtml(ex.category)}</p>
             <p>${escapeHtml(ex.summary)}</p>
+            ${buildExhibitRatingMarkup(ex, true)}
             <div class="exhibit-card-actions">
               <button type="button" class="btn-ghost-sm" data-exhibit-id="${escapeHtml(ex.id)}">Details</button>
             </div>
@@ -2070,6 +2076,101 @@
     document.getElementById(id)?.classList.add('hidden');
   }
 
+  function getExhibitRatingStats(ex) {
+    const count = Math.max(0, Math.round(Number(ex && ex.ratingCount) || 0));
+    const sum = Math.max(0, Number(ex && ex.ratingSum) || 0);
+    const avg = count > 0
+      ? Number((sum / count).toFixed(2))
+      : Math.max(0, Math.min(5, Number(ex && ex.ratingAvg) || 0));
+    return { sum, count, avg };
+  }
+
+  function buildExhibitRatingMarkup(ex, compact) {
+    const { count, avg } = getExhibitRatingStats(ex);
+    const rounded = Math.round(avg);
+    const myRating = Number(state.userExhibitRatings[ex.id]) || 0;
+    const starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>';
+    const starsHtml = [5, 4, 3, 2, 1].map((val) => {
+      const isFilled = count > 0 && val <= rounded;
+      const isMine = myRating > 0 && val <= myRating;
+      return `<button type="button" class="exhibit-star-btn${isFilled ? ' filled' : ''}${isMine ? ' mine' : ''}" data-rate-exhibit="${escapeHtml(ex.id)}" data-rate-value="${val}" aria-label="Rate ${val} out of 5 stars" title="Rate ${val} star${val > 1 ? 's' : ''}">${starSvg}</button>`;
+    }).join('');
+
+    const summaryText = count > 0
+      ? `<strong class="exhibit-rating-avg">${avg.toFixed(1)}</strong> <span class="exhibit-rating-count">(${count} ${count === 1 ? 'rating' : 'ratings'})</span>`
+      : `<span class="exhibit-rating-count">No ratings yet</span>`;
+
+    const myBadge = myRating > 0
+      ? `<span class="exhibit-my-rating">Your rating: ${myRating}★</span>`
+      : `<span class="exhibit-rate-hint">${compact ? 'Tap a star to rate' : 'Tap a star to rate this exhibit'}</span>`;
+
+    return `
+      <div class="exhibit-rating-box${compact ? ' compact' : ''}" data-exhibit-rating-box="${escapeHtml(ex.id)}">
+        <div class="exhibit-rating-top">
+          <div class="exhibit-stars-row" role="group" aria-label="Rate ${escapeHtml(ex.title)}">${starsHtml}</div>
+          <div class="exhibit-rating-meta">${summaryText}</div>
+        </div>
+        <div class="exhibit-rating-sub">${myBadge}</div>
+      </div>
+    `;
+  }
+
+  async function rateExhibit(exhibitId, starValue) {
+    const ex = state.exhibits.find((e) => e.id === exhibitId);
+    const rating = Math.round(Number(starValue));
+    if (!ex || !(rating >= 1 && rating <= 5)) return;
+
+    const prevRating = Number(state.userExhibitRatings[exhibitId]) || 0;
+    if (prevRating === rating) {
+      showToast(`You already rated this exhibit ${rating}★.`);
+      return;
+    }
+
+    const cur = getExhibitRatingStats(ex);
+    let nextCount;
+    let nextSum;
+    if (prevRating >= 1 && prevRating <= 5 && cur.count > 0) {
+      nextCount = cur.count;
+      nextSum = Math.min(nextCount * 5, Math.max(nextCount, cur.sum - prevRating + rating));
+    } else {
+      nextCount = cur.count + 1;
+      nextSum = Math.min(nextCount * 5, Math.max(nextCount, cur.sum + rating));
+    }
+
+    ex.ratingSum = nextSum;
+    ex.ratingCount = nextCount;
+    ex.ratingAvg = Number((nextSum / nextCount).toFixed(2));
+
+    state.userExhibitRatings[exhibitId] = rating;
+    safeSave(STORAGE_KEYS.EXHIBIT_RATINGS, state.userExhibitRatings);
+
+    // Refresh all visible rating widgets for this exhibit (cards + modal)
+    document.querySelectorAll(`[data-exhibit-rating-box="${CSS.escape(exhibitId)}"]`).forEach((box) => {
+      const isCompact = box.classList.contains('compact');
+      box.outerHTML = buildExhibitRatingMarkup(ex, isCompact);
+    });
+
+    showToast(prevRating
+      ? `Updated your rating to ${rating}★ · Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`
+      : `Thanks for rating ${rating}★! Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`);
+
+    const res = await postToGas({
+      action: 'rateExhibit',
+      id: exhibitId,
+      rating,
+      previousRating: prevRating
+    });
+    if (res && res.ok) {
+      ex.ratingSum = Number(res.ratingSum) || ex.ratingSum;
+      ex.ratingCount = Number(res.ratingCount) || ex.ratingCount;
+      ex.ratingAvg = Number(res.ratingAvg) || ex.ratingAvg;
+      document.querySelectorAll(`[data-exhibit-rating-box="${CSS.escape(exhibitId)}"]`).forEach((box) => {
+        const isCompact = box.classList.contains('compact');
+        box.outerHTML = buildExhibitRatingMarkup(ex, isCompact);
+      });
+    }
+  }
+
   function openExhibitModal(exhibitId) {
     const ex = state.exhibits.find((e) => e.id === exhibitId);
     const body = document.getElementById('modal-detail-body');
@@ -2080,10 +2181,11 @@
       ${ex.imageUrl ? `<img src="${escapeHtml(ex.imageUrl)}" alt="${escapeHtml(ex.title)}" class="exhibit-photo-thumb" style="margin-bottom:12px" />` : ''}
       <span class="eyebrow-tag">${escapeHtml(ex.category)} · ${escapeHtml(ex.booth)}</span>
       <h2 id="modal-detail-title" style="font-size:1.3rem;margin-bottom:10px">${escapeHtml(ex.title)}</h2>
-      <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:16px">
+      <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
         ${escapeHtml(ex.summary)}
       </p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${buildExhibitRatingMarkup(ex, false)}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
         ${ownEntry ? `<button type="button" class="btn-amber" data-modal-edit-exhibit="${escapeHtml(ex.id)}">✎ Edit My Exhibit</button>` : ''}
         <button type="button" class="btn-ghost" data-modal-discuss="${escapeHtml(ex.title)}">Ask in #Exhibits Chat</button>
         ${ex.abstractUrl ? `<a href="${escapeHtml(ex.abstractUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Abstract PDF ↗</a>` : ''}
@@ -3802,6 +3904,13 @@
       const closeModalEl = e.target.closest('[data-close-modal]');
       if (closeModalEl) { closeModal(closeModalEl.dataset.closeModal); return; }
 
+      const rateBtn = e.target.closest('[data-rate-exhibit]');
+      if (rateBtn) {
+        e.stopPropagation();
+        rateExhibit(rateBtn.dataset.rateExhibit, rateBtn.dataset.rateValue);
+        return;
+      }
+
       const exCard = e.target.closest('[data-exhibit-id]');
       if (exCard) { openExhibitModal(exCard.dataset.exhibitId); return; }
 
@@ -4251,6 +4360,7 @@
       state.messages = clone(DATA.SEED_MESSAGES);
       state.savedEvents = [];
       state.userReactions = {};
+      state.userExhibitRatings = {};
       state.notifRead = false;
       state.notifReadDigest = '';
       state.readNotifIds = [];
