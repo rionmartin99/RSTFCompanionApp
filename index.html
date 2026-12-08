@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added Discover Kidapawan City official website card (https://kidapawancity.gov.ph/) with clickable Blissful Beginnings in Kidapawan banner to Maps & Navigation view; bumped styles.css?v=2.15.8.
+  v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added Local Delivery & Errand Services section (Momshies, Food2Go Delivery, Quickee Delivery) with clickable Facebook page links and direct Messenger chat buttons at the bottom of the Merch view; bumped styles.css?v=2.15.7.
   v2.15.6 | December 8, 2026, 01:42 PM | [New Feature] Added Vercel Web Analytics script (/_vercel/insights/script.js) to <head> for zero-overhead live and daily traffic tracking.
   v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed all mentions of the 10% win odds from the user-facing Raffle modal copy and bumped features.js?v=2.15.5.
   v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hid attendance-raffle-hint by default so Raffle remains completely hidden until complete Day 1 & Day 2 attendance is confirmed by the server; bumped app.js & features.js to ?v=2.15.4.
-  v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Bumped styles.css?v=2.15.3 and features.js?v=2.15.3 for the comic-book styled Raffle Spin Wheel.
-  v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Bumped features.js?v=2.15.2 for crisp white-with-black-outline Raffle Wheel slice labels.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.15.3" />
+  <link rel="stylesheet" href="./styles.css?v=2.15.8" />
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
@@ -599,6 +599,45 @@
               </a>
             </div>
           </div>
+
+          <!-- Official Kidapawan City Website & Tourism Portal -->
+          <div class="glass-card kidapawan-portal-card" role="region" aria-labelledby="kidapawan-portal-title">
+            <a
+              href="https://kidapawancity.gov.ph/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="kidapawan-banner-link"
+              aria-label="Explore Kidapawan City on the official website"
+            >
+              <img
+                src="./kidapawan-tourism.png"
+                alt="Blissful Beginnings in Kidapawan"
+                class="kidapawan-banner-img"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div class="kidapawan-portal-body">
+              <div class="kidapawan-portal-copy">
+                <span class="eyebrow-tag">Official City Portal · Tourism &amp; Attractions</span>
+                <h3 id="kidapawan-portal-title" class="kidapawan-portal-title">
+                  <a href="https://kidapawancity.gov.ph/" target="_blank" rel="noopener noreferrer">Discover What's in Kidapawan City</a>
+                </h3>
+                <p class="kidapawan-portal-desc">Explore scenic attractions, local heritage, food spots, and official visitor guides straight from the City Government of Kidapawan.</p>
+              </div>
+              <div class="kidapawan-portal-actions">
+                <a
+                  href="https://kidapawancity.gov.ph/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-kidapawan-portal"
+                >
+                  <span>Explore kidapawancity.gov.ph</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- ======================== VIEW: MERCH ======================== -->
@@ -623,6 +662,70 @@
           </div>
           <div id="merch-grid" class="merch-grid"></div>
           <div id="my-merch-orders" class="glass-card hidden"></div>
+
+          <!-- LOCAL FOOD & ERRAND DELIVERY SERVICES -->
+          <section class="delivery-services-section glass-card" aria-labelledby="delivery-services-title">
+            <div class="delivery-services-header">
+              <div>
+                <span class="eyebrow-tag">Kidapawan City · Food &amp; Errands</span>
+                <h2 id="delivery-services-title" class="delivery-services-title">Need Food or Errands Delivered?</h2>
+                <p class="view-sub">Order meals, groceries, or quick errands straight to your billeting quarter. Click a service's picture or name to open their Facebook page, or message them immediately on Messenger.</p>
+              </div>
+            </div>
+
+            <div class="delivery-services-grid">
+              <article class="delivery-service-card">
+                <a href="https://www.facebook.com/momshieskidapawan/" target="_blank" rel="noopener noreferrer" class="delivery-card-media" aria-label="Visit Momshies on Facebook">
+                  <img src="./delivery/momshies.jpg" alt="Momshies Pamalengke and Delivery logo" loading="lazy" decoding="async" />
+                </a>
+                <div class="delivery-card-body">
+                  <a href="https://www.facebook.com/momshieskidapawan/" target="_blank" rel="noopener noreferrer" class="delivery-card-name">Momshies</a>
+                  <p class="delivery-card-desc">Pamalengke, food, and errand delivery around Kidapawan City.</p>
+                  <div class="delivery-card-actions">
+                    <a href="https://m.me/momshieskidapawan" target="_blank" rel="noopener noreferrer" class="btn-messenger">
+                      <svg class="messenger-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.14 2 11.26c0 2.91 1.45 5.51 3.72 7.21V22l3.4-1.87c.91.25 1.87.39 2.88.39 5.52 0 10-4.14 10-9.26S17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z"/></svg>
+                      <span>Message Now</span>
+                    </a>
+                    <a href="https://www.facebook.com/momshieskidapawan/" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm delivery-fb-link">FB Page ↗</a>
+                  </div>
+                </div>
+              </article>
+
+              <article class="delivery-service-card">
+                <a href="https://www.facebook.com/Food2GoKidapawanCity/" target="_blank" rel="noopener noreferrer" class="delivery-card-media" aria-label="Visit Food2Go Delivery on Facebook">
+                  <img src="./delivery/food2go.jpg" alt="Food2Go Delivery logo" loading="lazy" decoding="async" />
+                </a>
+                <div class="delivery-card-body">
+                  <a href="https://www.facebook.com/Food2GoKidapawanCity/" target="_blank" rel="noopener noreferrer" class="delivery-card-name">Food2Go Delivery</a>
+                  <p class="delivery-card-desc">Call, order, and eat — quick local food and meal delivery.</p>
+                  <div class="delivery-card-actions">
+                    <a href="https://m.me/Food2GoKidapawanCity" target="_blank" rel="noopener noreferrer" class="btn-messenger">
+                      <svg class="messenger-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.14 2 11.26c0 2.91 1.45 5.51 3.72 7.21V22l3.4-1.87c.91.25 1.87.39 2.88.39 5.52 0 10-4.14 10-9.26S17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z"/></svg>
+                      <span>Message Now</span>
+                    </a>
+                    <a href="https://www.facebook.com/Food2GoKidapawanCity/" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm delivery-fb-link">FB Page ↗</a>
+                  </div>
+                </div>
+              </article>
+
+              <article class="delivery-service-card">
+                <a href="https://www.facebook.com/QuickeeDeliveryKidapawan/" target="_blank" rel="noopener noreferrer" class="delivery-card-media" aria-label="Visit Quickee Delivery on Facebook">
+                  <img src="./delivery/quickee.jpg" alt="Quickee Delivery logo" loading="lazy" decoding="async" />
+                </a>
+                <div class="delivery-card-body">
+                  <a href="https://www.facebook.com/QuickeeDeliveryKidapawan/" target="_blank" rel="noopener noreferrer" class="delivery-card-name">Quickee Delivery</a>
+                  <p class="delivery-card-desc">Basta delivery, ipaQUICKEE! Fast food &amp; errand delivery.</p>
+                  <div class="delivery-card-actions">
+                    <a href="https://m.me/QuickeeDeliveryKidapawan" target="_blank" rel="noopener noreferrer" class="btn-messenger">
+                      <svg class="messenger-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.14 2 11.26c0 2.91 1.45 5.51 3.72 7.21V22l3.4-1.87c.91.25 1.87.39 2.88.39 5.52 0 10-4.14 10-9.26S17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z"/></svg>
+                      <span>Message Now</span>
+                    </a>
+                    <a href="https://www.facebook.com/QuickeeDeliveryKidapawan/" target="_blank" rel="noopener noreferrer" class="btn-ghost-sm delivery-fb-link">FB Page ↗</a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
         </section>
       </main>
     </div>

@@ -1,18 +1,18 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2158, updated styles.css?v=2.15.8, and added kidapawan-tourism.png to FULL_OFFLINE_URLS.
+ * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2157, updated styles.css?v=2.15.7, and added local delivery partner logos to FULL_OFFLINE_URLS.
  * v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2155 and features.js?v=2.15.5 to remove 10% odds text from user-facing Raffle UI.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2154 and ?v=2.15.4 for strict server-verified complete-attendance Raffle gating.
  * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2153 and ?v=2.15.3 for the comic-book Raffle Spin Wheel.
- * v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2152 and features.js?v=2.15.2 for crisp white-with-black-outline Raffle Wheel text.
- * v2.15.1 | December 8, 2026, 12:57 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2151 and features.js?v=2.15.1 so Raffle winner tickets do not declare a specific merch item.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2155';
+const CACHE_NAME = 'rstf2026-shell-v2158';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.15.3',
+  './styles.css?v=2.15.8',
   './data.js?v=2.15.0',
   './app.js?v=2.15.4',
   './features.js?v=2.15.5',
@@ -40,7 +40,11 @@ const FULL_OFFLINE_URLS = [
   './mascot/Myna_winner.webp',
   './mascot/Myna_and_Friend_Building.webp',
   './mascot/Myna_playing_with_friend.webp',
-  './mascot/Myna_Sad.webp'
+  './mascot/Myna_Sad.webp',
+  './delivery/momshies.jpg',
+  './delivery/food2go.jpg',
+  './delivery/quickee.jpg',
+  './kidapawan-tourism.png'
 ];
 
 self.addEventListener('install', (event) => {
