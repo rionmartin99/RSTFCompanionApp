@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hardened syncProfileUI() so the hidden Raffle sidebar item only appears when server-verified completeAttendance (both day1 and day2) and raffleUnlocked are all true.
+ * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added raffleStatus state and RAFFLE_STATUS storage key, and updated syncProfileUI() to reveal the hidden Raffle sidebar item when a registered account completes Day 1 & Day 2 attendance.
  * v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Preserved local Myna AI offline apology bubbles in mergePendingChatOverlay() so background Google Sheets chat polls never wipe them out after appearing.
  * v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Added warm, apologetic Myna AI chat reply bubble with quick in-app links whenever Myna is offline (both Gemini and Local AI toggled OFF or unavailable) instead of a plain pause toast.
  * v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Enforced chatAiActive and abstractAiActive server flags across Myna chat UI, mention popover, query queue, and PDF abstract button, and blocked local generateBotReply fallback when AI is paused or server returns ok:false.
- * v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Replaced Issue #4 comic strip image with updated high-res rstf-comic-4.webp?v=2.14.22 so cached clients load the revised artwork immediately.
- * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added 6-issue RSTF Comic Strip thumbnail library picker triggered from the Sidebar button while keeping Issue #1 as the sole daily first-open comic, plus multi-issue reader and swipe-back guard.
  * ============================================================================
  */
 (function () {
@@ -37,6 +37,7 @@
     LOCAL_USERS: 'rstf2026_local_users',
     LOCAL_ROLE_KEYS: 'rstf2026_local_role_keys',
     LOCAL_ATTENDANCE: 'rstf2026_local_attendance',
+    RAFFLE_STATUS: 'rstf2026_raffle_status',
     AI_COOLDOWN: 'rstf2026_ai_cooldown_until',
     COMIC_SEEN_DATE: 'rstf2026_comic_seen_date'
   };
@@ -76,6 +77,7 @@
     cloudConnected: false,
     apiUrl: '',
     attendanceCount: 0,
+    raffleStatus: null,
     autoAdvisories: [],
     gpsPos: null,
     activeSpotCat: 'all',
@@ -2178,6 +2180,26 @@
     document.getElementById('btn-open-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
     document.getElementById('btn-header-checkin')?.classList.toggle('hidden', !loggedIn);
     document.getElementById('btn-sidebar-checkin')?.classList.toggle('hidden', !loggedIn);
+
+    const raffleBtn = document.getElementById('btn-sidebar-raffle');
+    const raffleBadge = document.getElementById('sidebar-raffle-badge');
+    const rs = state.raffleStatus;
+    const hasBothDays = Boolean(
+      rs &&
+      rs.completeAttendance === true &&
+      Array.isArray(rs.attendanceDays) &&
+      rs.attendanceDays.includes('day1') &&
+      rs.attendanceDays.includes('day2')
+    );
+    const raffleUnlocked = Boolean(loggedIn && hasBothDays && rs.raffleUnlocked === true && rs.raffleEnabled !== false);
+    if (raffleBtn) raffleBtn.classList.toggle('hidden', !raffleUnlocked);
+    if (raffleBadge && raffleUnlocked) {
+      if (rs.hasSpun) {
+        raffleBadge.textContent = rs.entry && rs.entry.won ? 'Won!' : 'Done';
+      } else {
+        raffleBadge.textContent = '1 Spin';
+      }
+    }
 
     renderChatChannels();
   }

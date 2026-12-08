@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Styled Raffle Wheel container, pointer, and spin button with hard comic-book black ink borders and offset pop-art shadows.
+ * v2.15.0 | December 8, 2026, 12:48 PM | [New Feature] Added daily Day 1–Day 2 attendance progress pills and Merch Booth Raffle modal, animated prize wheel, and winner claim ticket styles.
  * v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added RSTF Comic Strip thumbnail library overlay styles (.comic-library-overlay, responsive thumbnail grid cards, and back-to-comics reader button).
  * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Removed unused .hero-comic-pill styles after removing the RSTF Comic button from the Home hero banner.
  * v2.14.19 | December 6, 2026, 11:06 PM | [New Feature] Added full-screen daily comic strip viewer styles with fixed top-right subtly pulsing red close button, hero RSTF Comic pill, and subtle clickable Facebook footer credit link.
- * v2.14.18 | December 6, 2026, 10:33 PM | [New Feature] Added .msg-ai-quota-tag pill styling shown beside Myna AI's badge for the replied user's daily 20-query quota.
- * v2.14.13 | December 6, 2026, 07:32 PM | [New Feature] Added full 8-color Schedule accent preset support (blue, indigo, purple, teal, emerald, amber, orange, red) and fallback styling for .tl-dot and .event-card.cat-* classes.
  * ============================================================================
  */
 
@@ -5034,4 +5034,256 @@ body.comic-viewer-open {
 
 .comic-back-btn:active {
   transform: scale(0.95);
+}
+
+/* ============================================================================
+   DAILY ATTENDANCE TRACKER (DAY 1 & DAY 2) + MERCH BOOTH RAFFLE WHEEL
+   ============================================================================ */
+.attendance-daily-tracker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.att-day-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 163, 255, 0.22);
+  color: var(--text-secondary);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.att-day-pill.checked {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.52);
+  color: #ecfdf5;
+}
+
+.att-day-pill .att-day-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  background: rgba(148, 163, 255, 0.14);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.att-day-pill.checked .att-day-icon {
+  background: #10b981;
+  color: #052e16;
+}
+
+.att-day-pill strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.att-day-pill span:last-child {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.att-day-pill.checked span:last-child {
+  color: #6ee7b7;
+}
+
+.attendance-raffle-hint {
+  font-size: 0.76rem;
+  color: #fde68a;
+  margin: 0 0 12px;
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px dashed rgba(245, 158, 11, 0.35);
+}
+
+.attendance-raffle-hint.unlocked {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+#btn-sidebar-raffle {
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(168, 85, 247, 0.14));
+  color: #fef3c7;
+}
+
+#btn-sidebar-raffle:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(168, 85, 247, 0.24));
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.raffle-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.raffle-stage.hidden {
+  display: none !important;
+}
+
+.raffle-wheel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px auto 4px;
+  width: min(320px, 82vw);
+  height: min(320px, 82vw);
+}
+
+.raffle-wheel-pointer {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-size: 2rem;
+  line-height: 1;
+  color: #facc15;
+  -webkit-text-stroke: 2.5px #000000;
+  filter: drop-shadow(3px 3px 0 #000000);
+  pointer-events: none;
+}
+
+.raffle-wheel-canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid #000000;
+  box-shadow: 7px 7px 0 #000000, 0 14px 32px rgba(0, 0, 0, 0.55);
+  background: #000000;
+}
+
+.raffle-wheel-hint {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin: 0;
+}
+
+.raffle-spin-btn {
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 12px 18px;
+  background: #facc15 !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  box-shadow: 4px 4px 0 #000000;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.raffle-spin-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 #000000;
+}
+
+.raffle-spin-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.raffle-result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 255, 0.24);
+}
+
+.raffle-result-card.is-winner {
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.16), rgba(16, 185, 129, 0.14));
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.raffle-result-mascot {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 16px;
+}
+
+.raffle-result-title {
+  margin: 2px 0 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+
+.raffle-result-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  max-width: 420px;
+}
+
+.raffle-claim-box {
+  margin-top: 8px;
+  width: 100%;
+  max-width: 340px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(8, 12, 33, 0.85);
+  border: 1.5px dashed rgba(251, 191, 36, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.raffle-claim-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+}
+
+.raffle-prize-name {
+  font-size: 0.98rem;
+  color: #ffffff;
+}
+
+.raffle-claim-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  padding: 6px 14px;
+  border-radius: 10px;
+}
+
+.raffle-claim-status {
+  font-size: 0.74rem;
+  color: #6ee7b7;
+}
+
+@media (max-width: 480px) {
+  .attendance-daily-tracker {
+    grid-template-columns: 1fr;
+  }
 }

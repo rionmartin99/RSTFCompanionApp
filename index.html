@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
-  v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Bumped ?v=2.14.25 app.js cache key so Myna's local offline apology replies persist across background chat polls.
-  v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Bumped ?v=2.14.24 app.js cache key for Myna AI's friendly offline apology chat reply when both AI providers are paused/unavailable.
-  v2.14.23 | December 7, 2026, 10:17 AM | [Fix] Bumped ?v=2.14.23 app.js cache key so Companion App enforces chatAiActive/abstractAiActive provider pause flags immediately.
-  v2.14.22 | December 7, 2026, 09:45 AM | [Fix] Bumped ?v=2.14.22 asset strings for the updated Issue #4 RSTF comic strip (rstf-comic-4.webp).
-  v2.14.21 | December 7, 2026, 09:28 AM | [New Feature] Added RSTF Comic Strip thumbnail library overlay for all 6 issues (1–6 in numbered order), added back-to-library navigation in the full-screen comic reader, and bumped ?v=2.14.21 asset strings.
+  v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed all mentions of the 10% win odds from the user-facing Raffle modal copy and bumped features.js?v=2.15.5.
+  v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hid attendance-raffle-hint by default so Raffle remains completely hidden until complete Day 1 & Day 2 attendance is confirmed by the server; bumped app.js & features.js to ?v=2.15.4.
+  v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Bumped styles.css?v=2.15.3 and features.js?v=2.15.3 for the comic-book styled Raffle Spin Wheel.
+  v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Bumped features.js?v=2.15.2 for crisp white-with-black-outline Raffle Wheel slice labels.
+  v2.15.1 | December 8, 2026, 12:57 PM | [Fix] Updated Raffle modal copy so winners are not told a specific merch item in advance and bumped features.js?v=2.15.1.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.14.22" />
+  <link rel="stylesheet" href="./styles.css?v=2.15.3" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -81,6 +81,11 @@
           <button type="button" class="nav-item" id="btn-sidebar-comic">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
             <span>RSTF Comic Strip</span>
+          </button>
+          <button type="button" class="nav-item hidden" id="btn-sidebar-raffle">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><path d="m5.6 5.6 12.8 12.8"/><path d="m18.4 5.6-12.8 12.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+            <span>Raffle</span>
+            <span id="sidebar-raffle-badge" class="pill-badge">1 Spin</span>
           </button>
         </div>
 
@@ -1042,9 +1047,27 @@
   <div id="modal-attendance" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-attendance-title">
     <div class="modal-card glass-card modal-wide">
       <button type="button" class="modal-close" data-close-modal="modal-attendance" aria-label="Close modal">×</button>
-      <span class="eyebrow-tag">Kidapawan City Venue Check-In</span>
-      <h2 id="modal-attendance-title" class="modal-heading">Venue Arrival &amp; QR Attendance Scanner</h2>
-      <p class="modal-sub">Scan the QR poster at the venue entrance to log your arrival and trigger an automated welcome in Public Chat. Total Logged Arrivals: <strong id="attendance-total-count">0</strong></p>
+      <span class="eyebrow-tag">Kidapawan City Venue Check-In · Day 1 &amp; Day 2</span>
+      <h2 id="modal-attendance-title" class="modal-heading">Daily Venue Attendance Scanner</h2>
+      <p class="modal-sub">Scan the daily QR poster at the venue entrance (Day 1 &amp; Day 2) to log your attendance. Total Logged Arrivals: <strong id="attendance-total-count">0</strong></p>
+
+      <div id="attendance-daily-tracker" class="attendance-daily-tracker" aria-live="polite">
+        <div id="att-day1-pill" class="att-day-pill">
+          <span class="att-day-icon">○</span>
+          <div>
+            <strong>Day 1 · Dec 12</strong>
+            <span id="att-day1-state">Not checked in</span>
+          </div>
+        </div>
+        <div id="att-day2-pill" class="att-day-pill">
+          <span class="att-day-icon">○</span>
+          <div>
+            <strong>Day 2 · Dec 13</strong>
+            <span id="att-day2-state">Not checked in</span>
+          </div>
+        </div>
+      </div>
+      <p id="attendance-raffle-hint" class="attendance-raffle-hint hidden"></p>
 
       <div class="qr-scanner-box">
         <video id="qr-video" class="qr-video hidden" playsinline muted></video>
@@ -1058,8 +1081,8 @@
 
       <form id="attendance-checkin-form" class="profile-form">
         <div class="form-field">
-          <label for="manual-checkin-code">Venue QR / Check-In Code</label>
-          <input id="manual-checkin-code" type="text" required placeholder="e.g., RSTF2026-KIDAPAWAN-CHECKIN" />
+          <label for="manual-checkin-code">Daily Venue QR / Check-In Code</label>
+          <input id="manual-checkin-code" type="text" required placeholder="e.g., RSTF2026-KIDAPAWAN-DAY1" />
         </div>
         <div id="coach-companions-box" class="form-field">
           <label for="coach-companions-input">Coaches: Participants With You (without smartphones, comma or newline separated)</label>
@@ -1067,6 +1090,65 @@
         </div>
         <button type="submit" class="btn-amber">Complete Venue Check-In</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MERCH BOOTH RAFFLE (UNLOCKED ON COMPLETE DAY 1 + DAY 2 ATTENDANCE) -->
+  <div id="modal-raffle" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-raffle-title">
+    <div class="modal-card glass-card modal-wide raffle-modal-card">
+      <button type="button" class="modal-close" data-close-modal="modal-raffle" aria-label="Close modal">×</button>
+      <span class="eyebrow-tag">Complete Attendance Bonus · Merch Booth</span>
+      <h2 id="modal-raffle-title" class="modal-heading">2026 RSTF Merch Raffle Wheel</h2>
+      <p id="raffle-subtitle" class="modal-sub">Congrats on completing Day 1 &amp; Day 2 attendance! Visit the Merch Booth, scan the official Raffle QR, and spin the wheel for a chance to win a surprise RSTF merch prize.</p>
+
+      <!-- STAGE 1: SCAN MERCH BOOTH RAFFLE QR -->
+      <div id="raffle-qr-stage" class="raffle-stage">
+        <div class="qr-scanner-box">
+          <video id="raffle-qr-video" class="qr-video hidden" playsinline muted></video>
+          <canvas id="raffle-qr-canvas" class="hidden"></canvas>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+            <button type="button" id="btn-start-raffle-qr" class="btn-primary">Scan Merch Booth Raffle QR</button>
+            <button type="button" id="btn-stop-raffle-qr" class="btn-ghost-sm hidden">Stop Camera</button>
+          </div>
+          <p id="raffle-qr-status" style="font-size:0.78rem;color:var(--text-muted);text-align:center">Point your camera at the Raffle QR poster at the RSTF Merch Booth, or enter the booth code below.</p>
+        </div>
+
+        <form id="raffle-qr-form" class="profile-form">
+          <div class="form-field">
+            <label for="raffle-code-input">Merch Booth Raffle Code</label>
+            <input id="raffle-code-input" type="text" required placeholder="Scan QR or enter Merch Booth Raffle code" autocomplete="off" />
+          </div>
+          <button type="submit" id="btn-verify-raffle-qr" class="btn-amber">Verify Merch Booth QR →</button>
+        </form>
+      </div>
+
+      <!-- STAGE 2: SPIN THE WHEEL -->
+      <div id="raffle-wheel-stage" class="raffle-stage hidden">
+        <div class="raffle-wheel-wrap">
+          <div class="raffle-wheel-pointer" aria-hidden="true">▼</div>
+          <canvas id="raffle-wheel-canvas" width="320" height="320" class="raffle-wheel-canvas" aria-label="Raffle Prize Wheel"></canvas>
+        </div>
+        <p id="raffle-wheel-hint" class="raffle-wheel-hint">Merch Booth QR verified! Tap below for your 1 official spin!</p>
+        <button type="button" id="btn-spin-raffle-wheel" class="btn-amber raffle-spin-btn">🎡 Spin the Wheel!</button>
+      </div>
+
+      <!-- STAGE 3: RESULT & CLAIM TICKET -->
+      <div id="raffle-result-stage" class="raffle-stage hidden">
+        <div id="raffle-result-card" class="raffle-result-card">
+          <img id="raffle-result-mascot" src="./mascot/Myna_winner.webp" alt="Myna Mascot" class="raffle-result-mascot" decoding="async" />
+          <h3 id="raffle-result-title" class="raffle-result-title"></h3>
+          <p id="raffle-result-desc" class="raffle-result-desc"></p>
+          <div id="raffle-claim-box" class="raffle-claim-box hidden">
+            <span class="raffle-claim-label">SHOW AT MERCH BOOTH TO CLAIM</span>
+            <strong id="raffle-prize-name" class="raffle-prize-name"></strong>
+            <code id="raffle-claim-code" class="raffle-claim-code"></code>
+            <span id="raffle-claim-status" class="raffle-claim-status">Unclaimed · Present to Merch Booth Staff</span>
+          </div>
+        </div>
+        <div class="modal-footer-btns" style="margin-top:12px">
+          <button type="button" class="btn-ghost" data-close-modal="modal-raffle">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1240,8 +1322,8 @@
   <!-- Non-blocking Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="./data.js?v=2.14.22"></script>
-  <script src="./app.js?v=2.14.25"></script>
-  <script src="./features.js?v=2.14.22"></script>
+  <script src="./data.js?v=2.15.0"></script>
+  <script src="./app.js?v=2.15.4"></script>
+  <script src="./features.js?v=2.15.5"></script>
 </body>
 </html>

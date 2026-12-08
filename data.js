@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added default Day 1 & Day 2 venue check-in code placeholders and Raffle configuration defaults in DEFAULT_SETTINGS.
  * v2.9.0 | December 3, 2026, 03:15 PM | [New Feature / Fix] Removed CHAT_HASHTAGS, added 10 Myna MASCOT_STICKERS for Public Chat, and updated help channel topic to reference @Myna.
  * v2.7.2 | December 3, 2026, 01:37 PM | [Fix] Configured live Google Apps Script Web App URL in RSTF_CONFIG.apiUrl so all devices sync Public Chat, Email Verification, Check-In, Exhibits, and Merch.
  * v2.7.1 | December 3, 2026, 01:32 PM | [New Feature / Fix] Added EXHIBIT_CATEGORY_CODES (LS-I through SIE-T) with Full Category Name + Participation Type and set RSTF_CONFIG.deploymentMode = 'production'.
  * v2.7.0 | December 3, 2026, 01:20 PM | [Fix / New Feature] Switched default logoUrl and bannerUrl to compressed WebP assets for faster initial load.
- * v2.5.0 | December 3, 2026, 11:34 AM | [New Feature] Added labels array to DEFAULT_CUSTOM_MAPS.venue and DEFAULT_CUSTOM_MAPS.city for adjustable map Label / Info Boxes.
  * ============================================================================
  */
 (function (global) {
@@ -27,6 +27,12 @@
     chatBotEnabled: true,
     announcementsBanner: '',
     venueCheckinCode: 'RSTF2026-KIDAPAWAN-CHECKIN',
+    venueCheckinCodeDay1: 'RSTF2026-KIDAPAWAN-DAY1',
+    venueCheckinCodeDay2: 'RSTF2026-KIDAPAWAN-DAY2',
+    activeAttendanceDay: 'auto',
+    raffleEnabled: true,
+    raffleWinRate: 0.10,
+    raffleMaxPrice: 50,
     gcashName: '2026 RSTF Kidapawan Secretariat',
     gcashNumber: 'To be announced',
     gcashQrUrl: '',

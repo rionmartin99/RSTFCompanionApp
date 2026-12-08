@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
- * v2.14.20 | December 7, 2026, 07:14 AM | [Fix] Fixed Automatic Schedule Tracker to validate full Philippine Time (UTC+8) session dates and times instead of matching time-of-day only, preventing future events from showing as Ongoing Now.
- * v2.14.4 | December 6, 2026, 01:39 PM | [Fix / New Feature] Renamed Regional Facilitator to Regional Technical Working Group in role access key options and normalized legacy Regional Facilitator role values seamlessly.
- * v2.14.2 | December 6, 2026, 01:30 AM | [Fix] Added Secret Recovery Answer to the pre-registration review summary card so users can double-check their answer before confirming.
- * v2.14.0 | December 6, 2026, 12:25 AM | [New Feature] Added pre-submission registration review panel before creating an account, added 2-try account detail editing in Profile modal while keeping profile photo updates unlimited, and exposed openAttendanceModal/syncProfileEditSection hooks.
- * v2.13.2 | December 5, 2026, 10:23 PM | [Fix / New Feature] Fixed openAttendanceModal() auth check to accept state.profile.verified (matching isLoggedInUser()) so signed-in registered accounts are never blocked from Venue Check-In, and added Student Participant category selection during registration.
+ * v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed win probability percentage display from openRaffleModal() so attendees never see the 10% odds.
+ * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Kept Raffle completely hidden (including hiding the attendance unlock hint and removing localStorage pre-hydration) until live server confirmation of complete Day 1 & Day 2 attendance.
+ * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Redesigned the Raffle Spin Wheel with a bold comic-book pop-art aesthetic: vibrant comic colors, Ben-Day halftone dots, thick black ink borders, rim rivets, starburst center hub, and bold white-with-black-outline comic lettering.
+ * v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Styled Raffle Wheel slice labels in crisp white text with a black outline (strokeText + fillText) for maximum readability across all slices.
+ * v2.15.1 | December 8, 2026, 12:57 PM | [Fix] Updated Raffle modal copy and winner ticket so the app never declares a specific merch item; winners simply present their Claim Code at the Merch Booth.
  * ============================================================================
  */
 (function () {
@@ -179,6 +179,7 @@
       app.closeModal('modal-auth');
       app.closeModal('modal-profile');
       if (typeof fetchMyExhibits === 'function') fetchMyExhibits();
+      if (typeof fetchMyRaffleStatus === 'function') fetchMyRaffleStatus();
     }
 
     function openAuthModal(defaultTab) {
@@ -203,6 +204,8 @@
       state.profile.otherRole = '';
       state.profile.role = 'Guest';
       setMyExhibits([]);
+      state.raffleStatus = null;
+      if (KEYS.RAFFLE_STATUS) app.safeSave(KEYS.RAFFLE_STATUS, null);
       app.safeSave(KEYS.PROFILE, state.profile);
       app.syncProfileUI();
       app.closeModal('modal-profile');
@@ -375,6 +378,9 @@
           return;
         }
         applySignedInUser(res.user);
+        if (res.raffleStatus && typeof applyRaffleStatus === 'function') {
+          applyRaffleStatus(res.raffleStatus);
+        }
         app.showToast(`Signed in as ${res.user.name}`);
       });
     });
@@ -626,8 +632,104 @@
     });
 
     // ==========================================================================
-    // 2. VENUE QR ATTENDANCE SCANNER & COACH COMPANION CHECK-IN
+    // 2. DAILY VENUE QR ATTENDANCE SCANNER (DAY 1 & DAY 2) & MERCH BOOTH RAFFLE
     // ==========================================================================
+    let raffleQrStream = null;
+    let raffleQrRaf = null;
+    let verifiedRaffleCode = '';
+    let wheelRotationRad = 0;
+    let wheelSpinning = false;
+
+    const WHEEL_SEGMENTS = [
+      { label: 'WIN MERCH!', color: '#facc15', dotColor: '#ea580c', isWin: true },
+      { label: 'ZAP! TRY AGAIN', color: '#ef4444', dotColor: '#7f1d1d', isWin: false },
+      { label: 'ALMOST!', color: '#06b6d4', dotColor: '#164e63', isWin: false },
+      { label: 'WHOOSH!', color: '#9333ea', dotColor: '#4c1d95', isWin: false },
+      { label: 'GOOD VIBES!', color: '#2563eb', dotColor: '#1e3a8a', isWin: false },
+      { label: 'SO CLOSE!', color: '#f97316', dotColor: '#9a3412', isWin: false },
+      { label: 'NEXT TIME!', color: '#ec4899', dotColor: '#831843', isWin: false },
+      { label: 'RSTF SPIRIT!', color: '#10b981', dotColor: '#064e3b', isWin: false },
+      { label: 'THANK YOU!', color: '#3b82f6', dotColor: '#1e3a8a', isWin: false },
+      { label: 'NICE TRY!', color: '#e11d48', dotColor: '#881337', isWin: false }
+    ];
+
+    function renderAttendanceDailyTracker() {
+      const rs = state.raffleStatus || {};
+      const days = Array.isArray(rs.attendanceDays) ? rs.attendanceDays : [];
+      const hasDay1 = days.includes('day1');
+      const hasDay2 = days.includes('day2');
+
+      const d1Pill = document.getElementById('att-day1-pill');
+      const d2Pill = document.getElementById('att-day2-pill');
+      const d1State = document.getElementById('att-day1-state');
+      const d2State = document.getElementById('att-day2-state');
+      const hintEl = document.getElementById('attendance-raffle-hint');
+
+      if (d1Pill) {
+        d1Pill.classList.toggle('checked', hasDay1);
+        const icon = d1Pill.querySelector('.att-day-icon');
+        if (icon) icon.textContent = hasDay1 ? '✓' : '○';
+      }
+      if (d1State) d1State.textContent = hasDay1 ? 'Checked In ✓' : 'Not checked in';
+
+      if (d2Pill) {
+        d2Pill.classList.toggle('checked', hasDay2);
+        const icon = d2Pill.querySelector('.att-day-icon');
+        if (icon) icon.textContent = hasDay2 ? '✓' : '○';
+      }
+      if (d2State) d2State.textContent = hasDay2 ? 'Checked In ✓' : 'Not checked in';
+
+      if (hintEl) {
+        if (hasDay1 && hasDay2 && rs.completeAttendance === true && rs.raffleUnlocked === true) {
+          hintEl.classList.remove('hidden');
+          hintEl.classList.add('unlocked');
+          hintEl.textContent = rs.hasSpun
+            ? '✓ Complete Day 1 & Day 2 attendance recorded! View your Raffle ticket in the menu.'
+            : '🎉 Complete Day 1 & Day 2 attendance! Raffle is now unlocked in the menu!';
+        } else {
+          hintEl.classList.add('hidden');
+          hintEl.classList.remove('unlocked');
+          hintEl.textContent = '';
+        }
+      }
+    }
+
+    function applyRaffleStatus(rs) {
+      if (!rs || typeof rs !== 'object') return;
+      state.raffleStatus = rs;
+      if (KEYS.RAFFLE_STATUS && state.profile && state.profile.email) {
+        app.safeSave(KEYS.RAFFLE_STATUS, {
+          email: String(state.profile.email).toLowerCase(),
+          status: rs
+        });
+      }
+      renderAttendanceDailyTracker();
+      if (app.syncProfileUI) app.syncProfileUI();
+    }
+
+    async function fetchMyRaffleStatus() {
+      const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
+      if (!loggedIn || !state.apiUrl) {
+        state.raffleStatus = null;
+        renderAttendanceDailyTracker();
+        if (app.syncProfileUI) app.syncProfileUI();
+        return null;
+      }
+      const res = await app.postToGas({
+        action: 'getMyRaffleStatus',
+        userId: state.profile.id || '',
+        email: state.profile.email || ''
+      });
+      if (res && res.ok && res.raffleStatus) {
+        applyRaffleStatus(res.raffleStatus);
+        return res.raffleStatus;
+      }
+      state.raffleStatus = null;
+      renderAttendanceDailyTracker();
+      if (app.syncProfileUI) app.syncProfileUI();
+      return null;
+    }
+
     function stopQrScanner() {
       if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = null; }
       if (qrStream) {
@@ -637,6 +739,17 @@
       document.getElementById('qr-video')?.classList.add('hidden');
       document.getElementById('btn-stop-qr')?.classList.add('hidden');
       document.getElementById('btn-start-qr')?.classList.remove('hidden');
+    }
+
+    function stopRaffleQrScanner() {
+      if (raffleQrRaf) { cancelAnimationFrame(raffleQrRaf); raffleQrRaf = null; }
+      if (raffleQrStream) {
+        raffleQrStream.getTracks().forEach((t) => t.stop());
+        raffleQrStream = null;
+      }
+      document.getElementById('raffle-qr-video')?.classList.add('hidden');
+      document.getElementById('btn-stop-raffle-qr')?.classList.add('hidden');
+      document.getElementById('btn-start-raffle-qr')?.classList.remove('hidden');
     }
 
     function openAttendanceModal() {
@@ -654,6 +767,8 @@
           ? 'Coach Companion Entry: Type participant names with you (without smartphones)'
           : 'Optional: Accompanying participants without smartphones (for Coaches)';
       }
+      renderAttendanceDailyTracker();
+      fetchMyRaffleStatus();
       app.openModal('modal-attendance');
     }
 
@@ -678,7 +793,7 @@
         video.classList.remove('hidden');
         document.getElementById('btn-stop-qr')?.classList.remove('hidden');
         document.getElementById('btn-start-qr')?.classList.add('hidden');
-        if (status) status.textContent = 'Point camera at the 2026 RSTF Kidapawan Check-In QR poster…';
+        if (status) status.textContent = 'Point camera at the Day 1 or Day 2 RSTF Kidapawan Check-In QR poster…';
 
         const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
         if (!detector && !window.jsQR) {
@@ -733,11 +848,13 @@
         return;
       }
 
+      const wasUnlocked = Boolean(state.raffleStatus && state.raffleStatus.raffleUnlocked);
       await app.withButtonLoading(submitBtn, 'Recording…', async () => {
         const res = await app.postToGas({
           action: 'checkInVenue',
           venueCode,
           userId: state.profile.id,
+          email: state.profile.email,
           name: state.profile.name,
           badge: state.profile.badge || state.profile.role,
           division: state.profile.division,
@@ -747,11 +864,433 @@
         if (!res || !res.ok) { app.showToast((res && res.error) || 'Check-in failed'); return; }
         state.attendanceCount = res.totalArrivals;
         if (res.chat) app.applyRemoteOrLocalPayload({ chat: res.chat }, false);
-        app.showToast('Venue Check-In recorded! Welcome message posted in Chat.');
+        if (res.raffleStatus) applyRaffleStatus(res.raffleStatus);
+
+        const dayLabel = res.dayLabel || (res.attendanceDay === 'day2' ? 'Day 2' : 'Day 1');
+        if (!wasUnlocked && res.raffleStatus && res.raffleStatus.raffleUnlocked) {
+          app.showToast(`🎉 ${dayLabel} recorded! Complete Attendance achieved — Raffle is now unlocked in the menu!`);
+        } else if (res.alreadyCheckedToday && !companions.length) {
+          app.showToast(`You are already checked in for ${dayLabel}!`);
+        } else {
+          app.showToast(`${dayLabel} Venue Check-In recorded! Welcome message posted in Chat.`);
+        }
         document.getElementById('coach-companions-input').value = '';
         document.getElementById('sidebar-arrival-badge').textContent = String(state.attendanceCount);
         stopQrScanner();
         app.closeModal('modal-attendance');
+      });
+    });
+
+    // ==========================================================================
+    // 2B. HIDDEN MERCH BOOTH RAFFLE WHEEL (10% SERVER-AUTHORITATIVE WIN CHANCE)
+    // ==========================================================================
+    function drawRaffleWheel(rotationRad) {
+      const canvas = document.getElementById('raffle-wheel-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const size = canvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const outerRadius = size / 2 - 4;
+      const radius = outerRadius - 12;
+      const count = WHEEL_SEGMENTS.length;
+      const arc = (Math.PI * 2) / count;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotationRad);
+
+      // Outer comic ink ring + pop yellow bezel
+      ctx.beginPath();
+      ctx.arc(0, 0, outerRadius, 0, Math.PI * 2);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, outerRadius - 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+
+      // Draw each comic slice with Ben-Day halftone dots & thick black ink borders
+      for (let i = 0; i < count; i++) {
+        const seg = WHEEL_SEGMENTS[i];
+        const startAngle = i * arc;
+        const endAngle = startAngle + arc;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+        ctx.clip();
+
+        // Ben-Day halftone comic dots along outer half of slice
+        ctx.fillStyle = seg.dotColor || 'rgba(0,0,0,0.22)';
+        ctx.globalAlpha = seg.isWin ? 0.28 : 0.34;
+        const midAngle = startAngle + arc / 2;
+        for (let rDot = radius * 0.48; rDot < radius; rDot += 11) {
+          const steps = Math.max(2, Math.floor((rDot * arc) / 11));
+          for (let s = 0; s <= steps; s++) {
+            const a = startAngle + (arc * (s + 0.5)) / (steps + 1);
+            const dotSize = seg.isWin ? 2.6 : 2.3;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * rDot, Math.sin(a) * rDot, dotSize, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Subtle comic action highlight ray on winning slice
+        if (seg.isWin) {
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, radius, midAngle - arc * 0.16, midAngle + arc * 0.16);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Thick black comic ink outline per wedge
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+
+        // Bold comic slice label (white text + thick black outline + hard ink shadow)
+        ctx.save();
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = seg.isWin ? 'italic 900 13.5px "Outfit", "Arial Black", sans-serif' : 'italic 900 11px "Outfit", "Arial Black", sans-serif';
+        const labelText = seg.isWin ? '★ ' + seg.label : seg.label;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(labelText, radius - 10, 2);
+        ctx.strokeText(labelText, radius - 12, 0);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(labelText, radius - 12, 0);
+        ctx.restore();
+      }
+
+      // Inner ink border around wheel edge
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#000000';
+      ctx.stroke();
+
+      // Comic bezel pegs/bulbs around outer yellow ring
+      const pegRadius = radius + 6;
+      for (let i = 0; i < count * 2; i++) {
+        const a = (i * Math.PI * 2) / (count * 2);
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * pegRadius, Math.sin(a) * pegRadius, 3, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#ef4444';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+      }
+
+      // Comic starburst center hub
+      const spikes = 12;
+      const hubOuter = 32;
+      const hubInner = 23;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const rHub = i % 2 === 0 ? hubOuter : hubInner;
+        const a = (i * Math.PI) / spikes;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rHub, Math.sin(a) * rHub);
+        else ctx.lineTo(Math.cos(a) * rHub, Math.sin(a) * rHub);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#000000';
+      ctx.stroke();
+
+      ctx.font = 'italic 900 12px "Outfit", "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#000000';
+      ctx.strokeText('RSTF!', 0, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('RSTF!', 0, 1);
+
+      ctx.restore();
+    }
+
+    function showRaffleStage(stageName) {
+      document.getElementById('raffle-qr-stage')?.classList.toggle('hidden', stageName !== 'qr');
+      document.getElementById('raffle-wheel-stage')?.classList.toggle('hidden', stageName !== 'wheel');
+      document.getElementById('raffle-result-stage')?.classList.toggle('hidden', stageName !== 'result');
+    }
+
+    function renderRaffleResult(entry) {
+      const card = document.getElementById('raffle-result-card');
+      const mascot = document.getElementById('raffle-result-mascot');
+      const title = document.getElementById('raffle-result-title');
+      const desc = document.getElementById('raffle-result-desc');
+      const claimBox = document.getElementById('raffle-claim-box');
+      const prizeName = document.getElementById('raffle-prize-name');
+      const claimCode = document.getElementById('raffle-claim-code');
+      const claimStatus = document.getElementById('raffle-claim-status');
+
+      if (!entry) return;
+      const won = Boolean(entry.won);
+      if (card) card.classList.toggle('is-winner', won);
+      if (mascot) mascot.src = won ? './mascot/Myna_winner.webp' : './mascot/Myna_Sad.webp';
+
+      if (won) {
+        if (title) title.textContent = '🎉 Congratulations! You Won a Merch Prize!';
+        if (desc) desc.textContent = 'Show this winner ticket and Claim Code to the RSTF Merch Booth staff right now to receive your surprise merch prize.';
+        if (claimBox) claimBox.classList.remove('hidden');
+        if (prizeName) prizeName.textContent = 'Surprise RSTF Merch Prize';
+        if (claimCode) claimCode.textContent = entry.claimCode || 'RAF-WINNER';
+        if (claimStatus) {
+          claimStatus.textContent = entry.claimed
+            ? '✓ Claimed at Merch Booth'
+            : 'Unclaimed · Present to Merch Booth Staff';
+        }
+      } else {
+        if (title) title.textContent = 'Better Luck Next Time!';
+        if (desc) desc.textContent = 'Thank you for completing Day 1 & Day 2 attendance at the 2026 RSTF SOCCSKSARGEN! Enjoy the rest of the fair.';
+        if (claimBox) claimBox.classList.add('hidden');
+      }
+      showRaffleStage('result');
+    }
+
+    function animateWheelToSlice(targetSliceIndex, onDone) {
+      const count = WHEEL_SEGMENTS.length;
+      const arc = (Math.PI * 2) / count;
+      // Pointer is at -Math.PI / 2 (12 o'clock). Slice center at rotation R is (targetSliceIndex + 0.5) * arc + R.
+      // Add small random jitter within the slice so it feels natural.
+      const jitter = (Math.random() - 0.5) * (arc * 0.55);
+      const desiredMod = ((-Math.PI / 2) - ((targetSliceIndex + 0.5) * arc) + jitter) % (Math.PI * 2);
+      const normDesired = (desiredMod + Math.PI * 2) % (Math.PI * 2);
+      const currentMod = ((wheelRotationRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const deltaMod = (normDesired - currentMod + Math.PI * 2) % (Math.PI * 2);
+      const extraSpins = (5 + Math.floor(Math.random() * 2)) * Math.PI * 2;
+      const startRot = wheelRotationRad;
+      const targetRot = startRot + extraSpins + deltaMod;
+      const durationMs = 4200;
+      const startTime = performance.now();
+
+      wheelSpinning = true;
+      const step = (now) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 3);
+        wheelRotationRad = startRot + (targetRot - startRot) * eased;
+        drawRaffleWheel(wheelRotationRad);
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          wheelSpinning = false;
+          if (typeof onDone === 'function') onDone();
+        }
+      };
+      requestAnimationFrame(step);
+    }
+
+    async function openRaffleModal() {
+      const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
+      if (!loggedIn) {
+        app.showToast('Please sign in with your registered account first.');
+        return;
+      }
+      // Close mobile sidebar drawer if open
+      document.getElementById('app-sidebar')?.classList.remove('open');
+      document.getElementById('sidebar-backdrop')?.classList.remove('visible');
+
+      const fresh = await fetchMyRaffleStatus();
+      const rs = fresh;
+      const hasBothDays = Boolean(
+        rs &&
+        rs.completeAttendance === true &&
+        Array.isArray(rs.attendanceDays) &&
+        rs.attendanceDays.includes('day1') &&
+        rs.attendanceDays.includes('day2')
+      );
+      if (!rs || !hasBothDays || rs.raffleUnlocked !== true) {
+        app.showToast('Complete both Day 1 & Day 2 venue attendance to unlock this feature.');
+        return;
+      }
+
+      const subEl = document.getElementById('raffle-subtitle');
+      if (subEl) {
+        subEl.textContent = 'Congrats on completing Day 1 & Day 2 attendance! Visit the Merch Booth, scan the official Raffle QR, and spin the wheel for a chance to win a surprise RSTF merch prize.';
+      }
+
+      verifiedRaffleCode = '';
+      const codeInput = document.getElementById('raffle-code-input');
+      if (codeInput) codeInput.value = '';
+
+      if (rs.hasSpun && rs.entry) {
+        renderRaffleResult(rs.entry);
+      } else {
+        showRaffleStage('qr');
+        drawRaffleWheel(wheelRotationRad);
+      }
+      app.openModal('modal-raffle');
+    }
+
+    document.getElementById('btn-sidebar-raffle')?.addEventListener('click', openRaffleModal);
+    document.getElementById('btn-stop-raffle-qr')?.addEventListener('click', stopRaffleQrScanner);
+    document.querySelectorAll('[data-close-modal="modal-raffle"]').forEach((btn) => {
+      btn.addEventListener('click', stopRaffleQrScanner);
+    });
+
+    document.getElementById('btn-start-raffle-qr')?.addEventListener('click', async () => {
+      const video = document.getElementById('raffle-qr-video');
+      const canvas = document.getElementById('raffle-qr-canvas');
+      const status = document.getElementById('raffle-qr-status');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (status) status.textContent = 'Camera API unavailable on this browser. Enter the Merch Booth Raffle Code below.';
+        return;
+      }
+
+      try {
+        raffleQrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = raffleQrStream;
+        await video.play();
+        video.classList.remove('hidden');
+        document.getElementById('btn-stop-raffle-qr')?.classList.remove('hidden');
+        document.getElementById('btn-start-raffle-qr')?.classList.add('hidden');
+        if (status) status.textContent = 'Point camera at the Raffle QR poster at the RSTF Merch Booth…';
+
+        const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        if (!detector && !window.jsQR) {
+          await ensureJsQrLoaded();
+        }
+        const ctx = canvas.getContext('2d');
+
+        const scanFrame = async () => {
+          if (!raffleQrStream) return;
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            let detected = '';
+            if (detector) {
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes[0]) detected = codes[0].rawValue;
+              } catch (_) {}
+            } else if (window.jsQR) {
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const codeObj = window.jsQR(imgData.data, imgData.width, imgData.height);
+              if (codeObj && codeObj.data) detected = codeObj.data;
+            }
+
+            if (detected) {
+              document.getElementById('raffle-code-input').value = detected;
+              stopRaffleQrScanner();
+              if (status) status.textContent = `Raffle QR Detected: ${detected}`;
+              app.showToast('Merch Booth Raffle QR scanned! Verifying…');
+              document.getElementById('raffle-qr-form').requestSubmit();
+              return;
+            }
+          }
+          raffleQrRaf = requestAnimationFrame(scanFrame);
+        };
+        raffleQrRaf = requestAnimationFrame(scanFrame);
+      } catch (err) {
+        if (status) status.textContent = 'Camera permission denied or unavailable. Enter the Merch Booth Raffle Code below.';
+      }
+    });
+
+    document.getElementById('raffle-qr-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('btn-verify-raffle-qr');
+      const raffleCode = document.getElementById('raffle-code-input').value.trim();
+      if (!raffleCode) return;
+      if (!state.apiUrl) {
+        app.showToast('Raffle service is offline. Please try again when connected.');
+        return;
+      }
+
+      await app.withButtonLoading(submitBtn, 'Verifying…', async () => {
+        const res = await app.postToGas({
+          action: 'verifyRaffleQr',
+          raffleCode,
+          userId: state.profile.id,
+          email: state.profile.email
+        });
+        if (!res || !res.ok) {
+          app.showToast((res && res.error) || 'Invalid Raffle QR code.');
+          return;
+        }
+        if (res.raffleStatus) applyRaffleStatus(res.raffleStatus);
+        if (res.alreadySpun && res.raffleStatus && res.raffleStatus.entry) {
+          stopRaffleQrScanner();
+          renderRaffleResult(res.raffleStatus.entry);
+          return;
+        }
+        verifiedRaffleCode = raffleCode;
+        stopRaffleQrScanner();
+        showRaffleStage('wheel');
+        drawRaffleWheel(wheelRotationRad);
+        const spinBtn = document.getElementById('btn-spin-raffle-wheel');
+        if (spinBtn) spinBtn.disabled = false;
+        app.showToast('Merch Booth QR verified! Tap Spin the Wheel!');
+      });
+    });
+
+    document.getElementById('btn-spin-raffle-wheel')?.addEventListener('click', async () => {
+      if (wheelSpinning) return;
+      const spinBtn = document.getElementById('btn-spin-raffle-wheel');
+      const hintEl = document.getElementById('raffle-wheel-hint');
+      if (!verifiedRaffleCode) {
+        app.showToast('Please scan the Merch Booth Raffle QR first.');
+        showRaffleStage('qr');
+        return;
+      }
+      if (spinBtn) spinBtn.disabled = true;
+      if (hintEl) hintEl.textContent = 'Spinning the official 2026 RSTF Raffle Wheel…';
+
+      const res = await app.postToGas({
+        action: 'spinRaffle',
+        raffleCode: verifiedRaffleCode,
+        userId: state.profile.id,
+        email: state.profile.email,
+        name: state.profile.name,
+        badge: state.profile.badge || state.profile.role,
+        division: state.profile.division,
+        school: state.profile.school
+      });
+
+      if (!res || !res.ok) {
+        if (spinBtn) spinBtn.disabled = false;
+        if (hintEl) hintEl.textContent = (res && res.error) || 'Could not complete spin. Please try again.';
+        app.showToast((res && res.error) || 'Raffle spin failed.');
+        return;
+      }
+
+      if (res.alreadySpun && res.entry) {
+        if (res.raffleStatus) applyRaffleStatus(res.raffleStatus);
+        renderRaffleResult(res.entry);
+        return;
+      }
+
+      const won = Boolean(res.won || (res.entry && res.entry.won));
+      const targetSlice = won ? 0 : (1 + Math.floor(Math.random() * (WHEEL_SEGMENTS.length - 1)));
+      animateWheelToSlice(targetSlice, () => {
+        if (res.raffleStatus) applyRaffleStatus(res.raffleStatus);
+        renderRaffleResult(res.entry || { won });
+        app.showToast(won ? '🎉 You won! Show your Claim Code at the Merch Booth to claim your prize!' : 'Thanks for spinning! Enjoy the 2026 RSTF!');
       });
     });
 
@@ -1493,6 +2032,8 @@
     window.RSTFFeatures = {
       openAuthModal,
       openAttendanceModal,
+      openRaffleModal,
+      fetchMyRaffleStatus,
       syncProfileEditSection,
       renderGoogleMapsSpots,
       focusSpotById,
@@ -1514,6 +2055,7 @@
     renderGoogleMapsSpots();
     renderMerchView();
     fetchMyExhibits();
+    fetchMyRaffleStatus();
   }
 
   if (window.RSTFApp && window.RSTFApp.onReady) {
