@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.17.0 | December 9, 2026, 03:45 PM | [New Feature] Added responsive styles for the 2-button tutorial welcome picker, single-panel comic guide reader, interactive spotlight walk-along card, and Profile auto-tutorial toggle.
  * v2.16.3 | December 9, 2026, 02:11 PM | [UI] Styled the comic strip "Open App" pill button (.comic-open-app-btn) and exhibit rating sign-in prompt button (.exhibit-rate-login-btn).
  * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Restyled Exhibit 1–5 rating widget from gold stars to vibrant rose-pink hearts (.exhibit-hearts-row, .exhibit-heart-btn).
  * v2.16.0 | December 8, 2026, 07:20 PM | [New Feature] Added interactive 1–5 star Exhibit Rating widget styles (.exhibit-rating-box, .exhibit-stars-row, .exhibit-star-btn) and Merch ordering eligibility banner styles (.merch-eligibility-banner).
  * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added responsive styles for the Discover Kidapawan City website portal card and clickable Blissful Beginnings banner in the Maps & Navigation view.
- * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added responsive styles for the Local Delivery & Errand Services section, logo cards, and direct Messenger action buttons at the bottom of the Merch view.
  * ============================================================================
  */
 
@@ -5751,4 +5751,578 @@ body.comic-viewer-open {
   opacity: 0.86;
   background: linear-gradient(135deg, #475569, #334155);
   box-shadow: none;
+}
+
+/* ============================================================================
+   APP TUTORIAL: WELCOME PICKER, SINGLE-PANEL COMIC & INTERACTIVE WALK-ALONG
+   ============================================================================ */
+.profile-tutorial-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(129, 140, 248, 0.28);
+}
+
+.profile-tutorial-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-tutorial-head strong {
+  font-size: 0.88rem;
+  color: #f8fafc;
+}
+
+.profile-tutorial-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.profile-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tutorial-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.tutorial-checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #6366f1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tutorial-step-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* 1. Welcome Picker Modal */
+.tutorial-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2550;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 8, 24, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.tutorial-picker-overlay.hidden {
+  display: none !important;
+}
+
+.tutorial-picker-card {
+  width: 100%;
+  max-width: 540px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid rgba(148, 163, 255, 0.34);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.tutorial-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tutorial-picker-mascot {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+.tutorial-picker-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.28rem;
+  line-height: 1.22;
+  color: #ffffff;
+}
+
+.tutorial-picker-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tutorial-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tutorial-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 16px 14px;
+  min-height: 82px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(148, 163, 255, 0.32);
+  background: rgba(23, 31, 76, 0.85);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tutorial-choice-btn.comic {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(23, 31, 76, 0.92));
+  border-color: rgba(129, 140, 248, 0.55);
+}
+
+.tutorial-choice-btn.walk {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(23, 31, 76, 0.92));
+  border-color: rgba(251, 191, 36, 0.58);
+}
+
+.tutorial-choice-btn:hover,
+.tutorial-choice-btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.tutorial-choice-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.tutorial-choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tutorial-choice-copy strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.tutorial-choice-copy span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.tutorial-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 255, 0.16);
+}
+
+@media (max-width: 560px) {
+  .tutorial-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 2. Single-Panel Tutorial Comic Reader */
+.tutorial-comic-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2560;
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 8, 22, 0.96);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+
+.tutorial-comic-overlay.hidden {
+  display: none !important;
+}
+
+.tutorial-comic-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.tutorial-comic-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-comic-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.tutorial-comic-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-open-app-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tutorial-comic-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.tutorial-comic-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  cursor: zoom-in;
+  transition: transform 0.2s ease;
+}
+
+.tutorial-comic-img.zoomed {
+  max-height: none;
+  max-width: none;
+  width: min(140vw, 880px);
+  cursor: zoom-out;
+}
+
+.tutorial-comic-caption {
+  margin: 0 auto;
+  max-width: 780px;
+  text-align: center;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #e2e8f0;
+  background: rgba(23, 31, 76, 0.72);
+  border: 1px solid rgba(148, 163, 255, 0.22);
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+
+.tutorial-comic-footer {
+  max-width: 780px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorial-comic-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-comic-nav-btn {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.tutorial-comic-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tutorial-comic-nav-btn.ghost {
+  background: rgba(30, 41, 82, 0.85);
+  border-color: rgba(148, 163, 255, 0.3);
+  color: #f8fafc;
+}
+
+.tutorial-comic-nav-btn.primary {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #111827;
+}
+
+.tutorial-comic-nav-btn.emerald {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+}
+
+.tutorial-comic-nav-btn.hidden {
+  display: none !important;
+}
+
+.tutorial-comic-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tutorial-dot {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: rgba(148, 163, 184, 0.4);
+  cursor: pointer;
+  transition: width 0.16s ease, background 0.16s ease;
+}
+
+.tutorial-dot.active {
+  width: 26px;
+  background: #fbbf24;
+}
+
+.tutorial-comic-prefs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-zoom-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* 3. Interactive Walk-Along Spotlight Guide (Non-blocking!) */
+.walkthrough-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  pointer-events: none;
+}
+
+.walkthrough-overlay.hidden {
+  display: none !important;
+}
+
+.walkthrough-spotlight {
+  position: fixed;
+  pointer-events: none;
+  border: 3px solid #fbbf24;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(5, 8, 24, 0.72), 0 0 24px rgba(251, 191, 36, 0.65);
+  transition: top 0.24s ease, left 0.24s ease, width 0.24s ease, height 0.24s ease;
+}
+
+.walkthrough-spotlight.hidden {
+  display: none !important;
+}
+
+.walkthrough-card {
+  position: fixed;
+  z-index: 2610;
+  pointer-events: auto;
+  width: min(420px, calc(100vw - 24px));
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(17, 24, 63, 0.96);
+  border: 2px solid rgba(251, 191, 36, 0.65);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72);
+  transition: top 0.24s ease, left 0.24s ease;
+}
+
+.walkthrough-card.centered {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.walkthrough-card.docked-bottom {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.walkthrough-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.walkthrough-myna-img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.walkthrough-head-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.walkthrough-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.walkthrough-device-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.walkthrough-title {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.walkthrough-exit-x {
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+
+.walkthrough-body {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+
+.walkthrough-interactive-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 0.84rem;
+  color: #e0f2fe;
+}
+
+.walkthrough-interactive-tip.hidden {
+  display: none !important;
+}
+
+.walkthrough-try-btn {
+  align-self: flex-start;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.25);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.walkthrough-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.walkthrough-actions.hidden {
+  display: none !important;
+}
+
+.walkthrough-actions .btn-amber,
+.walkthrough-actions .btn-ghost-sm {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.walkthrough-confirm-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.walkthrough-confirm-wrap.hidden {
+  display: none !important;
+}
+
+.walkthrough-confirm-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.walkthrough-confirm-btns button {
+  min-height: 46px;
+  font-size: 0.92rem;
+  width: 100%;
 }

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.17.0 | December 9, 2026, 03:45 PM | [New Feature] Added Tutorial-First startup sequencing, tutorial storage keys (TUTORIAL_DISABLED, TUTORIAL_EVER_SHOWN), and exported navigation/drawer/comic helpers for the new Comic Tutorial & Interactive Walk-Along.
  * v2.16.3 | December 9, 2026, 02:11 PM | [Security / UX] Required signed-in registered account before rating exhibits with hearts, per-account rating storage, live UI sync on login/logout, and server auth check.
  * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Replaced 1–5 star Exhibit rating widget with 1–5 heart icons, labels, and toast notifications.
  * v2.16.0 | December 8, 2026, 07:19 PM | [New Feature] Added public averaged 1–5 star rating widget on Exhibit cards and detail modal so all visitors (including non-registered guests) can rate exhibits and view live average scores.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hardened syncProfileUI() so the hidden Raffle sidebar item only appears when server-verified completeAttendance (both day1 and day2) and raffleUnlocked are all true.
- * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added raffleStatus state and RAFFLE_STATUS storage key, and updated syncProfileUI() to reveal the hidden Raffle sidebar item when a registered account completes Day 1 & Day 2 attendance.
  * ============================================================================
  */
 (function () {
@@ -40,7 +40,9 @@
     LOCAL_ATTENDANCE: 'rstf2026_local_attendance',
     RAFFLE_STATUS: 'rstf2026_raffle_status',
     AI_COOLDOWN: 'rstf2026_ai_cooldown_until',
-    COMIC_SEEN_DATE: 'rstf2026_comic_seen_date'
+    COMIC_SEEN_DATE: 'rstf2026_comic_seen_date',
+    TUTORIAL_DISABLED: 'rstf2026_tutorial_disabled',
+    TUTORIAL_EVER_SHOWN: 'rstf2026_tutorial_ever_shown'
   };
 
   const CHAT_CAP = 20;
@@ -4721,6 +4723,7 @@
 
   let openComicViewer = () => {};
   let openComicLibrary = () => {};
+  let openDailyComicIfDueFn = () => false;
 
   function initDailyComicViewer() {
     const overlay = document.getElementById('daily-comic-overlay');
@@ -5104,12 +5107,16 @@
       openComicLibrary();
     });
 
-    // Auto-open ONLY the first comic strip on the very first visit of the day (Philippine time)
-    const todayKey = getPhDateKey();
-    const lastSeenKey = String(safeLoad(STORAGE_KEYS.COMIC_SEEN_DATE, '') || '');
-    if (lastSeenKey !== todayKey && state.settings.appActive !== false) {
-      openComicViewer(true, 0, { fromLibrary: false });
-    }
+    openDailyComicIfDueFn = () => {
+      if (state.settings.appActive === false) return false;
+      const todayKey = getPhDateKey();
+      const lastSeenKey = String(safeLoad(STORAGE_KEYS.COMIC_SEEN_DATE, '') || '');
+      if (lastSeenKey !== todayKey) {
+        openComicViewer(true, 0, { fromLibrary: false });
+        return true;
+      }
+      return false;
+    };
   }
 
   function init() {
@@ -5140,6 +5147,13 @@
       try { fn(); } catch (_) {}
     }
 
+    // Fallback if tutorial.js did not load
+    setTimeout(() => {
+      if (!window.RSTFTutorial) {
+        openDailyComicIfDueFn();
+      }
+    }, 200);
+
     const hashView = window.location.hash.replace('#', '');
     if (['home', 'events', 'info', 'maps', 'merch'].includes(hashView)) {
       navigateTo(hashView, { skipHash: true, isBack: true });
@@ -5151,6 +5165,12 @@
     navigateTo,
     locateOnMap,
     openChatPanel,
+    closeOrToggleChatPanel,
+    openMobileDrawer,
+    closeMobileDrawer,
+    activateInfoTab,
+    getPhDateKey,
+    isLoggedInUser,
     openModal,
     closeModal,
     showToast,
@@ -5176,6 +5196,7 @@
     openProfileModal,
     openComicViewer: (idx = 0) => openComicViewer(false, idx, { fromLibrary: false }),
     openComicLibrary: () => openComicLibrary(),
+    openDailyComicIfDue: () => openDailyComicIfDueFn(),
     handleRstfDeepLink,
     syncProfileUI,
     renderAllViews,

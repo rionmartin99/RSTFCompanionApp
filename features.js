@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.17.0 | December 9, 2026, 03:45 PM | [New Feature] Connected account sign-in and sign-out events to window.RSTFTutorial for automatic tutorial launch on login.
  * v2.16.0 | December 8, 2026, 07:21 PM | [New Feature] Enforced registered-account and venue-attendance requirement on Merch ordering with live eligibility banner, guided Sign-In / Venue Check-In prompts, and userId verification on placeMerchOrder.
  * v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Removed win probability percentage display from openRaffleModal() so attendees never see the 10% odds.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Kept Raffle completely hidden (including hiding the attendance unlock hint and removing localStorage pre-hydration) until live server confirmation of complete Day 1 & Day 2 attendance.
  * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Redesigned the Raffle Spin Wheel with a bold comic-book pop-art aesthetic: vibrant comic colors, Ben-Day halftone dots, thick black ink borders, rim rivets, starburst center hub, and bold white-with-black-outline comic lettering.
- * v2.15.2 | December 8, 2026, 12:58 PM | [Fix] Styled Raffle Wheel slice labels in crisp white text with a black outline (strokeText + fillText) for maximum readability across all slices.
  * ============================================================================
  */
 (function () {
@@ -180,6 +180,9 @@
       app.closeModal('modal-profile');
       if (typeof fetchMyExhibits === 'function') fetchMyExhibits();
       if (typeof fetchMyRaffleStatus === 'function') fetchMyRaffleStatus();
+      if (window.RSTFTutorial && typeof window.RSTFTutorial.onUserLogin === 'function') {
+        setTimeout(() => window.RSTFTutorial.onUserLogin(), 180);
+      }
     }
 
     function openAuthModal(defaultTab) {
@@ -210,6 +213,9 @@
       app.syncProfileUI();
       app.closeModal('modal-profile');
       app.showToast('Signed out. Sign in or register to post in Public Chat.');
+      if (window.RSTFTutorial && typeof window.RSTFTutorial.onUserLogout === 'function') {
+        window.RSTFTutorial.onUserLogout();
+      }
     });
 
     document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
