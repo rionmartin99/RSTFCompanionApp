@@ -1,20 +1,20 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Bumped Service Worker cache key to rstf2026-shell-v2162 and updated styles.css and app.js to ?v=2.16.2 for the 1–5 heart Exhibit Rating UI.
  * v2.16.0 | December 8, 2026, 07:22 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2160 and updated styles.css, app.js, and features.js to ?v=2.16.0 for Exhibit Star Ratings and Merch attendance gating.
  * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2158, updated styles.css?v=2.15.8, and added kidapawan-tourism.png to FULL_OFFLINE_URLS.
  * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Bumped Service Worker cache key to rstf2026-shell-v2157, updated styles.css?v=2.15.7, and added local delivery partner logos to FULL_OFFLINE_URLS.
  * v2.15.5 | December 8, 2026, 01:09 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2155 and features.js?v=2.15.5 to remove 10% odds text from user-facing Raffle UI.
- * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Bumped Service Worker cache key to rstf2026-shell-v2154 and ?v=2.15.4 for strict server-verified complete-attendance Raffle gating.
  * ============================================================================
  */
-const CACHE_NAME = 'rstf2026-shell-v2160';
+const CACHE_NAME = 'rstf2026-shell-v2162';
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css?v=2.16.0',
+  './styles.css?v=2.16.2',
   './data.js?v=2.15.0',
-  './app.js?v=2.16.0',
+  './app.js?v=2.16.2',
   './features.js?v=2.16.0',
   './manifest.webmanifest',
   './LOGO%20(WITH%20SEALS).webp',

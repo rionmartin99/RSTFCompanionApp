@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Replaced 1–5 star Exhibit rating widget with 1–5 heart icons, labels, and toast notifications.
  * v2.16.0 | December 8, 2026, 07:19 PM | [New Feature] Added public averaged 1–5 star rating widget on Exhibit cards and detail modal so all visitors (including non-registered guests) can rate exhibits and view live average scores.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hardened syncProfileUI() so the hidden Raffle sidebar item only appears when server-verified completeAttendance (both day1 and day2) and raffleUnlocked are all true.
  * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added raffleStatus state and RAFFLE_STATUS storage key, and updated syncProfileUI() to reveal the hidden Raffle sidebar item when a registered account completes Day 1 & Day 2 attendance.
  * v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Preserved local Myna AI offline apology bubbles in mergePendingChatOverlay() so background Google Sheets chat polls never wipe them out after appearing.
- * v2.14.24 | December 7, 2026, 11:45 AM | [New Feature] Added warm, apologetic Myna AI chat reply bubble with quick in-app links whenever Myna is offline (both Gemini and Local AI toggled OFF or unavailable) instead of a plain pause toast.
  * ============================================================================
  */
 (function () {
@@ -2089,11 +2089,11 @@
     const { count, avg } = getExhibitRatingStats(ex);
     const rounded = Math.round(avg);
     const myRating = Number(state.userExhibitRatings[ex.id]) || 0;
-    const starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>';
-    const starsHtml = [5, 4, 3, 2, 1].map((val) => {
+    const heartSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+    const heartsHtml = [5, 4, 3, 2, 1].map((val) => {
       const isFilled = count > 0 && val <= rounded;
       const isMine = myRating > 0 && val <= myRating;
-      return `<button type="button" class="exhibit-star-btn${isFilled ? ' filled' : ''}${isMine ? ' mine' : ''}" data-rate-exhibit="${escapeHtml(ex.id)}" data-rate-value="${val}" aria-label="Rate ${val} out of 5 stars" title="Rate ${val} star${val > 1 ? 's' : ''}">${starSvg}</button>`;
+      return `<button type="button" class="exhibit-heart-btn${isFilled ? ' filled' : ''}${isMine ? ' mine' : ''}" data-rate-exhibit="${escapeHtml(ex.id)}" data-rate-value="${val}" aria-label="Rate ${val} out of 5 hearts" title="Rate ${val} heart${val > 1 ? 's' : ''}">${heartSvg}</button>`;
     }).join('');
 
     const summaryText = count > 0
@@ -2101,13 +2101,13 @@
       : `<span class="exhibit-rating-count">No ratings yet</span>`;
 
     const myBadge = myRating > 0
-      ? `<span class="exhibit-my-rating">Your rating: ${myRating}★</span>`
-      : `<span class="exhibit-rate-hint">${compact ? 'Tap a star to rate' : 'Tap a star to rate this exhibit'}</span>`;
+      ? `<span class="exhibit-my-rating">Your rating: ${myRating}♥</span>`
+      : `<span class="exhibit-rate-hint">${compact ? 'Tap a heart to rate' : 'Tap a heart to rate this exhibit'}</span>`;
 
     return `
       <div class="exhibit-rating-box${compact ? ' compact' : ''}" data-exhibit-rating-box="${escapeHtml(ex.id)}">
         <div class="exhibit-rating-top">
-          <div class="exhibit-stars-row" role="group" aria-label="Rate ${escapeHtml(ex.title)}">${starsHtml}</div>
+          <div class="exhibit-hearts-row" role="group" aria-label="Rate ${escapeHtml(ex.title)}">${heartsHtml}</div>
           <div class="exhibit-rating-meta">${summaryText}</div>
         </div>
         <div class="exhibit-rating-sub">${myBadge}</div>
@@ -2115,14 +2115,14 @@
     `;
   }
 
-  async function rateExhibit(exhibitId, starValue) {
+  async function rateExhibit(exhibitId, heartValue) {
     const ex = state.exhibits.find((e) => e.id === exhibitId);
-    const rating = Math.round(Number(starValue));
+    const rating = Math.round(Number(heartValue));
     if (!ex || !(rating >= 1 && rating <= 5)) return;
 
     const prevRating = Number(state.userExhibitRatings[exhibitId]) || 0;
     if (prevRating === rating) {
-      showToast(`You already rated this exhibit ${rating}★.`);
+      showToast(`You already rated this exhibit ${rating}♥.`);
       return;
     }
 
@@ -2151,8 +2151,8 @@
     });
 
     showToast(prevRating
-      ? `Updated your rating to ${rating}★ · Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`
-      : `Thanks for rating ${rating}★! Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`);
+      ? `Updated your rating to ${rating}♥ · Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`
+      : `Thanks for rating ${rating}♥! Average: ${ex.ratingAvg.toFixed(1)} (${ex.ratingCount})`);
 
     const res = await postToGas({
       action: 'rateExhibit',

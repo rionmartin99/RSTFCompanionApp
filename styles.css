@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Restyled Exhibit 1–5 rating widget from gold stars to vibrant rose-pink hearts (.exhibit-hearts-row, .exhibit-heart-btn).
  * v2.16.0 | December 8, 2026, 07:20 PM | [New Feature] Added interactive 1–5 star Exhibit Rating widget styles (.exhibit-rating-box, .exhibit-stars-row, .exhibit-star-btn) and Merch ordering eligibility banner styles (.merch-eligibility-banner).
  * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added responsive styles for the Discover Kidapawan City website portal card and clickable Blissful Beginnings banner in the Maps & Navigation view.
  * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added responsive styles for the Local Delivery & Errand Services section, logo cards, and direct Messenger action buttons at the bottom of the Merch view.
  * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Styled Raffle Wheel container, pointer, and spin button with hard comic-book black ink borders and offset pop-art shadows.
- * v2.15.0 | December 8, 2026, 12:48 PM | [New Feature] Added daily Day 1–Day 2 attendance progress pills and Merch Booth Raffle modal, animated prize wheel, and winner claim ticket styles.
  * ============================================================================
  */
 
@@ -5544,7 +5544,7 @@ body.comic-viewer-open {
 }
 
 /* ============================================================================
-   EXHIBIT AVERAGED 1–5 STAR RATING WIDGET
+   EXHIBIT AVERAGED 1–5 HEART RATING WIDGET
    ============================================================================ */
 .exhibit-rating-box {
   display: flex;
@@ -5569,14 +5569,14 @@ body.comic-viewer-open {
   flex-wrap: wrap;
 }
 
-.exhibit-stars-row {
+.exhibit-hearts-row {
   display: inline-flex;
   flex-direction: row-reverse;
   align-items: center;
   gap: 2px;
 }
 
-.exhibit-star-btn {
+.exhibit-heart-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5589,37 +5589,37 @@ body.comic-viewer-open {
   line-height: 1;
 }
 
-.exhibit-star-btn svg {
+.exhibit-heart-btn svg {
   width: 22px;
   height: 22px;
   fill: currentColor;
   display: block;
 }
 
-.exhibit-rating-box.compact .exhibit-star-btn svg {
+.exhibit-rating-box.compact .exhibit-heart-btn svg {
   width: 19px;
   height: 19px;
 }
 
-.exhibit-star-btn.filled {
-  color: #f59e0b;
-  filter: drop-shadow(0 1px 4px rgba(245, 158, 11, 0.35));
+.exhibit-heart-btn.filled {
+  color: #f43f5e;
+  filter: drop-shadow(0 1px 5px rgba(244, 63, 94, 0.42));
 }
 
-/* On hover, show live 1..N star selection preview */
-.exhibit-stars-row:hover .exhibit-star-btn {
+/* On hover, show live 1..N heart selection preview */
+.exhibit-hearts-row:hover .exhibit-heart-btn {
   color: rgba(203, 213, 225, 0.34);
   filter: none;
 }
 
-.exhibit-stars-row:hover .exhibit-star-btn:hover,
-.exhibit-stars-row:hover .exhibit-star-btn:hover ~ .exhibit-star-btn {
-  color: #fbbf24;
-  transform: scale(1.14);
-  filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.55));
+.exhibit-hearts-row:hover .exhibit-heart-btn:hover,
+.exhibit-hearts-row:hover .exhibit-heart-btn:hover ~ .exhibit-heart-btn {
+  color: #fb7185;
+  transform: scale(1.16);
+  filter: drop-shadow(0 2px 7px rgba(251, 113, 133, 0.6));
 }
 
-.exhibit-star-btn:active {
+.exhibit-heart-btn:active {
   transform: scale(0.95);
 }
 
@@ -5632,7 +5632,7 @@ body.comic-viewer-open {
 }
 
 .exhibit-rating-avg {
-  color: #fde68a;
+  color: #fda4af;
   font-size: 0.9rem;
   font-weight: 800;
 }
@@ -5654,7 +5654,7 @@ body.comic-viewer-open {
 }
 
 .exhibit-my-rating {
-  color: #fbbf24;
+  color: #fb7185;
   font-weight: 700;
 }
 
