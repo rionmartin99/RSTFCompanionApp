@@ -2,11 +2,11 @@
 <!--
   ============================================================================
   CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+  v2.16.3 | December 9, 2026, 02:11 PM | [UI] Changed daily comic strip close button to an "Open App" button and bumped styles.css and app.js to ?v=2.16.3.
   v2.16.2 | December 9, 2026, 02:00 PM | [UI] Bumped styles.css and app.js to ?v=2.16.2 for the 1–5 heart Exhibit Rating UI.
   v2.16.0 | December 8, 2026, 07:22 PM | [New Feature] Added Merch ordering eligibility banner (#merch-eligibility-banner) for registered & venue-checked-in attendees and bumped styles.css, app.js, and features.js to ?v=2.16.0 for public Exhibit Star Ratings.
   v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added Discover Kidapawan City official website card (https://kidapawancity.gov.ph/) with clickable Blissful Beginnings in Kidapawan banner to Maps & Navigation view; bumped styles.css?v=2.15.8.
   v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added Local Delivery & Errand Services section (Momshies, Food2Go Delivery, Quickee Delivery) with clickable Facebook page links and direct Messenger chat buttons at the bottom of the Merch view; bumped styles.css?v=2.15.7.
-  v2.15.6 | December 8, 2026, 01:42 PM | [New Feature] Added Vercel Web Analytics script (/_vercel/insights/script.js) to <head> for zero-overhead live and daily traffic tracking.
   ============================================================================
 -->
 <html lang="en">
@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=2.16.2" />
+  <link rel="stylesheet" href="./styles.css?v=2.16.3" />
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
@@ -1418,8 +1418,9 @@
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       <span>All Comics</span>
     </button>
-    <button type="button" id="btn-close-comic" class="comic-close-btn" aria-label="Close comic strip" title="Close comic strip">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    <button type="button" id="btn-close-comic" class="comic-close-btn comic-open-app-btn" aria-label="Open App" title="Open App">
+      <span>Open App</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
     </button>
     <div id="comic-gesture-hint" class="comic-gesture-hint" aria-hidden="true">Pinch or double-tap to zoom · Drag to read</div>
   </div>
@@ -1431,7 +1432,7 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script src="./data.js?v=2.15.0"></script>
-  <script src="./app.js?v=2.16.2"></script>
+  <script src="./app.js?v=2.16.3"></script>
   <script src="./features.js?v=2.16.0"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.3 | December 9, 2026, 02:11 PM | [UI] Styled the comic strip "Open App" pill button (.comic-open-app-btn) and exhibit rating sign-in prompt button (.exhibit-rate-login-btn).
  * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Restyled Exhibit 1–5 rating widget from gold stars to vibrant rose-pink hearts (.exhibit-hearts-row, .exhibit-heart-btn).
  * v2.16.0 | December 8, 2026, 07:20 PM | [New Feature] Added interactive 1–5 star Exhibit Rating widget styles (.exhibit-rating-box, .exhibit-stars-row, .exhibit-star-btn) and Merch ordering eligibility banner styles (.merch-eligibility-banner).
  * v2.15.8 | December 8, 2026, 02:02 PM | [New Feature] Added responsive styles for the Discover Kidapawan City website portal card and clickable Blissful Beginnings banner in the Maps & Navigation view.
  * v2.15.7 | December 8, 2026, 01:56 PM | [New Feature] Added responsive styles for the Local Delivery & Errand Services section, logo cards, and direct Messenger action buttons at the bottom of the Merch view.
- * v2.15.3 | December 8, 2026, 01:05 PM | [New Feature] Styled Raffle Wheel container, pointer, and spin button with hard comic-book black ink borders and offset pop-art shadows.
  * ============================================================================
  */
 
@@ -4794,6 +4794,34 @@ a {
   }
 }
 
+.comic-open-app-btn {
+  width: auto;
+  height: 38px;
+  padding: 0 16px;
+  gap: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5);
+  animation: comicOpenAppPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes comicOpenAppPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.52), 0 6px 18px rgba(99, 102, 241, 0.5);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 8px rgba(99, 102, 241, 0), 0 8px 22px rgba(139, 92, 246, 0.65);
+  }
+}
+
 .comic-gesture-hint {
   position: fixed;
   left: 50%;
@@ -5656,6 +5684,24 @@ body.comic-viewer-open {
 .exhibit-my-rating {
   color: #fb7185;
   font-weight: 700;
+}
+
+.exhibit-rate-login-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fda4af;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.14s ease;
+}
+
+.exhibit-rate-login-btn:hover {
+  color: #ffffff;
 }
 
 /* ============================================================================

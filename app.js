@@ -1,11 +1,11 @@
 /*
  * ============================================================================
  * CHANGE LOG (Max 5 entries — newest on top, oldest removed when > 5)
+ * v2.16.3 | December 9, 2026, 02:11 PM | [Security / UX] Required signed-in registered account before rating exhibits with hearts, per-account rating storage, live UI sync on login/logout, and server auth check.
  * v2.16.2 | December 9, 2026, 02:00 PM | [UI] Replaced 1–5 star Exhibit rating widget with 1–5 heart icons, labels, and toast notifications.
  * v2.16.0 | December 8, 2026, 07:19 PM | [New Feature] Added public averaged 1–5 star rating widget on Exhibit cards and detail modal so all visitors (including non-registered guests) can rate exhibits and view live average scores.
  * v2.15.4 | December 8, 2026, 01:08 PM | [Fix] Hardened syncProfileUI() so the hidden Raffle sidebar item only appears when server-verified completeAttendance (both day1 and day2) and raffleUnlocked are all true.
  * v2.15.0 | December 8, 2026, 12:49 PM | [New Feature] Added raffleStatus state and RAFFLE_STATUS storage key, and updated syncProfileUI() to reveal the hidden Raffle sidebar item when a registered account completes Day 1 & Day 2 attendance.
- * v2.14.25 | December 7, 2026, 12:01 PM | [Fix] Preserved local Myna AI offline apology bubbles in mergePendingChatOverlay() so background Google Sheets chat polls never wipe them out after appearing.
  * ============================================================================
  */
 (function () {
@@ -2085,27 +2085,64 @@
     return { sum, count, avg };
   }
 
+  function getUserExhibitRatingKey(exhibitId) {
+    const actor = String((state.profile && state.profile.email) || '').trim().toLowerCase() ||
+      String((state.profile && state.profile.id) || '').trim();
+    return actor ? `${actor}::${exhibitId}` : '';
+  }
+
+  function getMyExhibitRating(exhibitId) {
+    if (!isLoggedInUser()) return 0;
+    const key = getUserExhibitRatingKey(exhibitId);
+    return key ? (Number(state.userExhibitRatings[key]) || 0) : 0;
+  }
+
+  function setMyExhibitRating(exhibitId, rating) {
+    const key = getUserExhibitRatingKey(exhibitId);
+    if (!key) return;
+    if (rating >= 1 && rating <= 5) {
+      state.userExhibitRatings[key] = rating;
+    } else {
+      delete state.userExhibitRatings[key];
+    }
+    safeSave(STORAGE_KEYS.EXHIBIT_RATINGS, state.userExhibitRatings);
+  }
+
+  function refreshAllExhibitRatingWidgets() {
+    document.querySelectorAll('[data-exhibit-rating-box]').forEach((box) => {
+      const exhibitId = box.getAttribute('data-exhibit-rating-box');
+      const ex = state.exhibits.find((e) => e.id === exhibitId);
+      if (!ex) return;
+      const isCompact = box.classList.contains('compact');
+      box.outerHTML = buildExhibitRatingMarkup(ex, isCompact);
+    });
+  }
+
   function buildExhibitRatingMarkup(ex, compact) {
     const { count, avg } = getExhibitRatingStats(ex);
     const rounded = Math.round(avg);
-    const myRating = Number(state.userExhibitRatings[ex.id]) || 0;
+    const loggedIn = isLoggedInUser();
+    const myRating = loggedIn ? getMyExhibitRating(ex.id) : 0;
     const heartSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
     const heartsHtml = [5, 4, 3, 2, 1].map((val) => {
       const isFilled = count > 0 && val <= rounded;
       const isMine = myRating > 0 && val <= myRating;
-      return `<button type="button" class="exhibit-heart-btn${isFilled ? ' filled' : ''}${isMine ? ' mine' : ''}" data-rate-exhibit="${escapeHtml(ex.id)}" data-rate-value="${val}" aria-label="Rate ${val} out of 5 hearts" title="Rate ${val} heart${val > 1 ? 's' : ''}">${heartSvg}</button>`;
+      const btnTitle = loggedIn ? `Rate ${val} heart${val > 1 ? 's' : ''}` : 'Sign in to rate this exhibit';
+      return `<button type="button" class="exhibit-heart-btn${isFilled ? ' filled' : ''}${isMine ? ' mine' : ''}" data-rate-exhibit="${escapeHtml(ex.id)}" data-rate-value="${val}" aria-label="Rate ${val} out of 5 hearts" title="${btnTitle}">${heartSvg}</button>`;
     }).join('');
 
     const summaryText = count > 0
       ? `<strong class="exhibit-rating-avg">${avg.toFixed(1)}</strong> <span class="exhibit-rating-count">(${count} ${count === 1 ? 'rating' : 'ratings'})</span>`
       : `<span class="exhibit-rating-count">No ratings yet</span>`;
 
-    const myBadge = myRating > 0
-      ? `<span class="exhibit-my-rating">Your rating: ${myRating}♥</span>`
-      : `<span class="exhibit-rate-hint">${compact ? 'Tap a heart to rate' : 'Tap a heart to rate this exhibit'}</span>`;
+    const myBadge = !loggedIn
+      ? `<button type="button" class="exhibit-rate-login-btn" data-open-rating-auth="1">${compact ? 'Sign in to rate' : 'Sign in to rate this exhibit'}</button>`
+      : (myRating > 0
+        ? `<span class="exhibit-my-rating">Your rating: ${myRating}♥</span>`
+        : `<span class="exhibit-rate-hint">${compact ? 'Tap a heart to rate' : 'Tap a heart to rate this exhibit'}</span>`);
 
     return `
-      <div class="exhibit-rating-box${compact ? ' compact' : ''}" data-exhibit-rating-box="${escapeHtml(ex.id)}">
+      <div class="exhibit-rating-box${compact ? ' compact' : ''}${!loggedIn ? ' locked' : ''}" data-exhibit-rating-box="${escapeHtml(ex.id)}">
         <div class="exhibit-rating-top">
           <div class="exhibit-hearts-row" role="group" aria-label="Rate ${escapeHtml(ex.title)}">${heartsHtml}</div>
           <div class="exhibit-rating-meta">${summaryText}</div>
@@ -2116,11 +2153,18 @@
   }
 
   async function rateExhibit(exhibitId, heartValue) {
+    if (!isLoggedInUser()) {
+      showToast('Please sign in or register an account first to rate exhibits.');
+      if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('login');
+      else openModal('modal-auth');
+      return;
+    }
+
     const ex = state.exhibits.find((e) => e.id === exhibitId);
     const rating = Math.round(Number(heartValue));
     if (!ex || !(rating >= 1 && rating <= 5)) return;
 
-    const prevRating = Number(state.userExhibitRatings[exhibitId]) || 0;
+    const prevRating = getMyExhibitRating(exhibitId);
     if (prevRating === rating) {
       showToast(`You already rated this exhibit ${rating}♥.`);
       return;
@@ -2141,8 +2185,7 @@
     ex.ratingCount = nextCount;
     ex.ratingAvg = Number((nextSum / nextCount).toFixed(2));
 
-    state.userExhibitRatings[exhibitId] = rating;
-    safeSave(STORAGE_KEYS.EXHIBIT_RATINGS, state.userExhibitRatings);
+    setMyExhibitRating(exhibitId, rating);
 
     // Refresh all visible rating widgets for this exhibit (cards + modal)
     document.querySelectorAll(`[data-exhibit-rating-box="${CSS.escape(exhibitId)}"]`).forEach((box) => {
@@ -2158,7 +2201,9 @@
       action: 'rateExhibit',
       id: exhibitId,
       rating,
-      previousRating: prevRating
+      previousRating: prevRating,
+      userId: state.profile.id || '',
+      email: state.profile.email || ''
     });
     if (res && res.ok) {
       ex.ratingSum = Number(res.ratingSum) || ex.ratingSum;
@@ -2168,6 +2213,20 @@
         const isCompact = box.classList.contains('compact');
         box.outerHTML = buildExhibitRatingMarkup(ex, isCompact);
       });
+    } else if (res && res.ok === false) {
+      ex.ratingSum = cur.sum;
+      ex.ratingCount = cur.count;
+      ex.ratingAvg = cur.avg;
+      setMyExhibitRating(exhibitId, prevRating);
+      document.querySelectorAll(`[data-exhibit-rating-box="${CSS.escape(exhibitId)}"]`).forEach((box) => {
+        const isCompact = box.classList.contains('compact');
+        box.outerHTML = buildExhibitRatingMarkup(ex, isCompact);
+      });
+      showToast(res.error || 'Please sign in with a registered account to rate exhibits.');
+      if (res.code === 'AUTH_REQUIRED') {
+        if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('login');
+        else openModal('modal-auth');
+      }
     }
   }
 
@@ -2304,6 +2363,7 @@
     }
 
     renderChatChannels();
+    refreshAllExhibitRatingWidgets();
   }
 
   async function downloadProfileIdCardAsPng() {
@@ -3908,6 +3968,14 @@
       if (rateBtn) {
         e.stopPropagation();
         rateExhibit(rateBtn.dataset.rateExhibit, rateBtn.dataset.rateValue);
+        return;
+      }
+
+      const rateAuthBtn = e.target.closest('[data-open-rating-auth]');
+      if (rateAuthBtn) {
+        e.stopPropagation();
+        if (window.RSTFFeatures?.openAuthModal) window.RSTFFeatures.openAuthModal('login');
+        else openModal('modal-auth');
         return;
       }
 
