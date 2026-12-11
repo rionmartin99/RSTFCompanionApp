@@ -690,6 +690,15 @@
     }
     if (changed.settings) {
       applyMasterSwitchAndBranding();
+      syncProfileUI();
+      if (!isAttendanceEnabled()) {
+        const attModal = document.getElementById('modal-attendance');
+        if (attModal && !attModal.classList.contains('hidden')) closeModal('modal-attendance');
+      }
+      if (!isRaffleEnabled()) {
+        const rafModal = document.getElementById('modal-raffle');
+        if (rafModal && !rafModal.classList.contains('hidden')) closeModal('modal-raffle');
+      }
       const profModal = document.getElementById('modal-profile');
       if (profModal && !profModal.classList.contains('hidden')) {
         openProfileModal();
@@ -2310,6 +2319,14 @@
     return Boolean(email && String(ex.submittedByEmail || '').trim().toLowerCase() === email);
   }
 
+  function isAttendanceEnabled() {
+    return state.settings.attendanceEnabled !== false && String(state.settings.attendanceEnabled).toLowerCase() !== 'false';
+  }
+
+  function isRaffleEnabled() {
+    return state.settings.raffleEnabled !== false && String(state.settings.raffleEnabled).toLowerCase() !== 'false';
+  }
+
   function syncProfileUI() {
     const p = state.profile;
     const loggedIn = isLoggedInUser();
@@ -2341,8 +2358,9 @@
     document.getElementById('btn-open-submit-exhibit')?.classList.toggle('hidden', !allowNewSubmit);
     document.getElementById('btn-hero-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
     document.getElementById('btn-open-edit-exhibit')?.classList.toggle('hidden', !canEditOwn);
-    document.getElementById('btn-header-checkin')?.classList.toggle('hidden', !loggedIn);
-    document.getElementById('btn-sidebar-checkin')?.classList.toggle('hidden', !loggedIn);
+    const attendanceAllowed = loggedIn && isAttendanceEnabled();
+    document.getElementById('btn-header-checkin')?.classList.toggle('hidden', !attendanceAllowed);
+    document.getElementById('btn-sidebar-checkin')?.classList.toggle('hidden', !attendanceAllowed);
 
     const raffleBtn = document.getElementById('btn-sidebar-raffle');
     const raffleBadge = document.getElementById('sidebar-raffle-badge');
@@ -2354,7 +2372,7 @@
       rs.attendanceDays.includes('day1') &&
       rs.attendanceDays.includes('day2')
     );
-    const raffleUnlocked = Boolean(loggedIn && hasBothDays && rs.raffleUnlocked === true && rs.raffleEnabled !== false);
+    const raffleUnlocked = Boolean(loggedIn && isRaffleEnabled() && hasBothDays && rs.raffleUnlocked === true && rs.raffleEnabled !== false);
     if (raffleBtn) raffleBtn.classList.toggle('hidden', !raffleUnlocked);
     if (raffleBadge && raffleUnlocked) {
       if (rs.hasSpun) {
@@ -3905,7 +3923,11 @@
     if (clearBtn) clearBtn.classList.toggle('hidden', !q);
     if (!q) { dropdown.classList.add('hidden'); return; }
 
-    const availableShortcuts = SEARCH_SHORTCUTS.filter((s) => s.id !== 'submit-exhibit' || canSubmitNewExhibit());
+    const availableShortcuts = SEARCH_SHORTCUTS.filter((s) => {
+      if (s.id === 'submit-exhibit') return canSubmitNewExhibit();
+      if (s.id === 'checkin') return isLoggedInUser() && isAttendanceEnabled();
+      return true;
+    });
 
     if (q.startsWith('/')) {
       const matches = q === '/'
@@ -4490,7 +4512,11 @@
         activateInfoTab(id);
       } else if (type === 'venue') locateOnMap(id, 'venue');
       else if (type === 'action') {
-        if (id === 'checkin') document.getElementById('btn-header-checkin')?.click();
+        if (id === 'checkin') {
+          if (window.RSTFFeatures?.openAttendanceModal) window.RSTFFeatures.openAttendanceModal();
+          else if (isAttendanceEnabled()) document.getElementById('btn-header-checkin')?.click();
+          else showToast('Venue Attendance Check-In is currently disabled by Admin.');
+        }
         else if (id === 'submit-exhibit') {
           if (!canSubmitExhibit()) {
             showToast('Only signed-in Coaches and Student Participants can submit an exhibit.');

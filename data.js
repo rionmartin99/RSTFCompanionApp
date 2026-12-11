@@ -30,6 +30,7 @@
     venueCheckinCodeDay1: 'RSTF2026-KIDAPAWAN-DAY1',
     venueCheckinCodeDay2: 'RSTF2026-KIDAPAWAN-DAY2',
     activeAttendanceDay: 'auto',
+    attendanceEnabled: true,
     raffleEnabled: true,
     raffleWinRate: 0.10,
     raffleMaxPrice: 50,

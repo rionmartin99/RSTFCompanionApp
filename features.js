@@ -659,6 +659,16 @@
       { label: 'NICE TRY!', color: '#e11d48', dotColor: '#881337', isWin: false }
     ];
 
+    function isAttendanceEnabled() {
+      const s = state.settings || {};
+      return s.attendanceEnabled !== false && String(s.attendanceEnabled).toLowerCase() !== 'false';
+    }
+
+    function isRaffleEnabled() {
+      const s = state.settings || {};
+      return s.raffleEnabled !== false && String(s.raffleEnabled).toLowerCase() !== 'false';
+    }
+
     function renderAttendanceDailyTracker() {
       const rs = state.raffleStatus || {};
       const days = Array.isArray(rs.attendanceDays) ? rs.attendanceDays : [];
@@ -686,7 +696,7 @@
       if (d2State) d2State.textContent = hasDay2 ? 'Checked In ✓' : 'Not checked in';
 
       if (hintEl) {
-        if (hasDay1 && hasDay2 && rs.completeAttendance === true && rs.raffleUnlocked === true) {
+        if (isRaffleEnabled() && hasDay1 && hasDay2 && rs.completeAttendance === true && rs.raffleUnlocked === true) {
           hintEl.classList.remove('hidden');
           hintEl.classList.add('unlocked');
           hintEl.textContent = rs.hasSpun
@@ -762,6 +772,10 @@
     }
 
     function openAttendanceModal() {
+      if (!isAttendanceEnabled()) {
+        app.showToast('Venue Attendance Check-In is currently disabled by Admin.');
+        return;
+      }
       const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
       if (!loggedIn) {
         app.showToast('Please sign in or register an account before using Venue Check-In.');
@@ -1115,6 +1129,10 @@
     }
 
     async function openRaffleModal() {
+      if (!isRaffleEnabled()) {
+        app.showToast('Merch Booth Raffle is currently disabled by Admin.');
+        return;
+      }
       const loggedIn = Boolean((state.profile?.verified || state.profile?.loggedIn) && state.profile?.email);
       if (!loggedIn) {
         app.showToast('Please sign in with your registered account first.');
@@ -1126,6 +1144,10 @@
 
       const fresh = await fetchMyRaffleStatus();
       const rs = fresh;
+      if (rs && rs.raffleEnabled === false) {
+        app.showToast('Merch Booth Raffle is currently disabled by Admin.');
+        return;
+      }
       const hasBothDays = Boolean(
         rs &&
         rs.completeAttendance === true &&
@@ -1886,6 +1908,10 @@
         elig = getMerchEligibility();
       }
       if (!elig.hasAttendance) {
+        if (!isAttendanceEnabled()) {
+          app.showToast('Venue attendance check-in is required before ordering merch, and check-in is currently paused by Admin.');
+          return false;
+        }
         app.showToast('Venue attendance check-in is required before ordering merch. Please check in at the venue first.');
         openAttendanceModal();
         return false;
@@ -1911,12 +1937,15 @@
             <button type="button" class="btn-amber" data-merch-action="auth">Sign In / Register</button>
           `;
         } else if (!elig.hasAttendance) {
+          const attOn = isAttendanceEnabled();
           banner.innerHTML = `
             <div class="merch-eligibility-copy">
               <strong>📍 Venue Check-In Required to Order</strong>
-              <span>Your account is signed in, but venue attendance is required before ordering merch. Scan the Venue Check-In QR at the venue to unlock ordering.</span>
+              <span>${attOn
+                ? 'Your account is signed in, but venue attendance is required before ordering merch. Scan the Venue Check-In QR at the venue to unlock ordering.'
+                : 'Your account is signed in, but venue attendance is required before ordering merch. Venue Check-In is currently paused by Admin.'}</span>
             </div>
-            <button type="button" class="btn-amber" data-merch-action="checkin">Check In at Venue</button>
+            ${attOn ? '<button type="button" class="btn-amber" data-merch-action="checkin">Check In at Venue</button>' : ''}
           `;
         } else {
           banner.classList.add('unlocked');
@@ -2144,6 +2173,7 @@
       openExhibitSubmitModalById,
       onPayloadApplied: () => {
         updateAutoScheduleTracker();
+        renderAttendanceDailyTracker();
         renderMerchView();
         renderMyExhibitsSection();
         if (app.syncProfileUI) app.syncProfileUI();
